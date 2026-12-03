@@ -1,8 +1,8 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T09:55:33.527Z",
+  "recorded_at": "2026-12-03T09:59:13.601Z",
   "scenario": "browser-create-run-suspend-resume-files-refresh-restart",
-  "source_sha256": "24459271e5fcc0aa3f6616fdd9c4aea7cfb9129fb7d26491ff7075178ededb7c",
+  "source_sha256": "b76c55141f20f4abe94174a9d54fcc6f50a01f61bb0e07b0a75b1539365e09c3",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
@@ -26,8 +26,8 @@
   "trials": [
     {
       "trial": 1,
-      "session_id": "779cbfa4-42f2-458e-9b91-a7a302bf6d4a",
-      "task_id": "77c50158-f09a-4ba6-b287-64e19474c222",
+      "session_id": "24cf2b47-129a-439f-9499-0352baf13e26",
+      "task_id": "78bd6e8e-e7c6-4f59-9b48-5aad9d72e8b9",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -36,8 +36,8 @@
     },
     {
       "trial": 2,
-      "session_id": "9be68877-572a-4477-9480-acf25223eb67",
-      "task_id": "214421a3-797c-4aea-aa77-d4da50850592",
+      "session_id": "2a209881-4790-4dab-a129-b7c469f1438d",
+      "task_id": "9dfe7ea2-66be-4ec5-8b2d-2029f45d40e7",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -46,8 +46,8 @@
     },
     {
       "trial": 3,
-      "session_id": "5ad63ef3-3eb6-4e1c-87a3-0f0d2e380d7b",
-      "task_id": "86abeb50-5707-4a22-88d8-7621c3efaa43",
+      "session_id": "d30ab387-cec6-4d30-894f-5eebd15fedc2",
+      "task_id": "fde3ac9d-9ed8-43db-905d-46cd41b99586",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",

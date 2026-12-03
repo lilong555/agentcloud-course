@@ -28,6 +28,8 @@ def main():
     if not binary.is_file():
         parser.error('请先执行 make build')
     with socket.socket() as probe:
+        # Match the Go listener: recently closed connections may remain in TIME_WAIT.
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(('127.0.0.1', args.port))
         except OSError:
