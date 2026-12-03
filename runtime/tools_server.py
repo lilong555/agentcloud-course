@@ -255,9 +255,9 @@ class ToolRuntime:
 
     def execute(self, body):
         op = body['tool_op_id']
-        if body['kind'] not in ('file_write','file_read','shell'):
+        if body['kind'] not in ('file_write','file_read','file_list','shell'):
             raise ToolFailure('UNKNOWN_TOOL','工具类型未注册',400)
-        if body['kind'] in ('file_write','file_read'):
+        if body['kind'] in ('file_write','file_read','file_list'):
             self.path(body['path'])
         canonical = {k:v for k,v in body.items() if k not in ('epoch',)}
         digest = hashlib.sha256(json.dumps(canonical,sort_keys=True).encode()).hexdigest()
@@ -316,6 +316,25 @@ class ToolRuntime:
 
     def perform(self, body):
         kind = body['kind']
+        if kind == 'file_list':
+            # Traverse directories with the same no-follow descriptors as file tools.
+            try:
+                with self.parent_fd(str(Path(body['path']) / '__listing__')) as (directory, _):
+                    names = os.listdir(directory)
+                    if len(names) > 512:
+                        return {'error': {'code': 'DIRECTORY_TOO_LARGE', 'message': '单个目录最多展示 512 项'}}
+                    entries = []
+                    import stat
+                    for name in sorted(names):
+                        if name.startswith('.agentcloud'):
+                            continue
+                        info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                        if stat.S_ISLNK(info.st_mode):
+                            continue
+                        entries.append(dict(name=name, directory=stat.S_ISDIR(info.st_mode)))
+                    return {'content': json.dumps(entries, ensure_ascii=False)}
+            except OSError:
+                return {'error': {'code': 'DIRECTORY_UNAVAILABLE', 'message': '目录暂时无法读取'}}
         if kind == 'file_write':
             content = body.get('content','').encode()
             if len(content) > MAX_BYTES:

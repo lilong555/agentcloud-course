@@ -322,6 +322,16 @@ func (c *Controller) autonomousStep(snapshot *Session) {
 		a.Episode = nil
 	}
 	decisionStarted := time.Now()
+	if c.cfg.ExecutionSlots > 0 {
+		fits := c.slotAvailableLocked(s)
+		if capacity == nil {
+			capacity = &CapacityObservation{CapacityActors: int64(c.cfg.ExecutionSlots), AllocatedActors: int64(c.usedSlotsLocked()), FitsActor: &fits, ObservedAt: now, Source: "coordinator_execution_slots"}
+		}
+		if !fits {
+			available := false
+			capacity.FitsActor = &available
+		}
+	}
 	request, evidence := c.serverEstimateLocked(s, ModelBoundaryRequest{ExpectedEpoch: s.Epoch}, queue, capacity, p.Config(), now)
 	a.Evidence = evidence
 	previousAction, previousReason := a.LastAction, a.Reason
@@ -479,7 +489,7 @@ func (c *Controller) requestReturnLocked(s *Session, input LifecycleRequest) (*R
 	if s.Epoch != input.ExpectedEpoch {
 		return nil, problem(409, "stale_epoch", "execution epoch differs")
 	}
-	if s.State == "RECOVERY_REQUIRED" || s.State == "CREATING" {
+	if s.State == "RECOVERY_REQUIRED" || s.State == "CREATING" || s.State == "QUEUED" {
 		return nil, problem(409, "recovery_required", "return requires a reconciled session")
 	}
 	// Check the observer's condition in the same critical section as Submit.
@@ -505,11 +515,17 @@ func (c *Controller) requestReturnLocked(s *Session, input LifecycleRequest) (*R
 	if s.Autonomous == nil {
 		s.Autonomous = &AutonomousState{Epoch: s.Epoch}
 	}
+	if !s.Autonomous.ReturnDemand {
+		s.Autonomous.ReturnRequestedAt = now
+	}
 	s.Autonomous.ReturnDemand = true
-	s.Autonomous.ReturnRequestedAt = now
 	if s.State == "RUNNING" && s.Gate == "OPEN" {
 		receipt.Status = "COMPLETED"
 		receipt.ResultEpoch = s.Epoch
+		if c.cfg.ExecutionSlots > 0 {
+			s.Autonomous.ReturnDemand = false
+			s.IdleSince = now
+		}
 	}
 	s.ReturnDemands[input.OperationID] = receipt
 	c.event(s, "autonomous.return_demand", input.OperationID)

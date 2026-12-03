@@ -99,13 +99,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-02"
+        "EV-02",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "同时做课程代码和数据分析的学生",
       "want": "为每个任务创建独立云端工位",
       "benefit": "各任务保留各自的文件与进度",
-      "implementation": "会话创建 API 已有；任务名称与 Web 创建入口待实现",
+      "implementation": "已实现工位名称与 Web 创建入口，浏览器验收创建三个独立工位",
       "acceptance": [
         {
           "given": "已配置有效身份且会话配额充足",
@@ -133,13 +134,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-02"
+        "EV-02",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "在多个项目间切换的个人开发者",
       "want": "查看自己的工位并打开原任务",
       "benefit": "切换或刷新后仍能找到工作现场",
-      "implementation": "会话列表与详情 API 已有；工位卡片待实现",
+      "implementation": "已实现工位列表、详情和刷新后定位，服务重启后可查询已确认任务",
       "acceptance": [
         {
           "given": "当前身份已有三个工位",
@@ -162,13 +164,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-02"
+        "EV-02",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "使用 AI 处理代码或数据的个人用户",
       "want": "在工位中提交指令并查看进度和结果",
       "benefit": "在一个工作区内完成任务",
-      "implementation": "模型请求与结果认领 API 已有；对话与执行流程待接入",
+      "implementation": "已实现后台任务与模型工具循环；固定示例浏览器验收通过，真实模型服务接入待现场记录",
       "acceptance": [
         {
           "given": "工位可用且受控模型返回一个固定结果",
@@ -191,13 +194,14 @@
       ],
       "evidence": [
         "EV-02",
-        "EV-03"
+        "EV-03",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "用助手调试代码的个人开发者",
       "want": "看到工具输出、退出码及执行状态",
       "benefit": "判断任务是否完成并定位失败步骤",
-      "implementation": "文件和 shell 工具、回执已有；工具结果界面待实现",
+      "implementation": "已实现任务步骤、工具输出与异常提示，实际运行失败和成功的 Python 测试",
       "acceptance": [
         {
           "given": "工位已获得执行资源且工具 gate 为 OPEN",
@@ -221,13 +225,14 @@
       "evidence": [
         "EV-01",
         "EV-02",
-        "EV-03"
+        "EV-03",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "整理课程实验的学生",
       "want": "从文件列表打开助手生成的文件",
       "benefit": "直接检查任务产物",
-      "implementation": "file_read 已有；受限目录列表接口与文件浏览待实现",
+      "implementation": "已实现 file_list 目录工具与 Web 文件浏览，验证目录约束和租户归属",
       "acceptance": [
         {
           "given": "工作区内有内容已知的 UTF-8 文件和一个空文件",
@@ -250,13 +255,14 @@
       ],
       "evidence": [
         "EV-02",
-        "EV-03"
+        "EV-03",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "维护实验脚本的研究生",
       "want": "在当前工位保存修改后的文件",
       "benefit": "下一步工具执行使用确认过的内容",
-      "implementation": "file_write 与回执已有；编辑保存界面待实现",
+      "implementation": "已实现 Web 文件编辑与持久写入回执，浏览器验证保存操作",
       "acceptance": [
         {
           "given": "当前工位处于可写状态且文件大小在 1 MiB 上限内",
@@ -280,13 +286,14 @@
       "evidence": [
         "EV-01",
         "EV-04",
-        "EV-05"
+        "EV-05",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "关注云端用量的个人用户",
       "want": "让工位在合适的等待阶段自动休眠",
       "benefit": "减少等待期间的执行资源占用",
-      "implementation": "安全点、调度决策与挂起已有；产品状态展示待接入",
+      "implementation": "已接入 v2 自动存档与 Web 状态，验证模型等待释放槽位、工具执行期间保持可用；Substrate MEMORY 工作台验收继续采集",
       "acceptance": [
         {
           "given": "已配置调度策略并准备短等待、长等待和样本不足轨迹",
@@ -310,13 +317,15 @@
       "evidence": [
         "EV-01",
         "EV-03",
-        "EV-06"
+        "EV-06",
+        "EV-13",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "上课后回来继续项目的学生",
       "want": "唤醒休眠工位后继续原任务",
       "benefit": "保留已有文件、依赖和可恢复状态",
-      "implementation": "MEMORY 恢复与身份校验已有；继续任务入口待接入",
+      "implementation": "已验证手动与自动 VOLUMES 存档恢复、读写文件时按需唤醒及原文件核对；MEMORY 进程连续性按实际环境验收",
       "acceptance": [
         {
           "given": "已保存随机标记文件并在真实 MEMORY 环境记录进程 nonce 和堆标记",
@@ -339,13 +348,14 @@
       ],
       "evidence": [
         "EV-02",
-        "EV-05"
+        "EV-05",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "在共享环境继续任务的学生",
       "want": "知道工位是否正在等待执行资源",
       "benefit": "能区分容量排队与任务失败",
-      "implementation": "恢复容量回执已有；首次准入与恢复等待统一展示待接入",
+      "implementation": "已实现服务端执行配额、首次创建与唤醒共用 FIFO 队列、卡片队列位置，以及重启后的等待身份与顺序恢复",
       "acceptance": [
         {
           "given": "四个热槽位已占用且另一个工位发起恢复",
@@ -368,13 +378,15 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-02"
+        "EV-02",
+        "EV-13",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "同时管理多个助手的个人用户",
       "want": "用文字状态识别每个任务的进度",
       "benefit": "知道当前应该等待、继续还是处理异常",
-      "implementation": "会话状态、生命周期回执与事件已有；组合展示待实现",
+      "implementation": "已展示生命周期、后台任务阶段、容量队列位置和调度原因；自动存档与唤醒通过浏览器验收",
       "acceptance": [
         {
           "given": "存在工作、模型等待、存档、休眠、唤醒、容量等待和待核对轨迹",
@@ -397,13 +409,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-02"
+        "EV-02",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "网络恢复后继续工作的个人用户",
       "want": "按原任务身份查看进度和结果",
       "benefit": "刷新页面后继续追踪同一任务",
-      "implementation": "持久模型请求和回执查询已有；页面恢复上下文待实现",
+      "implementation": "已实现后台持久任务与稳定身份查询，浏览器刷新及服务重启后已完成结果保留",
       "acceptance": [
         {
           "given": "一个任务已登记或完成并保存逻辑请求身份",
@@ -427,13 +440,14 @@
       ],
       "evidence": [
         "EV-02",
-        "EV-03"
+        "EV-03",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "遇到响应延迟的个人开发者",
       "want": "重复点击时沿用同一操作身份",
       "benefit": "能够确认原操作结果并维持副作用一致性",
-      "implementation": "工具 ID 输入绑定与持久回执已有；客户端身份复用待接入",
+      "implementation": "任务和工具沿用原身份与回执；已验证重复任务提交保持原执行次数",
       "acceptance": [
         {
           "given": "工具操作已有终态回执",
@@ -491,13 +505,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-07"
+        "EV-07",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "关注使用开销的个人用户",
       "want": "分别看到工位总数、热槽位和资源积分",
       "benefit": "理解多个工位怎样共享执行资源",
-      "implementation": "原始指标与资源分析已有；租户范围的看板聚合待实现",
+      "implementation": "已实现执行配额占用、等待数、峰值和本次启动的槽位·秒看板；物理内存积分与费用按实际环境继续采集",
       "acceptance": [
         {
           "given": "有固定运行身份、测量窗口和后端资源记录",
@@ -555,7 +570,7 @@
       "role": "讲解项目的课程演示者",
       "want": "展示固定 TTL 与 v2 的配对结果",
       "benefit": "解释调度对资源和等待的实际影响",
-      "implementation": "受控 Runner 与配对分析已有；演示入口待接入",
+      "implementation": "既有受控 Runner 与配对分析提供技术材料；浏览器演示围绕任务完成与文件恢复",
       "acceptance": [
         {
           "given": "固定机器、源码、负载、窗口和至少三个种子对",
@@ -578,13 +593,14 @@
       ],
       "evidence": [
         "EV-06",
-        "EV-08"
+        "EV-08",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "使用校园共享环境的学生",
       "want": "在有限服务器资源上保留更多任务工位",
       "benefit": "让等待中的任务按需让出执行资源",
-      "implementation": "64 Agent / 4 gVisor 槽位历史验证已有；课程复现实验待执行",
+      "implementation": "已自动验收三个独立工位共享两个服务端执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集",
       "acceptance": [
         {
           "given": "真实 MEMORY 环境配置四个热槽位、六轮任务和冻结负载",
@@ -672,13 +688,15 @@
       ],
       "evidence": [
         "EV-05",
-        "EV-09"
+        "EV-09",
+        "EV-13",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "复查交付的测试成员",
       "want": "获得源码、配置、种子、命令和清理记录",
       "benefit": "按同一协议复现结果",
-      "implementation": "锁定依赖、CI 与实验脚本已有；课程材料与运行对应保存",
+      "implementation": "make workbench 默认两槽位与 v2 自动调度；手动和共享槽位浏览器验收、源码摘要、配置、截图由 CI 归档",
       "acceptance": [
         {
           "given": "一份冻结的交付记录",
@@ -705,13 +723,14 @@
       ],
       "evidence": [
         "EV-01",
-        "EV-10"
+        "EV-10",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "首次使用的高校学生",
       "want": "理解界面并完成建工位、发任务和继续工作",
       "benefit": "顺利完成自己的任务",
-      "implementation": "试用协议已规划；工作台与真实用户试用待完成",
+      "implementation": "四步引导、成果直达、存档后文件核对、草稿跨工位与刷新保留、桌面与手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录",
       "acceptance": [
         {
           "given": "可运行工作台和至少五位目标用户",
@@ -772,13 +791,14 @@
       "evidence": [
         "EV-02",
         "EV-03",
-        "EV-11"
+        "EV-11",
+        "EV-13"
       ],
       "assignee": "lilong555",
       "role": "把代码与数据保存在云端的个人用户",
       "want": "工位和文件按身份隔离",
       "benefit": "自己的数据只向授权身份提供",
-      "implementation": "Bearer 租户绑定和路径约束已有；Web 凭据处理待实现并验收",
+      "implementation": "Web 登录、HttpOnly 会话、来源校验、租户与目录隔离有自动验证；完整 SRS 数量指标按实际验收记录",
       "acceptance": [
         {
           "given": "两个租户各有独立工位和不同文件标记",
@@ -804,13 +824,15 @@
       "evidence": [
         "EV-02",
         "EV-03",
-        "EV-11"
+        "EV-11",
+        "EV-13",
+        "EV-14"
       ],
       "assignee": "lilong555",
       "role": "经历短暂服务中断的个人用户",
       "want": "恢复服务后查回已确认结果并知道待处理异常",
       "benefit": "继续原任务并判断下一步操作",
-      "implementation": "持久日志、readiness 和未知结果语义已有；重启时限及产品故障提示待验收",
+      "implementation": "已验证三个已完成任务跨服务重启保留、等待队列继续准入及执行中任务保留中断记录；SRS 的完整数量与时延指标继续测量",
       "acceptance": [
         {
           "given": "持久存储健康、20 条已确认回执及稳定运行的后端依赖",

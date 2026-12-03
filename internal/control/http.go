@@ -69,6 +69,7 @@ func (c *Controller) authenticated(next endpoint) http.HandlerFunc {
 }
 func (c *Controller) Handler() http.Handler {
 	mux := http.NewServeMux()
+	c.workbenchRoutes(mux)
 	mux.HandleFunc("POST /v1/sessions/{id}/model-boundary", c.ModelBoundaryEndpoint())
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, map[string]any{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +90,7 @@ func (c *Controller) Handler() http.Handler {
 		if c.cfg.EnableExperimentControls {
 			groups = []string{"A", "B", "C", "D", "E"}
 		}
-		respond(w, 200, map[string]any{"protocol_version": 1, "execution_backend": c.cfg.Backend.Name(), "journal_backend": c.store.Backend(), "durable_requests": true, "streaming": true, "first_token_observation": "upstream_sse_nonempty_content", "first_token_kinds": []string{"content", "reasoning_content", "refusal", "tool_call_arguments"}, "execution_feedback": c.cfg.Signals != nil, "autonomous_scheduler_enabled": c.cfg.EnableAutonomousScheduler, "scheduler_policy": c.cfg.SchedulerPolicy, "scheduler_effective_policy": c.schedulerPolicy(), "scheduler_shadow": c.cfg.SchedulerShadow, "experiment_controls_enabled": c.cfg.EnableExperimentControls, "ablation_groups": groups, "ablation_controls": map[string]any{"state_feedback_groups": []string{"E"}, "request_final_groups": []string{"A", "B"}, "model_boundary_groups": []string{"D", "E"}, "native_inference_admission": true}, "single_writer": true, "tools": []string{"file_read", "file_write", "shell"}})
+		respond(w, 200, map[string]any{"protocol_version": 1, "execution_backend": c.cfg.Backend.Name(), "journal_backend": c.store.Backend(), "durable_requests": true, "streaming": true, "first_token_observation": "upstream_sse_nonempty_content", "first_token_kinds": []string{"content", "reasoning_content", "refusal", "tool_call_arguments"}, "execution_feedback": c.cfg.Signals != nil, "autonomous_scheduler_enabled": c.cfg.EnableAutonomousScheduler, "scheduler_policy": c.cfg.SchedulerPolicy, "scheduler_effective_policy": c.schedulerPolicy(), "scheduler_shadow": c.cfg.SchedulerShadow, "experiment_controls_enabled": c.cfg.EnableExperimentControls, "ablation_groups": groups, "ablation_controls": map[string]any{"state_feedback_groups": []string{"E"}, "request_final_groups": []string{"A", "B"}, "model_boundary_groups": []string{"D", "E"}, "native_inference_admission": true}, "single_writer": true, "tools": []string{"file_read", "file_write", "file_list", "shell"}})
 		return nil
 	}))
 	mux.HandleFunc("POST /v1/sessions", c.authenticated(func(w http.ResponseWriter, r *http.Request, tenant string) error {

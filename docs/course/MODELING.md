@@ -1,8 +1,8 @@
-# 分析模型草稿
+# 个人工作台分析模型
 
-下次课的分析对象为“个人工位如何保存现场并继续任务”。本稿依据 [SRS](SRS.md) 和 [UC-08](USE_CASES.md#uc-08-唤醒工位)，描述待评审的领域关系、状态与交互。Workstation 表示工作台展示对象，Session、Manifest、请求和回执字段参考[当前控制器类型](../../internal/control/types.go)。
+分析对象为“个人工位执行任务、保存现场并继续工作”。模型依据 [SRS](SRS.md)、UC-03 和 [UC-08](USE_CASES.md#uc-08-唤醒工位)，描述领域关系、任务与会话状态、实际接口和容量恢复目标。Workstation 是工作台展示对象，名称保存在 Session；任务类型见[后台任务](../../internal/control/workbench.go)，生命周期字段见[控制器类型](../../internal/control/types.go)。运行和验收映射见[工作台交付](WORKBENCH.md)。
 
-## 类图草稿
+## 类图
 
 ```mermaid
 classDiagram
@@ -15,10 +15,20 @@ classDiagram
         sessionID
     }
     class Session {
+        displayName
         state
         gate
         epoch
         actorUID
+    }
+    class WorkbenchTask {
+        taskID
+        prompt
+        source
+        status
+        phase
+        directory
+        steps
     }
     class ModelRequest {
         logicalRequestID
@@ -51,6 +61,9 @@ classDiagram
     }
     Tenant "1" --> "0..*" Workstation : 拥有
     Workstation "1" --> "1" Session : 关联
+    Session "1" --> "0..32" WorkbenchTask : 持久保存
+    WorkbenchTask "1" --> "0..*" ModelRequest : 提交并认领
+    WorkbenchTask "1" --> "0..*" ToolReceipt : 关联实际执行
     Session "1" --> "0..*" ModelRequest : 登记
     Session "1" --> "0..*" ToolReceipt : 保存
     Session "1" --> "0..*" LifecycleReceipt : 记录
@@ -59,13 +72,59 @@ classDiagram
     LifecycleReceipt "0..*" --> "0..1" Manifest : 关联
 ```
 
-领域不变量：一个 workspace 对应一个持久会话；操作 ID 绑定输入；每条请求和回执属于确定租户及会话；恢复基于已提交 manifest 与身份围栏。工位显示名称是课程待补的产品元数据。
+领域不变量：一个 workspace 对应一个持久会话；操作 ID 绑定输入；每条请求和回执属于确定租户及会话；恢复基于已提交 manifest 与身份围栏。同一工位同时执行一个任务，任务步骤引用工具回执；完成条件包含最终测试通过。
 
-## 状态图草稿
+## 任务状态与执行顺序
 
 ```mermaid
 stateDiagram-v2
-    [*] --> CREATING : 创建工位
+    [*] --> RUNNING : 任务身份与输入持久登记
+    RUNNING --> COMPLETED : 工具结束且最终测试通过
+    RUNNING --> NEEDS_ATTENTION : 模型或工具结果需核对 / 超时 / 测试失败
+    RUNNING --> INTERRUPTED : 服务启动发现遗留执行中任务
+    COMPLETED --> COMPLETED : 原任务身份重复查询或提交
+```
+
+任务执行期间依次更新准备项目、原始测试、等待模型、工具执行、最终验证等阶段。浏览器连接中断后，服务端任务继续运行；服务重启保留已确认步骤，遗留执行中任务显示中断记录。NEEDS_ATTENTION 与 INTERRUPTED 通过查看原请求、回执与文件核对实际结果。
+
+```mermaid
+sequenceDiagram
+    actor U as 学生
+    participant W as Web工作台
+    participant C as 协调器与后台任务
+    participant J as 持久日志
+    participant M as 模型服务
+    participant T as 工具执行环境
+    U->>W: 提交 Python 修复任务
+    W->>C: POST tasks（稳定 task_id、输入、来源）
+    C->>J: 保存 RUNNING 任务
+    C-->>W: 202 与原任务身份
+    C->>T: 写入示例并执行原始测试
+    T-->>C: 文件回执与失败输出
+    C->>J: 保存步骤与回执
+    loop 最多 12 轮真实模型交互
+        C->>M: 持久登记模型请求并派发
+        M-->>C: 助手消息与工具调用
+        C->>T: 使用稳定操作身份执行工具
+        T-->>C: 原始输出与执行回执
+        C->>J: 保存结果与阶段
+    end
+    C->>T: 恢复验收测试并执行最终验证
+    T-->>C: 测试退出码
+    C->>J: COMPLETED 或 NEEDS_ATTENTION
+    W->>C: GET workbench（刷新后仍用原会话）
+    C-->>W: 已确认任务结果和步骤
+    W-->>U: 展示代码、测试与任务状态
+```
+
+固定修复示例按预设代码执行工具步骤，真实模型任务按上图调用模型。每个步骤的文件与测试均来自实际工具输出。
+
+## 会话状态图
+
+```mermaid
+stateDiagram-v2
+    [*] --> QUEUED : 持久登记创建身份
+    QUEUED --> CREATING : 获得执行配额
     CREATING --> RUNNING : 环境准备并持久确认
     CREATING --> RECOVERY_REQUIRED : 创建结果未知
     RUNNING --> QUIESCING : 决定存档并关闭新工具准入
@@ -74,7 +133,8 @@ stateDiagram-v2
     QUIESCING --> RUNNING : 排空超时后取消屏障已确认
     CHECKPOINTED --> SUSPENDED : 复用安全点挂起
     CHECKPOINTED --> RESUMING : 恢复准备
-    SUSPENDED --> RESUMING : 容量可用后执行恢复
+    SUSPENDED --> SUSPENDED : 持久登记返回需求并等待配额
+    SUSPENDED --> RESUMING : 获得配额且后端容量可用
     RESUMING --> RUNNING : 身份校验通过并推进 epoch
     RESUMING --> SUSPENDED : 权威确认容量拒绝且原身份保持
     RUNNING --> RECOVERY_REQUIRED : 工具结果未知
@@ -83,11 +143,13 @@ stateDiagram-v2
     CHECKPOINTED --> RECOVERY_REQUIRED : 持久状态需核对
 ```
 
-这是会话生命周期的分析草稿，图中每条箭头表示一个条件明确的流程。SUSPENDING 等实现中间态可在详细设计继续展开。RECOVERY_REQUIRED 的后续处置依赖核对结果，当前用例保存材料并提示人工处理。
+会话生命周期中每条箭头表示一个条件明确的流程。SUSPENDING 等实现中间态可在详细设计继续展开。RECOVERY_REQUIRED 的后续处置依赖核对结果，当前用例保存材料并提示人工处理。
 
-工作台采用三个正交维度组合文字状态：生命周期、模型请求状态、容量等待。模型等待可以发生在 RUNNING 或 SUSPENDED；恢复容量回执可以是 WAITING_CAPACITY，确认容量拒绝后会话保持 SUSPENDED。首次准入队列由运行入口单独计量。页面据三者展示“工作中”“等待模型”“已休眠”“唤醒中”“等待容量”或“需要核对”。
+工作台采用三个正交维度组合文字状态：生命周期、模型请求状态、容量等待。模型等待可以发生在 RUNNING 或 SUSPENDED；恢复容量回执可以是 WAITING_CAPACITY，确认容量拒绝后会话保持 SUSPENDED。首次准入采用 QUEUED，和已登记唤醒需求按持久时间共用 FIFO 队列；创建与恢复在同一锁内预留执行槽位。页面据三者展示“工作中”“等待模型”“已休眠”“唤醒中”“等待容量”或“需要核对”。
 
-## 顺序图草稿
+执行配额占用覆盖 CREATING、RUNNING、QUIESCING、CHECKPOINTED、RESUMING 和 RECOVERY_REQUIRED。SUSPENDED 与 QUEUED 等待配额。工具阶段通过活动工具与任务阶段确认安全点，等待模型时允许调度器存档；未知结果持续保留原配额，供后续核对。
+
+## 容量恢复顺序图
 
 ```mermaid
 sequenceDiagram
@@ -99,12 +161,13 @@ sequenceDiagram
     U->>W: 继续休眠工位（UC-08）
     W->>C: 原会话身份与返回需求
     C->>J: 持久登记需求及操作身份
-    C->>S: 查询容量并尝试恢复
+    C->>C: 按 FIFO 等待并预留执行槽位
+    C->>S: 查询后端容量并尝试恢复
     alt 权威确认容量不足且原快照身份保持
         S-->>C: 容量拒绝及原 SUSPENDED 身份
         C->>J: WAITING_CAPACITY 和 Retry-After
         C-->>W: 等待容量
-        W-->>U: 已等待时间与状态
+        W-->>U: 队列位置与状态
         W->>C: 按约定时间查询或复用原操作
         C->>S: 继续恢复
     end

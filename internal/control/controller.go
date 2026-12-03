@@ -21,6 +21,9 @@ import (
 )
 
 type Config struct {
+	ExecutionSlots            int
+	EnableWorkbenchTasks      bool
+	WorkbenchModel            string
 	QuiesceDrainTimeout       time.Duration
 	QuiesceCooldown           time.Duration
 	EnableAutonomousScheduler bool
@@ -82,11 +85,15 @@ type Controller struct {
 	signalLocks         keyedMutex[string]
 	unhealthy           error
 	snapshotGCWake      chan struct{}
+	slots               slotMeter
 }
 
 func New(ctx context.Context, cfg Config) (*Controller, error) {
 	if cfg.Backend == nil {
 		return nil, errors.New("execution backend is required")
+	}
+	if cfg.ExecutionSlots < 0 || cfg.ExecutionSlots > 256 {
+		return nil, errors.New("execution slots must be 0..256 (0 is unlimited)")
 	}
 	if err := cfg.SnapshotGC.defaults(); err != nil {
 		return nil, err
@@ -163,6 +170,13 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 			return nil, errors.New("journal execution backend differs from configuration")
 		}
 		ReconcileScheduling(s)
+		for _, task := range s.Tasks {
+			if task.Status == "RUNNING" {
+				task.Status = "INTERRUPTED"
+				task.Error = "服务已重启，请查看原工具回执和文件后继续工作。"
+				task.UpdatedAt = time.Now().UTC()
+			}
+		}
 		if s.Tools == nil {
 			s.Tools = map[string]*ToolReceipt{}
 		}
@@ -197,6 +211,14 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 		}
 	}
 	c.lock()
+	if cfg.ExecutionSlots > 0 && c.usedSlotsLocked() > cfg.ExecutionSlots {
+		c.mu.Unlock()
+		c.cancel()
+		store.Close()
+		return nil, errors.New("已有工位的占用超过执行槽位上限；请使用原配置启动并休眠部分工位，或提高上限")
+	}
+	c.sampleSlotsLocked(time.Now().UTC())
+	queuedAdmissions := len(c.slotWaitersLocked()) > 0
 	err = c.persist()
 	c.mu.Unlock()
 	if err != nil {
@@ -205,6 +227,10 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 	}
 	c.registerGauges()
 	c.startSnapshotGC()
+	if cfg.ExecutionSlots > 0 || queuedAdmissions {
+		c.workers.Add(1)
+		go c.admissionLoop()
+	}
 	c.workers.Add(1)
 	go c.strandingLoop()
 	if cfg.EnableAutonomousScheduler {
@@ -329,6 +355,7 @@ func copyValue[T any](value T) T {
 	return out
 }
 func (c *Controller) event(s *Session, kind, detail string) {
+	c.sampleSlotsLocked(time.Now().UTC())
 	c.updateStrandingLocked(s, time.Now().UTC())
 	c.markSession(s)
 	sessionKey := key(s.TenantID, s.SessionID)
@@ -399,6 +426,10 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	ctx = c.operationContext(ctx, tenant, input.SessionID, input.SessionID)
 	ctx, span := observability.Start(ctx, "coordinator.create", trace.SpanKindInternal)
 	defer span.End()
+	input.DisplayName = strings.TrimSpace(input.DisplayName)
+	if len([]rune(input.DisplayName)) > 60 {
+		return nil, problem(400, "invalid_name", "工位名称最多 60 个字符")
+	}
 	if input.AblationGroup != "" {
 		if len(input.AblationGroup) != 1 || input.AblationGroup < "A" || input.AblationGroup > "E" {
 			return nil, problem(400, "invalid_ablation_group", "ablation_group must be A..E")
@@ -422,7 +453,7 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 		return nil, err
 	}
 	if existing := c.state.Sessions[key(tenant, input.SessionID)]; existing != nil {
-		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup {
+		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup || existing.DisplayName != input.DisplayName {
 			c.mu.Unlock()
 			return nil, problem(409, "identity_conflict", "session is bound to another workspace, mode or ablation group")
 		}
@@ -442,12 +473,27 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	}
 	now := time.Now().UTC()
 	s := &Session{TenantID: tenant, WorkspaceID: input.WorkspaceID, SessionID: input.SessionID, Mode: input.Mode, Profile: input.Profile, AblationGroup: input.AblationGroup, State: "CREATING", Gate: "CLOSED", Epoch: 1, Backend: c.cfg.Backend.Name(), Actor: Actor{Name: input.ActorName}, Tools: map[string]*ToolReceipt{}, Lifecycle: map[string]*LifecycleReceipt{}, CreatedAt: now, UpdatedAt: now}
+	s.DisplayName = input.DisplayName
+	s.State = "QUEUED"
 	c.state.Sessions[key(tenant, input.SessionID)] = s
-	c.event(s, "session.creating", "")
+	if c.slotAvailableLocked(s) {
+		s.State = "CREATING"
+	}
+	c.event(s, "session."+strings.ToLower(s.State), "")
 	if err := c.persistContext(ctx); err != nil {
 		c.mu.Unlock()
 		return nil, err
 	}
+	if s.State == "QUEUED" {
+		out := copyValue(s)
+		c.mu.Unlock()
+		return out, nil
+	}
+	return c.ensureCreated(ctx, s)
+}
+
+// Called with c.mu held, after the slot reservation has been committed.
+func (c *Controller) ensureCreated(ctx context.Context, s *Session) (*Session, error) {
 	snapshot := copyValue(s)
 	c.operations.Add(1)
 	defer c.operations.Done()
@@ -489,11 +535,11 @@ func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequ
 	if input.TimeoutMS < 1 || input.TimeoutMS > 300000 {
 		return nil, problem(400, "invalid_timeout", "timeout_ms must be 1..300000")
 	}
-	if input.Kind != "file_read" && input.Kind != "file_write" && input.Kind != "shell" {
+	if input.Kind != "file_read" && input.Kind != "file_write" && input.Kind != "file_list" && input.Kind != "shell" {
 		return nil, problem(400, "invalid_tool", "unknown tool kind")
 	}
-	if input.Kind == "file_read" || input.Kind == "file_write" {
-		if !filepath.IsLocal(input.Path) || input.Path == "." || strings.Contains(input.Path, "\\") {
+	if input.Kind == "file_read" || input.Kind == "file_write" || input.Kind == "file_list" {
+		if !filepath.IsLocal(input.Path) || (input.Path == "." && input.Kind != "file_list") || strings.Contains(input.Path, "\\") {
 			return nil, problem(400, "invalid_path", "a confined relative file path is required")
 		}
 		for _, part := range strings.Split(input.Path, "/") {
@@ -732,7 +778,7 @@ func (c *Controller) lifecycle(ctx context.Context, tenant, id, action string, i
 		c.mu.Unlock()
 		return nil, nil, err
 	}
-	if s.State == "RECOVERY_REQUIRED" || s.State == "CREATING" || s.State == "QUIESCING" || s.State == "SUSPENDING" || s.State == "RESUMING" {
+	if s.State == "RECOVERY_REQUIRED" || s.State == "QUEUED" || s.State == "CREATING" || s.State == "QUIESCING" || s.State == "SUSPENDING" || s.State == "RESUMING" {
 		c.mu.Unlock()
 		return nil, nil, problem(409, "lifecycle_busy", "unresolved lifecycle or tool outcome")
 	}
@@ -748,13 +794,29 @@ func (c *Controller) lifecycle(ctx context.Context, tenant, id, action string, i
 		c.mu.Unlock()
 		return nil, nil, problem(409, "resume_capacity_wait", "resume is waiting for Worker capacity; retry the same operation after retry_after")
 	}
+	if action == "resume" && !c.slotAvailableLocked(s) {
+		receipt := s.Lifecycle[input.OperationID]
+		if receipt == nil {
+			receipt = &LifecycleReceipt{OperationID: input.OperationID, Action: action, Epoch: s.Epoch, PayloadHash: hash}
+		}
+		receipt.Status, receipt.ErrorCode = "WAITING_CAPACITY", "execution_slots_full"
+		receipt.RetryAfter = time.Now().UTC().Add(resumeCapacityRetryDelay)
+		s.Lifecycle[input.OperationID] = receipt
+		c.event(s, "lifecycle.resume.waiting_capacity", input.OperationID)
+		err := c.persistContext(ctx)
+		c.mu.Unlock()
+		if err != nil {
+			return nil, nil, err
+		}
+		return nil, nil, problem(409, "resume_capacity_wait", "执行槽位正在使用，请保留操作身份并等待容量")
+	}
 	previousState, previousBarrier := s.State, s.BarrierGeneration
 	prepared := s.State == "CHECKPOINTED"
 	receipt := s.Lifecycle[input.OperationID]
 	if receipt == nil {
 		receipt = &LifecycleReceipt{OperationID: input.OperationID, Action: action, Epoch: s.Epoch, PayloadHash: hash}
 	}
-	receipt.Status, receipt.Error, receipt.CapacityWait = "RUNNING", "", nil
+	receipt.Status, receipt.Error, receipt.ErrorCode, receipt.CapacityWait = "RUNNING", "", "", nil
 	receipt.AttemptCount++
 	receipt.LastAttemptAt, receipt.RetryAfter = time.Now().UTC(), time.Time{}
 	s.Lifecycle[input.OperationID] = receipt
@@ -894,6 +956,9 @@ func (c *Controller) lifecycle(ctx context.Context, tenant, id, action string, i
 		s.RunningSince = time.Now().UTC()
 		s.LastResumedAt = s.RunningSince
 		s.IdleSince = time.Time{}
+		if c.cfg.ExecutionSlots > 0 {
+			s.IdleSince = s.RunningSince
+		}
 		s.State = "RUNNING"
 		s.Gate = "OPEN"
 	} else {
@@ -927,6 +992,18 @@ func (c *Controller) lifecycle(ctx context.Context, tenant, id, action string, i
 	}
 	c.signalContext(ctx, out, state)
 	c.wakeSnapshotGC()
+	if action != "resume" && !c.cfg.SnapshotGC.Disabled {
+		if backend, ok := c.cfg.Backend.(interface {
+			PruneSnapshots(context.Context, *Session, int) error
+		}); ok {
+			if gcErr := backend.PruneSnapshots(ctx, out, c.cfg.SnapshotGC.Keep); gcErr != nil {
+				c.lock()
+				c.event(s, "snapshot.local_cleanup_pending", gcErr.Error())
+				_ = c.persistContext(ctx)
+				c.mu.Unlock()
+			}
+		}
+	}
 	return out, manifest, nil
 }
 

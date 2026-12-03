@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,9 +12,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 // LocalBackend provides an explicit local-process development environment.
@@ -64,12 +67,42 @@ func (b *LocalBackend) Tool(ctx context.Context, s *Session, input ToolRequest) 
 		return ToolResult{}, err
 	}
 	defer root.Close()
+	if input.Kind == "file_list" {
+		if !filepath.IsLocal(input.Path) {
+			return ToolResult{}, errors.New("a relative directory path is required")
+		}
+		dir, err := root.Open(input.Path)
+		if err != nil {
+			return ToolResult{Error: &ToolResultError{Code: "DIRECTORY_UNAVAILABLE", Path: input.Path, Message: "目录暂时无法读取"}}, nil
+		}
+		defer dir.Close()
+		entries, err := dir.ReadDir(513)
+		if err != nil && !errors.Is(err, io.EOF) {
+			return ToolResult{Error: &ToolResultError{Code: "DIRECTORY_UNAVAILABLE", Path: input.Path, Message: "请使用目录路径"}}, nil
+		}
+		if len(entries) > 512 {
+			return ToolResult{Error: &ToolResultError{Code: "DIRECTORY_TOO_LARGE", Path: input.Path, Message: "单个目录最多展示 512 项"}}, nil
+		}
+		files := []map[string]any{}
+		for _, entry := range entries {
+			if strings.HasPrefix(entry.Name(), ".agentcloud") || entry.Type()&os.ModeSymlink != 0 {
+				continue
+			}
+			files = append(files, map[string]any{"name": entry.Name(), "directory": entry.IsDir()})
+		}
+		sort.Slice(files, func(i, j int) bool { return files[i]["name"].(string) < files[j]["name"].(string) })
+		data, err := json.Marshal(files)
+		return ToolResult{Content: string(data)}, err
+	}
 	if input.Kind == "file_read" || input.Kind == "file_write" {
 		if !filepath.IsLocal(input.Path) || input.Path == "." {
 			return ToolResult{}, errors.New("a relative file path is required")
 		}
 		if input.Kind == "file_read" {
 			file, err := root.Open(input.Path)
+			if errors.Is(err, os.ErrNotExist) {
+				return ToolResult{Error: &ToolResultError{Code: "FILE_NOT_FOUND", Path: input.Path, Message: "文件读取时路径不存在"}}, nil
+			}
 			if err != nil {
 				return ToolResult{}, err
 			}
@@ -314,4 +347,46 @@ func (b *LocalBackend) Resume(ctx context.Context, s *Session) (Actor, error) {
 	actor.BootID = newID()
 	actor.ActualFidelity = "VOLUMES"
 	return actor, nil
+}
+
+// Prune only completed local snapshots, after the new manifest is committed.
+// Keep the referenced snapshot and at least the newest keep snapshots; temporary
+// and concurrently published snapshots are left for a subsequent collection.
+func (b *LocalBackend) PruneSnapshots(ctx context.Context, s *Session, keep int) error {
+	parent := filepath.Join(b.Root, "snapshots", s.TenantID, s.WorkspaceID)
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return err
+	}
+	type snapshot struct {
+		name string
+		at   time.Time
+	}
+	var snapshots []snapshot
+	for _, entry := range entries {
+		if !entry.IsDir() || len(entry.Name()) != 32 {
+			continue
+		}
+		if _, err := hex.DecodeString(entry.Name()); err != nil {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		snapshots = append(snapshots, snapshot{entry.Name(), info.ModTime()})
+	}
+	sort.Slice(snapshots, func(i, j int) bool { return snapshots[i].at.After(snapshots[j].at) })
+	for i, item := range snapshots {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if i < keep || item.name == s.Actor.SnapshotUUID {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(parent, item.name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

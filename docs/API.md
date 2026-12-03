@@ -26,7 +26,16 @@
 | `GET /v1/events?after_seq=N` | 租户事件；保留窗口缺口返回 410 |
 | `GET /metrics` | 认证后的 Prometheus 文本指标 |
 
-工具支持 `file_read`、`file_write` 和 `shell`。文件使用相对路径；写入使用 `content`，shell 使用 `command` 和 `timeout_ms`。默认超时 30 秒，上限 300 秒。文件和单个输出流上限 1 MiB。本地 shell 由 `--allow-local-shell` 显式开启。
+工具支持 `file_read`、`file_write`、`file_list` 和 `shell`。文件使用相对路径；写入使用 `content`，shell 使用 `command` 和 `timeout_ms`。`file_list` 的 `path` 可为 `.`，结果 `content` 是包含 `name` 与 `directory` 的 JSON 数组，最多 512 项，过滤运行时私有文件和符号链接。默认超时 30 秒，上限 300 秒。文件和单个输出流上限 1 MiB。本地 shell 由 `--allow-local-shell` 显式开启。
+
+个人工作台使用 `GET /v1/workbench` 读取当前租户的工位名称、生命周期、任务及操作状态；`POST /v1/sessions/{id}/tasks` 接收 `task_id`、`prompt`、`source`，返回持久任务身份。`source` 为 `scripted-demo` 或 `model`，相同身份和输入返回原任务。`--workbench` 启用任务执行和 Web 入口；真实模型名称由 `AGENTCLOUD_WORKBENCH_MODEL` 设置。每个工位同时执行一个任务、保留至多 32 个任务，每项任务最多 12 轮模型请求、10 分钟。详细运行与验收见[工作台交付](course/WORKBENCH.md)。
+
+
+`--execution-slots N` 限制协调器同时持有执行资格的会话数，默认 0 沿用后端容量。配额不足时创建接口持久返回 `QUEUED` 会话；后台按 FIFO 将其推进到 CREATING。`return-demand` 与首次创建共用等待顺序，自动调度器在配额及后端容量可用时恢复。直接恢复遇到配额不足返回 `409 resume_capacity_wait`，原回执为 `WAITING_CAPACITY`，`error_code=execution_slots_full`，保留 epoch 和快照；重试继续使用原身份。
+
+`GET /v1/workbench` 的 `pool` 包含 `limit`、`used`、`peak`、`queued`、`slot_seconds`、`window_started_at`、`observed_at`，来源为 `coordinator_session_admission`。配额占用与峰值覆盖当前协调器的全部租户；排队数和会话详情按访问租户返回，`queue_position` 表示该会话在共享队列中的位置。槽位·秒由生命周期事件积分，本次服务启动为统计窗口。`scheduler` 提供该工位的已确认决策和原因，`scheduler_policy` 标识策略。
+
+工作台自动模式允许在等待或休眠状态提交任务，任务进入持久记录后等待准入。`waiting_model` 标识可供调度的模型等待阶段；工具及结果处理阶段保持工位可用。读写文件先登记唤醒需求，恢复确认后沿原工具身份执行。
 
 ```json
 {"tool_op_id":"write-1","epoch":1,"kind":"file_write","path":"solution.py","content":"print(42)\n"}

@@ -24,6 +24,8 @@ type Actor struct {
 	SnapshotFidelity    string `json:"snapshot_fidelity,omitempty"`
 }
 type Session struct {
+	DisplayName             string                          `json:"display_name,omitempty"`
+	Tasks                   map[string]*WorkbenchTask       `json:"tasks,omitempty"`
 	QuiesceRetryAfter       time.Time                       `json:"quiesce_retry_after,omitempty"`
 	QuiesceTimeouts         uint64                          `json:"quiesce_timeouts,omitempty"`
 	ToolRecovery            *ToolRecoveryHint               `json:"tool_recovery,omitempty"`
@@ -175,6 +177,7 @@ type State struct {
 	EventSequence       uint64                   `json:"event_sequence"`
 }
 type CreateSession struct {
+	DisplayName   string `json:"display_name,omitempty"`
 	SessionID     string `json:"session_id"`
 	WorkspaceID   string `json:"workspace_id"`
 	Mode          string `json:"mode"`

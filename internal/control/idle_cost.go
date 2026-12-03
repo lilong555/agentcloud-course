@@ -42,6 +42,10 @@ func resetReleasePlan(s *Session) {
 func (c *Controller) readyReturnCountLocked() int {
 	count := 0
 	for _, s := range c.state.Sessions {
+		if s.State == "QUEUED" {
+			count++
+			continue
+		}
 		if (s.State == "SUSPENDED" || s.State == "CHECKPOINTED") && s.Autonomous != nil && s.Autonomous.ReturnDemand {
 			count++
 		}
@@ -162,6 +166,7 @@ func (c *Controller) selectReleaseDeadline(plan *ReleasePlan, evidence *ServerEs
 // serializing accumulated tool results, model decisions or lifecycle receipts.
 func schedulingSnapshot(s *Session) *Session {
 	snapshot := *s
+	snapshot.Tasks = nil
 	snapshot.Tools, snapshot.Lifecycle, snapshot.Scheduling = nil, nil, nil
 	snapshot.IdleWindows, snapshot.ReturnDemands = nil, nil
 	if s.Autonomous != nil {
