@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
   <title id="title">AgentCloud · 一个人，一支 Agent 小队</title>
-  <desc id="desc">个人多 Agent 并发工作台：三项任务共享两个执行槽位，等待时让位，回复后接续。</desc>
+  <desc id="desc">个人多 Agent 并发工作台：工具统一调度，真实占用可见，任务成果可追踪。</desc>
   <defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#f3f6eb"/><stop offset="1" stop-color="#e7eed9"/></linearGradient></defs>
   <rect width="1280" height="360" rx="24" fill="url(#paper)"/>
   <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
@@ -9,7 +9,7 @@
     <text x="105" y="74" fill="#203328" font-size="29" font-weight="650">AgentCloud</text>
     <text x="49" y="126" fill="#667c58" font-size="14" letter-spacing="2.4">MORE TASKS. SHARED COMPUTE.</text>
     <text x="46" y="185" fill="#203328" font-size="41" font-weight="650">一个人，一支 Agent 小队。</text>
-    <text x="49" y="229" fill="#5d7057" font-size="19">三项任务，两个槽位。等待时让位，回复后接续。</text>
+    <text x="49" y="229" fill="#5d7057" font-size="19">多任务一起推进，执行有预算，资源看得见。</text>
     <rect x="48" y="270" width="342" height="40" rx="20" fill="#28543d"/>
     <text x="219" y="296" text-anchor="middle" fill="#f3f6eb" font-size="16">高密度复用 × 成本感知调度</text>
     <g transform="translate(850 41)">
@@ -17,16 +17,16 @@
       <rect x="0" y="0" width="310" height="78" rx="15" fill="#fff" stroke="#d7e0ce"/>
       <rect x="18" y="20" width="38" height="38" rx="11" fill="#edf2e5"/>
       <text x="37" y="46" text-anchor="middle" fill="#28543d" font-size="19">01</text>
-      <text x="71" y="35" fill="#203328" font-size="18" font-weight="600">修复计费边界</text>
-      <text x="71" y="59" fill="#66765d" font-size="14">等待回复 · 现场已存档</text>
+      <text x="71" y="35" fill="#203328" font-size="18" font-weight="600">计费数据校验</text>
+      <text x="71" y="59" fill="#66765d" font-size="14">实际处理记录 · 进程占用可见</text>
       <rect x="18" y="95" width="310" height="78" rx="15" fill="#fff" stroke="#d7e0ce"/>
       <rect x="36" y="115" width="38" height="38" rx="11" fill="#edf0f8"/>
       <text x="55" y="141" text-anchor="middle" fill="#6c7096" font-size="19">02</text>
-      <text x="89" y="130" fill="#203328" font-size="18" font-weight="600">修复接口分页</text>
-      <text x="89" y="154" fill="#66765d" font-size="14">共享槽位 · 正在执行工具</text>
+      <text x="89" y="130" fill="#203328" font-size="18" font-weight="600">接口记录归档</text>
+      <text x="89" y="154" fill="#66765d" font-size="14">命令按预算执行 · 文件持续保留</text>
       <rect x="0" y="190" width="310" height="78" rx="15" fill="#28543d"/>
-      <text x="23" y="225" fill="#edf2e5" font-size="18" font-weight="600">修复日志清洗</text>
-      <text x="23" y="250" fill="#d6e4cc" font-size="14">获得空出的槽位 · 接续执行</text>
+      <text x="23" y="225" fill="#edf2e5" font-size="18" font-weight="600">日志质量汇总</text>
+      <text x="23" y="250" fill="#d6e4cc" font-size="14">等待预算释放 · 自动接续执行</text>
       <text x="277" y="239" text-anchor="middle" fill="#e6efcc" font-size="30">↗</text>
     </g>
   </g>

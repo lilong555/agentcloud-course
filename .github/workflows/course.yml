@@ -59,6 +59,8 @@ jobs:
         run: node scripts/workbench_browser.mjs
       - name: Verify shared execution slots in browser
         run: node scripts/workbench_browser.mjs --shared
+      - name: Verify local resource admission and data reports
+        run: node scripts/workbench_browser.mjs --resources
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,4 +72,5 @@ jobs:
             docs/evidence/logs/local-*/
             artifacts/workbench-browser/
             artifacts/workbench-shared/
+            artifacts/workbench-resources/
           retention-days: 7

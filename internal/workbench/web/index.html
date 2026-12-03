@@ -18,11 +18,11 @@
   <div id="app" class="layout" hidden>
     <aside class="sidebar"><a class="brand" href="/"><span class="brand-mark">A</span> AgentCloud</a><p class="sidebar-label">个人 Agent 工作台</p>
       <a class="nav-active" href="#stations"><span aria-hidden="true">▦</span> 我的工位</a>
-      <div class="sidebar-note"><span class="live-dot"></span> 任务各自推进，算力轮流使用<p>让等待中的任务保存现场，<br>把执行槽位交给下一项工作。</p></div>
+      <div class="sidebar-note"><span class="live-dot"></span> 任务各自推进，算力轮流使用<p>工具执行统一安排，<br>查看各项任务的资源与成果。</p></div>
       <button id="logout" class="quiet">退出工作台</button>
     </aside>
     <main>
-      <header><div><p class="eyebrow">MORE TASKS. SHARED COMPUTE.</p><h1>一个人，一支 Agent 小队<span class="title-dot">.</span></h1><p class="muted">同时派出多个任务，等待时让位，回复后继续。</p></div><button id="new-workstation" class="primary">＋ 新建工位</button></header>
+      <header><div><p class="eyebrow">MORE TASKS. SHARED COMPUTE.</p><h1>一个人，一支 Agent 小队<span class="title-dot">.</span></h1><p class="muted">多任务同时推进，工具按预算执行，进度与占用清晰可见。</p></div><button id="new-workstation" class="primary">＋ 新建工位</button></header>
       <div id="notice" class="notice" role="status" hidden></div><button id="reconnect" class="quiet" hidden>重新连接</button>
       <section id="demo-guide" class="demo-guide" aria-label="体验指引" hidden>
         <div class="guide-copy"><span class="eyebrow">看小队如何协作</span><h2 id="guide-title">三项研发任务，共享两个执行槽位</h2><p id="guide-description">计费、接口和日志各自推进，观察排队与资源流转。</p></div>
@@ -33,12 +33,18 @@
         <div><span>我的工位</span><strong id="stat-total">0</strong></div>
         <div><span>任务已完成</span><strong id="stat-completed">0</strong></div>
         <div><span>已休眠存档</span><strong id="stat-sleeping">0</strong></div>
-        <div><span>共享执行槽位</span><strong id="pool-used">—</strong></div>
+        <div><span id="execution-label">共享执行槽位</span><strong id="pool-used">—</strong></div>
+      </section>
+      <section id="local-resources" class="local-resources" aria-label="本机资源与工具队列" hidden>
+        <div class="resource-heading"><div><span class="eyebrow">RESOURCE CONTROL</span><h2>任务一起推进，资源有序分配</h2><p class="muted">查看真实占用与等待原因，随时接手执行结果。</p></div><button id="resource-demo" class="primary">运行三项数据任务 →</button></div>
+        <div class="resource-metrics"><div><span>环境 CPU 使用率</span><strong id="host-cpu">—</strong><small>Linux / WSL 可见环境</small></div><div><span>环境可用内存</span><strong id="host-memory">—</strong><small id="host-total">正在采样</small></div><div><span>正在执行 / 并发预算</span><strong id="tool-running">0</strong><small id="tool-threads">协作式线程预算</small></div><div><span>等待执行的命令</span><strong id="tool-queued">0</strong><small id="tool-reservation">内存准入估计</small></div></div>
+        <div id="resource-jobs" class="resource-jobs" aria-live="polite"></div>
+        <details class="resource-notes"><summary>采样范围与执行规则</summary><p id="resource-help" class="caption"></p><p class="caption">数据演示使用预设脚本生成样例记录，实际执行排序、压缩与校验。真实模型可在任务执行方式中选择。</p></details>
       </section>
       <div class="section-heading"><h2>我的工位</h2><span id="environment" class="chip"></span></div>
       <section id="stations" class="stations" aria-label="工位列表"></section>
       <section id="empty" class="empty" hidden><div class="empty-icon">⌘</div><h2>组建你的任务小队</h2><p>每个工位负责一项工作。<br>代码、测试和执行记录各自保存。</p><button id="empty-create" class="primary">创建我的第一个工位</button></section>
-      <section id="dispatch-panel" class="dispatch-panel" hidden aria-label="任务调度时间线"><div class="pane-heading"><h3>槽位正在怎样流转</h3><span id="team-progress" class="chip"></span></div><ol id="dispatch-events" class="dispatch-events"></ol><p id="dispatch-caption" class="caption"></p></section>
+      <section id="dispatch-panel" class="dispatch-panel" hidden aria-label="任务调度时间线"><div class="pane-heading"><h3 id="dispatch-title">槽位正在怎样流转</h3><span id="team-progress" class="chip"></span></div><ol id="dispatch-events" class="dispatch-events"></ol><p id="dispatch-caption" class="caption"></p></section>
       <section id="workspace" class="workspace" hidden>
         <div class="workspace-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2 id="workspace-title"></h2><p id="workspace-state" class="muted"></p></div><button id="lifecycle" class="secondary">休眠存档</button></div>
         <div id="continuity-result" class="continuity-result" role="status" hidden></div>

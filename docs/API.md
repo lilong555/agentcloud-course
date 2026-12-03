@@ -15,6 +15,7 @@
 | `GET /v1/sessions/{id}/status` | 有界轮询字段：状态、epoch、gate、活跃工具数、fidelity 与 manifest |
 | `POST /v1/sessions/{id}/tools` | `tool_op_id`、`epoch`、`kind` 与工具输入 |
 | `GET /v1/sessions/{id}/tools/{tool_op_id}` | 读取单条持久工具回执，保持 Actor 当前状态 |
+| `POST /v1/sessions/{id}/tools/{tool_op_id}/cancel` | 在本地资源模式下取消排队或运行中的命令，返回原身份回执 |
 | `POST /v1/sessions/{id}/checkpoint` | `operation_id`、`expected_epoch`、可选 `checkpoint_id` |
 | `POST /v1/sessions/{id}/suspend` | `operation_id`、`expected_epoch` |
 | `POST /v1/sessions/{id}/resume` | `operation_id`、`expected_epoch` |
@@ -28,7 +29,7 @@
 
 工具支持 `file_read`、`file_write`、`file_list` 和 `shell`。文件使用相对路径；写入使用 `content`，shell 使用 `command` 和 `timeout_ms`。`file_list` 的 `path` 可为 `.`，结果 `content` 是包含 `name` 与 `directory` 的 JSON 数组，最多 512 项，过滤运行时私有文件和符号链接。默认超时 30 秒，上限 300 秒。文件和单个输出流上限 1 MiB。本地 shell 由 `--allow-local-shell` 显式开启。
 
-个人工作台使用 `GET /v1/workbench` 读取当前租户的工位名称、生命周期、任务及操作状态；`POST /v1/sessions/{id}/tasks` 接收 `task_id`、`prompt`、`source`，返回持久任务身份。`source` 为 `scripted-demo` 或 `model`，相同身份和输入返回原任务。`--workbench` 启用任务执行和 Web 入口；真实模型名称由 `AGENTCLOUD_WORKBENCH_MODEL` 设置。每个工位同时执行一个任务、保留至多 32 个任务，每项任务最多 12 轮模型请求、10 分钟。详细运行与验收见[工作台交付](course/WORKBENCH.md)。
+个人工作台使用 `GET /v1/workbench` 读取当前租户的工位名称、生命周期、任务及操作状态；`POST /v1/sessions/{id}/tasks` 接收 `task_id`、`prompt`、`source` 和可选 `template`，返回持久任务身份。`source` 支持 `scripted-demo`、`model`、`rehearsal` 与 `resource-demo`；后两者分别要求演练模型配置与本地资源模式，数据演示还须选择任务模板。相同身份和输入返回原任务。`--workbench` 启用任务执行和 Web 入口；真实模型名称由 `AGENTCLOUD_WORKBENCH_MODEL` 设置。每个工位同时执行一个任务、保留至多 32 个任务，每项任务最多 12 轮模型请求、10 分钟。详细运行与验收见[工作台交付](course/WORKBENCH.md)。
 
 
 `--execution-slots N` 限制协调器同时持有执行资格的会话数，默认 0 沿用后端容量。配额不足时创建接口持久返回 `QUEUED` 会话；后台按 FIFO 将其推进到 CREATING。`return-demand` 与首次创建共用等待顺序，自动调度器在配额及后端容量可用时恢复。直接恢复遇到配额不足返回 `409 resume_capacity_wait`，原回执为 `WAITING_CAPACITY`，`error_code=execution_slots_full`，保留 epoch 和快照；重试继续使用原身份。
@@ -40,6 +41,16 @@
 ```json
 {"tool_op_id":"write-1","epoch":1,"kind":"file_write","path":"solution.py","content":"print(42)\n"}
 ```
+
+## 本地工具资源队列
+
+`--local-resources` 在 `local-process` 后端启用 shell 全局准入，使用 `--execution-slots 0` 与手动生命周期。`--tool-concurrency`、`--tool-threads`、`--tool-memory-mb`、`--host-reserve-mb` 分别配置命令并发、协作式线程参数、单命令内存估计与主机内存预留。文件工具和模型请求独立推进。
+
+提交 shell 后返回 HTTP 202 与 `QUEUED` 回执，`queued_at` 记录入队时间，`sequence` 保持 0。资源满足后重新核验 epoch 与 gate，进入 `RUNNING` 并开始计算执行期限。客户端通过原工具查询接口观察结果；相同操作身份始终复用回执。全局运行与排队命令合计上限为 128，默认排队期限五分钟。
+
+取消排队命令得到 `CANCELED` 回执。取消运行命令后，进程组清理结果写入 `result.usage`，回执为 `OUTCOME_UNKNOWN`，工作区进入核对流程。正常退出清理运行命令；重启将遗留排队回执标为取消、运行回执标为结果未知。
+
+工作台的 `resources` 包含 `config`、`host`、`running`、`queued`、`reserved_bytes`、`jobs`。主机观测与预算统计覆盖当前服务；`jobs` 明细按租户返回，含工位、工具身份、等待原因和采样数据。工具结果的 `usage` 保存 RSS 采样峰值、CPU 时间、线程预算与 `group_drained`。清理未确认时保留预算，资源任务状态为 `CLEANUP_REQUIRED`。指标采集及进程组范围见[资源执行设计](course/RESOURCE_EXECUTION.md)。
 
 ## 持久语义
 

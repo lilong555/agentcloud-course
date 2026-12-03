@@ -21,6 +21,7 @@ import (
 )
 
 type Config struct {
+	Resources                 ResourceConfig
 	ExecutionSlots            int
 	EnableWorkbenchTasks      bool
 	WorkbenchModel            string
@@ -64,6 +65,7 @@ func problem(status int, code, message string) error {
 }
 
 type Controller struct {
+	resources           *resourcePool
 	dirty               map[string]map[string]bool
 	pendingEvents       map[string]Event
 	pendingObservations map[string]RecordedMeasurement
@@ -91,6 +93,12 @@ type Controller struct {
 func New(ctx context.Context, cfg Config) (*Controller, error) {
 	if cfg.Backend == nil {
 		return nil, errors.New("execution backend is required")
+	}
+	if err := cfg.Resources.validate(); err != nil {
+		return nil, err
+	}
+	if cfg.Resources.Enabled && (cfg.Backend.Name() != "local-process" || cfg.ExecutionSlots != 0 || cfg.EnableAutonomousScheduler) {
+		return nil, errors.New("local resources require local-process, execution-slots=0 and manual lifecycle")
 	}
 	if cfg.ExecutionSlots < 0 || cfg.ExecutionSlots > 256 {
 		return nil, errors.New("execution slots must be 0..256 (0 is unlimited)")
@@ -153,6 +161,9 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 	c := &Controller{cfg: cfg, store: store, telemetry: telemetry, ownTelemetry: ownTelemetry, stranded: map[string]*strandedInterval{}, schedulerBusy: map[string]bool{}}
 	c.commitCond = sync.NewCond(&c.mu)
 	c.ctx, c.cancel = context.WithCancel(ctx)
+	if cfg.Resources.Enabled {
+		c.resources = newResourcePool(cfg.Resources)
+	}
 	if err = store.Load(&c.state); err != nil {
 		store.Close()
 		return nil, err
@@ -184,6 +195,12 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 			s.Lifecycle = map[string]*LifecycleReceipt{}
 		}
 		for _, receipt := range s.Tools {
+			if receipt.Status == "QUEUED" {
+				now := time.Now().UTC()
+				receipt.Status = "CANCELED"
+				receipt.Error = "服务已重启，排队命令尚未执行"
+				receipt.FinishedAt = &now
+			}
 			if receipt.Status == "RUNNING" {
 				receipt.Status = "OUTCOME_UNKNOWN"
 				receipt.Error = "executor restarted before a terminal receipt"
@@ -227,6 +244,10 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 	}
 	c.registerGauges()
 	c.startSnapshotGC()
+	if c.resources != nil {
+		c.workers.Add(1)
+		go c.resourceLoop()
+	}
 	if cfg.ExecutionSlots > 0 || queuedAdmissions {
 		c.workers.Add(1)
 		go c.admissionLoop()
@@ -523,6 +544,9 @@ func (c *Controller) ensureCreated(ctx context.Context, s *Session) (*Session, e
 }
 
 func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequest) (*ToolReceipt, error) {
+	return c.tool(ctx, tenant, id, input, nil)
+}
+func (c *Controller) tool(ctx context.Context, tenant, id string, input ToolRequest, admitted *resourceJob) (*ToolReceipt, error) {
 	ctx = c.operationContext(ctx, tenant, id, input.ID)
 	ctx, span := observability.Start(ctx, "coordinator.tool", trace.SpanKindInternal)
 	defer span.End()
@@ -569,12 +593,18 @@ func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequ
 			c.mu.Unlock()
 			return nil, problem(409, "payload_conflict", "operation ID has another payload")
 		}
-		out := copyValue(receipt)
-		if out.Status == "OUTCOME_UNKNOWN" {
-			out.Recovery = unknownTools(s)
+		if admitted == nil || receipt.Status != "QUEUED" {
+			out := copyValue(receipt)
+			if out.Status == "OUTCOME_UNKNOWN" {
+				out.Recovery = unknownTools(s)
+			}
+			c.mu.Unlock()
+			return out, nil
 		}
+	}
+	if admitted != nil && admitted.ctx.Err() != nil {
 		c.mu.Unlock()
-		return out, nil
+		return nil, admitted.ctx.Err()
 	}
 	if s.Epoch != input.Epoch {
 		c.mu.Unlock()
@@ -595,12 +625,18 @@ func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequ
 		c.mu.Unlock()
 		return nil, problem(423, "admission_closed", "workspace admission is closed; explicit return demand can schedule resume")
 	}
-	if len(s.Tools) >= 4096 {
+	if len(s.Tools) >= 4096 && admitted == nil {
 		c.mu.Unlock()
 		return nil, problem(429, "tool_quota", "tool receipt capacity reached")
 	}
+	if c.resources != nil && input.Kind == "shell" && admitted == nil {
+		return c.queueToolLocked(ctx, s, input, hash)
+	}
 	s.NextReceipt++
 	receipt := &ToolReceipt{ID: input.ID, Epoch: input.Epoch, Status: "RUNNING", PayloadHash: hash, Sequence: s.NextReceipt, StartedAt: time.Now().UTC(), Deadline: time.Now().UTC().Add(time.Duration(input.TimeoutMS) * time.Millisecond)}
+	if admitted != nil {
+		receipt.QueuedAt = s.Tools[input.ID].QueuedAt
+	}
 	s.Tools[input.ID] = receipt
 	if !s.IdleSince.IsZero() {
 		explicit := false
@@ -639,6 +675,10 @@ func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequ
 	workCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Duration(input.TimeoutMS)*time.Millisecond)
 	stopShutdown := context.AfterFunc(c.ctx, cancel)
 	defer stopShutdown()
+	if admitted != nil {
+		stop := context.AfterFunc(admitted.ctx, cancel)
+		defer stop()
+	}
 	result, toolErr := c.cfg.Backend.Tool(workCtx, snapshot, input)
 	cancel()
 	c.lock()

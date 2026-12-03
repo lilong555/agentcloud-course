@@ -90,6 +90,7 @@ type ToolRequest struct {
 	TimeoutMS int    `json:"timeout_ms,omitempty"`
 }
 type ToolResult struct {
+	Usage    *ToolUsage       `json:"usage,omitempty"`
 	Content  string           `json:"content,omitempty"`
 	Stdout   string           `json:"stdout,omitempty"`
 	Stderr   string           `json:"stderr,omitempty"`
@@ -102,6 +103,7 @@ type ToolResultError struct {
 	Message string `json:"message"`
 }
 type ToolReceipt struct {
+	QueuedAt    *time.Time        `json:"queued_at,omitempty"`
 	Recovery    *ToolRecoveryHint `json:"recovery,omitempty"`
 	ID          string            `json:"tool_op_id"`
 	Epoch       uint64            `json:"epoch"`

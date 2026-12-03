@@ -41,7 +41,7 @@ func taskFixture(id string) (workbenchFixture, bool) {
 
 func workbenchEvent(kind string) bool {
 	switch kind {
-	case "session.queued", "session.admitted", "task.started", "model.dispatching", "model.completed", "lifecycle.suspend.completed", "lifecycle.resume.completed":
+	case "session.queued", "session.admitted", "task.started", "model.dispatching", "model.completed", "lifecycle.suspend.completed", "lifecycle.resume.completed", "tool.queued", "tool.started", "tool.completed", "tool.canceled", "tool.outcome_unknown":
 		return true
 	}
 	return false

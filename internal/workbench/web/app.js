@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 let data = { sessions: [] }, selected = sessionStorage.getItem('agentcloud.selected') || '';
 let directory = '.', timer, refreshing = false, busy = false, fileOwner = '', feedSignature = '', stationSignature = '', editorDirty = false;
 let templateSignature = '', timelineSignature = '', sourcesReady = false;
-const sourceLabels = { 'scripted-demo': '固定修复示例', model: '真实模型', rehearsal: '离线演练 · 预设回复' };
+const sourceLabels = { 'resource-demo':'本地数据任务 · 预设脚本', 'scripted-demo': '固定修复示例', model: '真实模型', rehearsal: '离线演练 · 预设回复' };
 const stateLabels = { QUEUED: '等待执行槽位', RUNNING: '就绪', SUSPENDED: '已休眠', CHECKPOINTED: '已存档', CREATING: '准备中', QUIESCING: '存档中', SUSPENDING: '休眠中', RESUMING: '唤醒中', RECOVERY_REQUIRED: '需要核对' };
 const taskLabels = { RUNNING: '执行中', COMPLETED: '已完成', NEEDS_ATTENTION: '需要查看', INTERRUPTED: '执行已中断' };
 const current = () => data.sessions.find((s) => s.session_id === selected);
@@ -29,6 +29,7 @@ async function api(path, body) {
 function showLogin() { clearTimeout(timer); $('login').hidden = false; $('app').hidden = true; }
 function setBusy(value) { busy = value; updateControls(); }
 function updateControls() {
+	$('resource-demo').disabled = busy || data.sessions.some(s => s.tasks.some(t => t.status === 'RUNNING'));
   for (const card of document.querySelectorAll('.station')) card.disabled = busy;
   const s = current();
   const running = s?.state === 'RUNNING' && s?.gate === 'OPEN';
@@ -136,7 +137,7 @@ function selectStation(id, redraw = true) {
   $('file-feedback').textContent = saved ? (editorDirty ? '当前标签页草稿 · 待保存' : '上次查看内容 · 可重新读取') : '';
   const template = saved?.template || current()?.tasks.at(-1)?.template || 'average';
   $('task-template').value = template;
-  $('task-prompt').value = saved?.prompt || data.templates?.find(t => t.id === template)?.prompt || '修复 Python 示例项目中的平均值计算，并运行测试确认结果。';
+  $('task-prompt').value = saved?.prompt || current()?.tasks.at(-1)?.prompt || data.templates?.find(t => t.id === template)?.prompt || '修复 Python 示例项目中的平均值计算，并运行测试确认结果。';
   $('file-browser').open = false;
   $('file-path').textContent = directory === '.' ? '/' : `/${directory}`;
   $('files').replaceChildren(node('p', '任务完成后可直接查看成果，也可以浏览目录。', 'muted'));
@@ -199,9 +200,10 @@ function render() {
   $('stat-sleeping').textContent = data.sessions.filter((s) => s.state === 'SUSPENDED').length;
   $('stat-completed').textContent = data.sessions.reduce((n, s) => n + s.tasks.filter((t) => t.status === 'COMPLETED').length, 0);
   renderPool();
+  renderResources();
   renderGuide();
   renderDispatch();
-  $('environment').textContent = data.backend === 'local-process' ? '本机演示 · 文件存档' : '云端沙箱 · 实时连接';
+  $('environment').textContent = data.resources ? '本机资源调度 · 实测占用' : data.backend === 'local-process' ? '本机演示 · 文件存档' : '云端沙箱 · 实时连接';
   $('empty').hidden = data.sessions.length > 0;
   const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.active_tools, s.tasks.map(t => [t.status, t.phase, t.waiting_model])]).concat([selected]));
   if (cards !== stationSignature) {
@@ -238,7 +240,9 @@ function render() {
         task.steps.forEach((step, index) => {
           const details = node('details', ''); details.dataset.step = `${task.task_id}-${index}`;
           details.open = openSteps.has(details.dataset.step) || (!feedSignature && index === task.steps.length - 1 && task.status === 'COMPLETED');
-          details.append(node('summary', step.title), node('pre', step.output)); article.append(details);
+          details.append(node('summary', step.title), node('pre', step.output));
+          if (step.usage) details.append(node('p', `进程组 RSS 采样峰值 ${bytes(step.usage.sampled_peak_rss_bytes)} · CPU 时间 ${step.usage.cpu_ms} ms · ${step.usage.group_drained ? '进程组已清理' : '清理待核对'}`, 'caption'));
+          article.append(details);
         });
         if (task.summary) article.append(node('p', task.summary, 'result'));
         if (task.error) article.append(node('p', task.error, 'error'));
@@ -276,12 +280,14 @@ function renderTaskChoices() {
 
 function renderDispatch() {
   const tasks = data.sessions.flatMap(s => s.tasks);
-  $('dispatch-panel').hidden = !data.pool?.limit || !tasks.length;
+  $('dispatch-panel').hidden = (!data.pool?.limit && !data.resources) || !tasks.length;
+  $('dispatch-title').textContent = data.resources ? '命令如何排队与接续' : '槽位正在怎样流转';
   const active = tasks.filter(t => t.status === 'RUNNING').length;
   const finished = tasks.filter(t => t.status === 'COMPLETED').length;
   $('team-progress').textContent = `${active} 项进行中 · ${finished} 项已完成`;
   const labels = { 'session.queued': '进入执行队列', 'session.admitted': '获得执行槽位', 'task.started': '后台任务已登记', 'model.dispatching': data.rehearsal_enabled ? '等待预设回复' : '等待模型回复', 'model.completed': '回复已收到', 'lifecycle.suspend.completed': '现场已存档 · 槽位已释放', 'lifecycle.resume.completed': '现场已恢复 · 继续执行' };
-  const events = data.events || [], signature = JSON.stringify(events);
+  Object.assign(labels, {'tool.queued':'工具进入资源队列','tool.started':'工具开始执行','tool.completed':'执行结果已保存','tool.canceled':'排队命令已取消','tool.outcome_unknown':'执行中断 · 请核对回执'});
+  const events = (data.events || []).filter(e => data.resources || !e.kind.startsWith('tool.')), signature = JSON.stringify(events);
   if (signature !== timelineSignature) {
     $('dispatch-events').replaceChildren(...events.slice(-7).reverse().map(event => {
       const row = node('li', '', 'dispatch-event'); row.dataset.kind = event.kind;
@@ -291,6 +297,41 @@ function renderDispatch() {
     timelineSignature = signature;
   }
   $('dispatch-caption').textContent = data.rehearsal_enabled ? '离线演练：回复与等待时长由演练配置提供；排队、存档、恢复及工具执行来自实际服务记录。' : '时间线来自服务端持久事件。工具执行期间持有槽位，安全等待期间按成本决策安排释放。';
+  if (data.resources) $('dispatch-caption').textContent = '时间线来自持久回执；模型请求与本地工具分别调度。执行命令的资源在进程组清理后释放。';
+}
+
+function bytes(value) { return value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)} GiB` : `${(value / 1024 ** 2).toFixed(1)} MiB`; }
+function renderResources() {
+  const r = data.resources;
+  $('local-resources').hidden = !r;
+  $('execution-label').textContent = r ? '正在执行的命令' : '共享执行槽位';
+  if (!r) return;
+  $('pool-used').textContent = `${r.running} / ${r.config.concurrency}`;
+  $('host-cpu').textContent = r.host.cpu_percent == null ? '采样中' : `${r.host.cpu_percent.toFixed(1)}%`;
+  $('host-memory').textContent = r.host.memory_available ? bytes(r.host.memory_available_bytes) : '观测暂缺';
+  $('host-total').textContent = `可见总内存 ${bytes(r.host.memory_total_bytes)}`;
+  $('tool-running').textContent = `${r.running} / ${r.config.concurrency}`;
+  $('tool-queued').textContent = r.queued;
+  $('tool-threads').textContent = `每命令线程预算 ${r.config.threads_per_tool}`;
+  $('tool-reservation').textContent = `单命令估计 ${r.config.memory_per_tool_mb} MiB`;
+  $('resource-help').textContent = `每 250 ms 观察环境，命令进程组每 100 ms 采样 RSS。RSS 合计含共享页，峰值为采样值。内存准入额为启动估计，主机预留 ${r.config.host_reserve_mb} MiB；线程设置由支持的运行库采用。当前模式使用进程组管理，系统硬配额与主动脱离进程组的常驻服务另行接入。`;
+  const focused = document.activeElement?.dataset.cancel;
+  $('resource-jobs').replaceChildren(...r.jobs.map(job => {
+    const row = node('div', '', 'resource-job'); row.dataset.status = job.status;
+    const copy = node('div', '', 'resource-job-copy');
+    copy.append(node('strong', data.sessions.find(s => s.session_id === job.session_id)?.display_name || '工位'), node('span', job.status === 'QUEUED' ? job.reason : job.reason || '命令执行中', 'caption'));
+    const metrics = node('div', '', 'resource-job-metrics');
+    metrics.append(node('span', job.status === 'QUEUED' ? '排队中' : `RSS ${bytes(job.usage.rss_bytes)} · ${job.usage.processes} 个进程`, 'chip'));
+    const cancel = node('button', '取消命令', 'quiet'); cancel.dataset.cancel = job.tool_op_id; cancel.disabled = busy;
+    cancel.addEventListener('click', () => perform(async () => {
+      await api(`/v1/sessions/${job.session_id}/tools/${job.tool_op_id}/cancel`, {});
+      notice('取消请求已提交。执行记录会保留，已启动命令的结果请按原回执核对。');
+    }));
+    if (['QUEUED','RUNNING'].includes(job.status)) metrics.append(cancel);
+    row.append(copy,metrics);return row;
+  }));
+  if (!r.jobs.length) $('resource-jobs').append(node('p', '执行队列空闲。启动数据任务，查看实际占用与调度过程。', 'caption'));
+  if (focused) [...$('resource-jobs').querySelectorAll('button')].find(b => b.dataset.cancel === focused)?.focus({preventScroll:true});
 }
 
 function renderPool() {
@@ -413,7 +454,7 @@ function revealResult() {
 async function openResult() {
   const task = current()?.tasks.at(-1);
   if (task?.status !== 'COMPLETED' || !canReplaceEditor()) return;
-  const path = `${task.directory}/solution.py`, content = await readFile(path);
+  const path = `${task.directory}/${task.source === 'resource-demo' ? 'report.json' : 'solution.py'}`, content = await readFile(path);
   const hash = await sourceHash(content), prior = currentProof();
   sessionStorage.setItem(proofKey(), JSON.stringify({ task_id: task.task_id, path, sha256: hash, ...(prior?.sha256 === hash && prior.verified_at ? { verified_at: prior.verified_at, restored_epoch: prior.restored_epoch } : {}) }));
   await listFiles(task.directory); $('file-browser').open = false; rememberEditor(); renderGuide(); revealResult();
@@ -491,6 +532,19 @@ $('shared-example').addEventListener('click', () => perform(async () => {
   selectStation(group.stations[2], false);
   sessionStorage.removeItem(key);
   notice();
+}));
+$('resource-demo').addEventListener('click', () => perform(async () => {
+  const key = 'agentcloud.resource-batch';
+  let group = JSON.parse(sessionStorage.getItem(key) || 'null');
+  if (!group) {
+    group = {stations:[1,2,3].map(() => crypto.randomUUID()),tasks:[1,2,3].map(() => crypto.randomUUID())};
+    sessionStorage.setItem(key,JSON.stringify(group));
+  }
+  const titles = ['计费数据校验','接口记录归档','日志质量汇总'];
+  const templates = ['billing','pagination','logs'];
+  for (const [index,id] of group.stations.entries()) await api('/v1/sessions',{session_id:id,workspace_id:id,display_name:titles[index],mode:'external'});
+  for (const [index,id] of group.stations.entries()) await api(`/v1/sessions/${id}/tasks`,{task_id:group.tasks[index],template:templates[index],source:'resource-demo',prompt:`${titles[index]}：生成 20 万条样例记录，排序、压缩并独立核验，保存 JSON 报告。`});
+  data=await api('/v1/workbench');selectStation(group.stations[2],false);sessionStorage.removeItem(key);notice();
 }));
 $('close-dialog').addEventListener('click', () => $('create-dialog').close());
 $('create-form').addEventListener('submit', async (e) => {

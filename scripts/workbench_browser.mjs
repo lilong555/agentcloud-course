@@ -12,10 +12,12 @@ import assert from 'node:assert/strict';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const shared = process.argv.includes('--shared');
-const output = process.env.AGENTCLOUD_BROWSER_OUTPUT || join(root, shared ? 'artifacts/workbench-shared' : 'artifacts/workbench-browser');
+const resources = process.argv.includes('--resources');
+let resourceEvidence;
+const output = process.env.AGENTCLOUD_BROWSER_OUTPUT || join(root, resources ? 'artifacts/workbench-resources' : shared ? 'artifacts/workbench-shared' : 'artifacts/workbench-browser');
 let initialQueue, sharedPool, handoff;
 const templates = ['billing', 'pagination', 'logs'];
-const fixedSource = trial => shared ? ['((seconds + 59) // 60) * rate', '(number - 1) * size', 'line.strip() for line in lines if line.strip()'][trial - 1] : 'sum(values) / len(values)';
+const fixedSource = trial => resources ? '"checks_passed": 3' : shared ? ['((seconds + 59) // 60) * rate', '(number - 1) * size', 'line.strip() for line in lines if line.strip()'][trial - 1] : 'sum(values) / len(values)';
 const stationName = trial => shared ? ['修复计费边界', '修复接口分页', '修复日志清洗'][trial - 1] : `Python 作业调试 ${trial}`;
 const temporary = await mkdtemp(join(tmpdir(), 'agentcloud-browser-'));
 const token = randomBytes(32).toString('hex');
@@ -127,7 +129,7 @@ await new Promise((resolve) => socket.close(resolve));
 const origin = `http://127.0.0.1:${port}`;
 
 async function start() {
-  server = spawn(join(root, 'bin/agentcloud'), ['serve', '--listen', `127.0.0.1:${port}`, '--data-dir', join(temporary, 'data'), '--database-url', '', '--model-url', shared ? 'mock://workbench-rehearsal' : '', '--workbench', '--allow-local-shell', ...(shared ? ['--workbench-model', 'agentcloud-rehearsal-fixture', '--execution-slots', '2', '--enable-autonomous-scheduler', '--scheduler-policy', 'agentcloud-v2'] : [])], {
+  server = spawn(join(root, 'bin/agentcloud'), ['serve', '--listen', `127.0.0.1:${port}`, '--data-dir', join(temporary, 'data'), '--database-url', '', '--model-url', shared ? 'mock://workbench-rehearsal' : '', '--workbench', '--allow-local-shell', ...(resources ? ['--local-resources','--tool-concurrency','2','--tool-threads','1','--tool-memory-mb','128','--host-reserve-mb','256'] : []), ...(shared ? ['--workbench-model', 'agentcloud-rehearsal-fixture', '--execution-slots', '2', '--enable-autonomous-scheduler', '--scheduler-policy', 'agentcloud-v2'] : [])], {
     cwd: root, env: { ...process.env, AGENTCLOUD_TOKENS: `${token}=personal,${otherToken}=other`, AGENTCLOUD_WORKBENCH_MODEL: '', OTEL_EXPORTER_OTLP_ENDPOINT: '', OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   await waitOutput(server, /AgentCloud listening/);
@@ -169,6 +171,30 @@ try {
     await cdp.evaluate(`document.querySelector('#new-workstation').click(); document.querySelector('#station-name').value='Python 作业调试 ${trial}'; document.querySelector('#create-form').requestSubmit()`);
     await cdp.wait(`document.querySelector('#workspace-title').textContent === 'Python 作业调试 ${trial}'`);
   }
+  if (resources) {
+    await cdp.wait(`!document.querySelector('#local-resources').hidden && data.resources.host.memory_available`);
+    await cdp.evaluate(`document.querySelector('#resource-demo').click()`);
+    await cdp.wait(`!busy && data.sessions.length===3 && data.resources.running===2 && data.resources.queued===1`, 15000);
+    await cdp.wait(`data.resources.jobs.some(j=>j.usage.rss_bytes>1024*1024)`, 15000);
+    resourceEvidence = await cdp.evaluate(`({observed_at:new Date().toISOString(),resources:data.resources,events:data.events})`);
+    assert.equal(resourceEvidence.resources.jobs.filter(j=>j.status==='QUEUED').length,1);
+    assert.ok(resourceEvidence.resources.jobs.some(j=>j.reason.includes('预算')));
+    await cdp.screenshot('active.png');
+    await cdp.wait(`data.sessions.every(s=>s.tasks[0]?.status==='COMPLETED') && data.resources.running===0 && data.resources.queued===0`,50000);
+    const tasks=await cdp.evaluate(`data.sessions.map(s=>({sid:s.session_id,task:s.tasks[0]}))`);
+    for (const [index,{sid,task}] of tasks.entries()) {
+      const usage=task.steps.at(-1).usage;
+      assert.equal(usage.group_drained,true);
+      assert.ok(usage.sampled_peak_rss_bytes>1024*1024);
+      assert.equal(usage.thread_budget,1);
+      assert.ok(task.steps.at(-1).output.includes('"checks_passed": 3'));
+      records.push({trial:index+1,session_id:sid,task_id:task.task_id,source:task.source,status:task.status,usage});
+    }
+    await cdp.evaluate(`document.querySelector('#open-result').click()`);
+    await cdp.wait(`!busy && document.querySelector('#file-content').value.includes('"checks_passed": 3')`);
+    await cdp.evaluate(`document.querySelector('#verify-continuity').click()`);
+    await cdp.wait(`!busy && !!currentProof()?.verified_at`,30000);
+  }
   if (shared) {
     await cdp.evaluate(`document.querySelector('#shared-example').click()`);
     await cdp.wait(`!busy && data.sessions.length===3 && data.sessions.every(s=>s.tasks.length===1)`);
@@ -188,7 +214,7 @@ try {
     assert.ok(!handoff.events.some(e=>e.kind==='model.completed' && e.session_id===released.session_id && new Date(e.at)<=new Date(admitted.at)), 'handoff occurred before the waiting reply completed');
     await cdp.screenshot('handoff.png');
   }
-  for (const trial of (shared ? [3, 1, 2] : [1, 2, 3])) {
+  for (const trial of (resources ? [] : shared ? [3, 1, 2] : [1, 2, 3])) {
     if (shared) await cdp.evaluate(`[...document.querySelectorAll('.station')].find(e=>e.textContent.includes(${JSON.stringify(stationName(trial))})).click()`);
     else await createStation(trial);
     if (!shared) await cdp.evaluate(`document.querySelector('#task-form').requestSubmit()`);
@@ -262,6 +288,7 @@ try {
   assert.equal(otherView.sessions.length, 0, 'tenant isolation');
   assert.equal(otherView.events.length, 0, 'event tenant isolation');
   assert.equal(otherView.pool.queued, 0);
+  if (resources) assert.equal(otherView.resources.jobs.length, 0);
   if (shared) await cdp.wait(`data.sessions.every(s=>s.state==='SUSPENDED')`);
   await cdp.evaluate(`clearTimeout(timer)`);
   await stop(server); await start();
@@ -271,10 +298,10 @@ try {
   const note = await cdp.evaluate(`tool('file_read',{path:'notes.md'},'verify').then(r=>r.result.content)`);
   assert.equal(note, '课堂记录：<img src=x onerror=alert(1)> 只作为文本保存', 'file editor content survives restart');
   assert.deepEqual(errors, [], 'browser runtime errors');
-  const sourceFiles = ['cmd/agentcloud/serve.go','internal/control/controller.go','internal/control/types.go','internal/control/local.go','internal/control/workbench.go','internal/control/workbench_fixtures.go','internal/control/workbench_rehearsal.go','internal/control/inference.go','internal/control/execution_slots.go','internal/control/autonomous.go','internal/control/idle_cost.go','internal/control/scheduling.go','internal/workbench/handler.go','internal/workbench/web/index.html','internal/workbench/web/app.js','internal/workbench/web/style.css','runtime/tools_server.py','scripts/workbench.py','scripts/workbench_browser.mjs'];
+  const sourceFiles = ['internal/control/resources.go','internal/control/local_resources.go','internal/control/resource_demo.go','internal/control/resource_demo.py','cmd/agentcloud/serve.go','internal/control/controller.go','internal/control/types.go','internal/control/local.go','internal/control/workbench.go','internal/control/workbench_fixtures.go','internal/control/workbench_rehearsal.go','internal/control/inference.go','internal/control/execution_slots.go','internal/control/autonomous.go','internal/control/idle_cost.go','internal/control/scheduling.go','internal/workbench/handler.go','internal/workbench/web/index.html','internal/workbench/web/app.js','internal/workbench/web/style.css','runtime/tools_server.py','scripts/workbench.py','scripts/workbench_browser.mjs'];
   const digest = createHash('sha256');
   for (const path of sourceFiles.sort()) digest.update(path + '\0').update(await readFile(join(root, path))).update('\0');
-  const report = { status: 'passed', recorded_at: new Date().toISOString(), scenario: shared ? 'browser-three-concurrent-tasks-model-wait-handoff-return' : 'browser-create-run-suspend-resume-files-refresh-restart', initial_queue: initialQueue, model_wait_handoff: handoff, execution_pool: sharedPool, source_sha256:digest.digest('hex'), source_files:sourceFiles.sort(), execution_backend: 'local-process', model_source: shared ? 'rehearsal-fixture' : 'scripted-demo', preset_reply_delay_seconds: shared ? 6 : undefined, trials: records, viewports: [[1440,900],[390,844]], minimum_text_size_px: 14, file_editor_save: 'passed', result_shortcut: 'passed', continuity_journey: 'passed', draft_switch_and_refresh: 'passed', keyboard_focus: 'passed', restart_preserved_tasks: 3, tenant_isolation: 'passed', browser_errors: errors };
+  const report = { status: 'passed', recorded_at: new Date().toISOString(), scenario: resources ? 'browser-resource-admission-real-data-jobs' : shared ? 'browser-three-concurrent-tasks-model-wait-handoff-return' : 'browser-create-run-suspend-resume-files-refresh-restart', resource_observation:resourceEvidence, initial_queue: initialQueue, model_wait_handoff: handoff, execution_pool: sharedPool, source_sha256:digest.digest('hex'), source_files:sourceFiles.sort(), execution_backend: 'local-process', model_source: resources ? 'resource-demo-script' : shared ? 'rehearsal-fixture' : 'scripted-demo', preset_reply_delay_seconds: shared ? 6 : undefined, trials: records, viewports: [[1440,900],[390,844]], minimum_text_size_px: 14, file_editor_save: 'passed', result_shortcut: 'passed', continuity_journey: 'passed', draft_switch_and_refresh: 'passed', keyboard_focus: 'passed', restart_preserved_tasks: 3, tenant_isolation: 'passed', browser_errors: errors };
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2)+'\n');
 } catch (error) {
   if (cdp) {

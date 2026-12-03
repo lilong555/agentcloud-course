@@ -30,9 +30,10 @@ type WorkbenchTask struct {
 }
 
 type TaskStep struct {
-	Title  string `json:"title"`
-	ToolID string `json:"tool_op_id,omitempty"`
-	Output string `json:"output,omitempty"`
+	Usage  *ToolUsage `json:"usage,omitempty"`
+	Title  string     `json:"title"`
+	ToolID string     `json:"tool_op_id,omitempty"`
+	Output string     `json:"output,omitempty"`
 }
 
 type StartTask struct {
@@ -53,7 +54,7 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 		pool, positions := c.executionPoolLocked(tenant, time.Now().UTC())
 		events := []Event{}
 		for _, event := range c.state.Events {
-			if event.TenantID == tenant && workbenchEvent(event.Kind) {
+			if event.TenantID == tenant && workbenchEvent(event.Kind) && (c.resources != nil || !strings.HasPrefix(event.Kind, "tool.")) {
 				events = append(events, event)
 			}
 		}
@@ -94,7 +95,12 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 				"queue_position": positions[s.SessionID], "scheduler": s.Autonomous,
 			})
 		}
-		respond(w, 200, map[string]any{"sessions": views, "events": events, "templates": workbenchTemplates(), "rehearsal_enabled": c.cfg.ModelURL == rehearsalModelURL, "backend": c.cfg.Backend.Name(), "pool": pool, "scheduler_policy": c.schedulerPolicy(),
+		var resources *ResourceView
+		if c.resources != nil {
+			view := c.resources.view(tenant)
+			resources = &view
+		}
+		respond(w, 200, map[string]any{"resources": resources, "sessions": views, "events": events, "templates": workbenchTemplates(), "rehearsal_enabled": c.cfg.ModelURL == rehearsalModelURL, "backend": c.cfg.Backend.Name(), "pool": pool, "scheduler_policy": c.schedulerPolicy(),
 			"tasks_enabled":     c.cfg.EnableWorkbenchTasks,
 			"model_configured":  c.cfg.WorkbenchModel != "" && c.cfg.ModelURL != "" && !strings.HasPrefix(c.cfg.ModelURL, "mock://"),
 			"scheduler_enabled": c.cfg.EnableAutonomousScheduler})
@@ -121,11 +127,14 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 	if !validID(input.ID) || strings.TrimSpace(input.Prompt) == "" || len(input.Prompt) > 8192 {
 		return nil, problem(400, "invalid_task", "任务需要稳定 ID 和 1～8192 字节的说明")
 	}
-	if input.Source != "scripted-demo" && input.Source != "model" && input.Source != "rehearsal" {
+	if input.Source != "scripted-demo" && input.Source != "model" && input.Source != "rehearsal" && input.Source != "resource-demo" {
 		return nil, problem(400, "invalid_task_source", "请选择固定修复、离线演练或真实模型任务")
 	}
 	if _, ok := taskFixture(input.Template); !ok {
 		return nil, problem(400, "invalid_task_template", "请选择已有任务模板")
+	}
+	if input.Source == "resource-demo" && (c.resources == nil || input.Template == "") {
+		return nil, problem(409, "resource_mode_required", "数据任务演示需要本地资源模式和任务模板")
 	}
 	c.lock()
 	defer c.mu.Unlock()
@@ -265,6 +274,20 @@ func (c *Controller) taskTool(ctx context.Context, tenant, sid string, task *Wor
 	if err != nil {
 		return ToolResult{}, err
 	}
+	for r.Status == "QUEUED" || r.Status == "RUNNING" {
+		select {
+		case <-ctx.Done():
+			if c.resources != nil {
+				_, _ = c.CancelTool(tenant, sid, tool.ID)
+			}
+			return ToolResult{}, ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+		r, err = c.ToolStatus(tenant, sid, tool.ID)
+		if err != nil {
+			return ToolResult{}, err
+		}
+	}
 	if r.Status != "COMPLETED" {
 		return ToolResult{}, fmt.Errorf("工具 %s 状态为 %s，请核对原回执", r.ID, r.Status)
 	}
@@ -279,7 +302,9 @@ func (c *Controller) taskTool(ctx context.Context, tenant, sid string, task *Wor
 	if len(runes) > 8000 {
 		output = string(runes[:8000]) + "\n完整输出保存在工具回执中。"
 	}
-	err = c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) { t.Steps = append(t.Steps, TaskStep{Title: step, ToolID: r.ID, Output: output}) })
+	err = c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) {
+		t.Steps = append(t.Steps, TaskStep{Title: step, ToolID: r.ID, Output: output, Usage: r.Result.Usage})
+	})
 	return r.Result, err
 }
 
@@ -288,6 +313,9 @@ const demoFixed = "def average(values):\n    if not values:\n        return 0\n 
 const demoTests = "import unittest\nfrom solution import average\n\nclass AverageTests(unittest.TestCase):\n    def test_average(self):\n        self.assertEqual(average([2, 4, 6]), 4)\n    def test_empty(self):\n        self.assertEqual(average([]), 0)\n    def test_single(self):\n        self.assertEqual(average([5]), 5)\n"
 
 func (c *Controller) runWorkbenchTask(ctx context.Context, tenant, sid string, task *WorkbenchTask) (string, error) {
+	if task.Source == "resource-demo" {
+		return c.runResourceTask(ctx, tenant, sid, task)
+	}
 	fixture, ok := taskFixture(task.Template)
 	if !ok {
 		return "", errors.New("任务模板不存在")

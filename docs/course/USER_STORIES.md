@@ -91,9 +91,9 @@
 
 关联：[US-04 #9](https://github.com/lilong555/agentcloud-course/issues/9)；FR-07；UC-04。负责人：@lilong555。
 
-实现基础：已实现任务步骤、工具输出与异常提示，实际运行失败和成功的 Python 测试。
+实现基础：已实现工具回执、全局 shell 队列和取消；任务步骤保留进程组 RSS 采样峰值、CPU 时间与清理结果，详见 RESOURCE_EXECUTION.md 和 Issue #34。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-15](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -171,9 +171,9 @@
 
 关联：[US-09 #14](https://github.com/lilong555/agentcloud-course/issues/14)；FR-03；UC-09。负责人：@lilong555。
 
-实现基础：已展示持久任务阶段、排队、等待回复与存档恢复事件；事件按当前租户过滤。
+实现基础：本地资源模式展示并发预算、内存与压力等待原因；有状态模式保留首次准入和恢复排队。
 
-证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -257,9 +257,9 @@
 
 关联：[US-14 #19](https://github.com/lilong555/agentcloud-course/issues/19)；FR-05；UC-14。负责人：@lilong555。
 
-实现基础：已展示执行配额、峰值、槽位·秒与统计窗口，三项并发任务的服务端事件可核对。
+实现基础：本地资源看板展示 Linux/WSL CPU、可用内存、进程组 RSS、命令预算及等待队列；有状态槽位和费用使用各自口径。
 
-证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -353,9 +353,9 @@
 
 关联：[US-20 #25](https://github.com/lilong555/agentcloud-course/issues/25)；NFR-03；UC-16、UC-17。负责人：@lilong555。
 
-实现基础：make workbench 支持两槽位 v2 调度和显式离线演练；手动与共享流程浏览器验收、事件、源码摘要、配置和截图由 CI 归档。
+实现基础：make workbench 默认本地资源模式；--slots 2 --rehearsal 启用有状态演练；三条浏览器路径保存实际报告、源码摘要、截图与清理记录。
 
-证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -417,9 +417,9 @@
 
 关联：[US-24 #29](https://github.com/lilong555/agentcloud-course/issues/29)；NFR-07；UC-10、UC-11、UC-13。负责人：@lilong555。
 
-实现基础：已验证三个已完成任务跨服务重启保留、等待队列继续准入及执行中任务保留中断记录；SRS 的完整数量与时延指标继续测量。
+实现基础：已验收正常关闭清理运行命令、取消尚未执行的队列并保留回执，服务重启后数据成果可查询；崩溃后运行结果进入核对，完整 SRS 指标按专门验收记录。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)。
 
 验收场景 1：
 

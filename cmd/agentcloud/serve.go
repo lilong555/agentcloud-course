@@ -27,6 +27,11 @@ func serve(args []string, stdout, stderr io.Writer) error {
 	flags.SetOutput(stderr)
 	web := flags.Bool("workbench", false, "提供个人 Web 工作台与服务端任务执行")
 	executionSlots := flags.Int("execution-slots", 0, "服务端执行槽位配额；0 表示沿用后端容量")
+	resources := flags.Bool("local-resources", false, "启用本地工具资源看板与全局准入队列")
+	toolConcurrency := flags.Int("tool-concurrency", 2, "同时执行的本地 shell 命令上限")
+	toolThreads := flags.Int("tool-threads", 2, "每个命令的协作式线程预算")
+	toolMemory := flags.Int("tool-memory-mb", 512, "每个 shell 命令的内存准入估计 MiB")
+	hostReserve := flags.Int("host-reserve-mb", 1024, "启动命令后保留的主机可用内存 MiB")
 	workbenchModel := flags.String("workbench-model", os.Getenv("AGENTCLOUD_WORKBENCH_MODEL"), "工作台工具调用模型名称")
 	autonomous := flags.Bool("enable-autonomous-scheduler", false, "启用服务端基于实际队列、Worker容量与历史延迟的自主休眠恢复")
 	schedulerPolicy := flags.String("scheduler-policy", "observed", "生命周期策略：observed、cost-aware 或 agentcloud-v2")
@@ -179,7 +184,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 		}
 		sink = bridge
 	}
-	c, err := control.New(ctx, control.Config{ExecutionSlots: *executionSlots, EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
+	c, err := control.New(ctx, control.Config{Resources: control.ResourceConfig{Enabled: *resources, Concurrency: *toolConcurrency, Threads: *toolThreads, MemoryMB: *toolMemory, ReserveMB: *hostReserve}, ExecutionSlots: *executionSlots, EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
 	if err != nil {
 		return err
 	}

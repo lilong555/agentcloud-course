@@ -12,21 +12,21 @@
   <a href="#本地体验">开始体验</a> · <a href="docs/course/DEMO.md">三分钟课堂演示</a> · <a href="docs/course/PRODUCT_STORY.md">产品故事</a> · <a href="docs/course/README.md">课程交付</a> · <a href="docs/ARCHITECTURE.md">技术架构</a>
 </p>
 
-**AgentCloud 是面向个人开发者与高校学生的多 Agent 并发工作台。** 同时派出多个任务，各自保留源码与进度；工具执行时申请槽位，等待回复时按成本安排存档，让其他任务继续推进。技术核心是**高密度复用与成本感知调度**。
+**AgentCloud 是面向个人开发者与高校学生的多 Agent 并发工作台。** 为任务保留独立工作区，将本地工具交给统一执行队列，展示实际进程占用、等待原因与交付结果。技术核心是**高密度复用与调度算法**，有状态执行底座提供成本感知的保存与恢复。
 
-> 一个人，三项研发任务，两个执行槽位。等待时让位，回复后接续。
+> 一个人，一支任务小队。工具按预算执行，资源与成果看得见。
 
-[![三项后台任务共享两个槽位：等待中的工位存档，日志任务获准执行](docs/course/diagrams/workbench-handoff.png)](docs/course/DEMO.md)
+[![本地资源工作台：两条命令执行、一条等待预算，展示真实进程组 RSS](docs/course/diagrams/workbench-resources-active.png)](docs/course/DEMO.md)
 
-*工作台实机画面。离线演练每轮等待六秒并使用预设回复，排队、文件读写、Python 测试与存档恢复实际执行。*
+*工作台实机画面。数据任务使用预设脚本生成样例记录，实际完成排序、压缩与校验；CPU、可用内存和进程组 RSS 来自本机采样。*
 
-## 派出你的 Agent 小队
+## 派出你的任务小队
 
-| 01 并行派单 | 02 等待让位 | 03 接续执行 | 04 验收成果 |
+| 01 同时派单 | 02 查看资源 | 03 有序执行 | 04 验收成果 |
 | :--- | :--- | :--- | :--- |
-| 同时启动计费、接口分页、日志清洗三个任务 | 两个执行槽位由多个工位共享；等待回复时存档 | 队列任务进入，原任务收到回复后恢复并继续 | 分别打开修复代码、通过测试与文件核对结果 |
+| 三个工位分别处理数据批次 | 查看环境 CPU、可用内存与命令 RSS | 重工具按预算排队，文件操作与模型请求独立推进 | 打开 JSON 报告、压缩文件和持久回执 |
 
-点击 **一键启动三个任务**，通过卡片和时间线观察小队进度。任务在服务端执行，切换或刷新页面后继续查询；成果可直接编辑，草稿在当前标签页按工位保留，保存后写入服务端。
+点击 **运行三项数据任务**，每项生成并处理 20 万条样例记录。队列按工位轮转并照顾长等待任务，命令清理完成后释放预算。切换工位、刷新页面或正常重启服务后，可以继续查询成果。
 
 ## 本地体验
 
@@ -37,23 +37,30 @@ git clone https://github.com/lilong555/agentcloud-course.git
 cd agentcloud-course
 make bootstrap
 python3 scripts/upstream.py --fetch substrate
-make workbench WORKBENCH_ARGS="--rehearsal"
+make workbench
 ```
 
-打开 **<http://localhost:8090>**，输入终端显示的口令。离线演练提供 **两个共享执行槽位**与 v2 自动调度，数据保存在 `artifacts/workbench/`。停止后重新启动可继续查询已有工位、文件和任务记录。
+打开 **<http://localhost:8090>**，输入启动终端中的口令。默认使用本地资源模式，数据保存在 `artifacts/workbench/`。可设置命令并发、协作式线程预算与内存准入估计：
 
-[运行与模型配置](docs/course/WORKBENCH.md) · [SuperAgent 参考与接入方案](docs/course/SUPERAGENT.md) · [课堂讲稿与操作顺序](docs/course/DEMO.md) · [浏览器验收记录](docs/evidence/workbench-shared.json)
+```bash
+make workbench WORKBENCH_ARGS="--tool-concurrency 2 --tool-threads 1 --tool-memory-mb 512 --host-reserve-mb 1024"
+```
 
-## 让工位多一点，让资源用得更充分
+模型任务支持服务端配置 OpenAI 兼容地址、模型名与密钥；数据演示可离线运行。有状态槽位与 v2 保存恢复演示使用 `--slots 2 --rehearsal`，建议指定独立 `--data-dir`。
 
-| 技术核心 | 用户能感受到的体验 |
+[运行与模型配置](docs/course/WORKBENCH.md) · [资源执行设计](docs/course/RESOURCE_EXECUTION.md) · [三分钟讲稿](docs/course/DEMO.md) · [浏览器验收记录](docs/evidence/workbench-resources.json)
+
+## 任务共享执行资源
+
+| 能力 | 可见行为 |
 | --- | --- |
-| **高密度复用**：长期会话与短期执行槽位分离 | 按任务保留多个工位，共享有限算力 |
-| **成本感知调度**：结合等待、存档与恢复代价选择动作 | 模型等待时评估存档，让等待队列中的任务接续 |
-| **安全点快照与恢复**：确认工具边界后保存现场 | 恢复原文件现场，接续工具调用与编辑 |
-| **持久任务与工具回执**：以稳定身份记录操作 | 刷新后查回进度，重复提交沿用原回执 |
+| **资源准入调度** | shell 命令统一排队；根据并发预算、可用内存和压力观测决定启动 |
+| **线程预算与资源采样** | 为支持的运行库设置线程参数；展示环境 CPU、可用内存、进程组 RSS 及采样峰值 |
+| **持久操作回执** | 重复请求复用结果；取消排队命令后保留记录；执行中断后核对原操作 |
+| **工作区与文件连续性** | 多任务各自保存文件，成果可以直接查看、编辑与存档 |
+| **有状态高密度底座** | 在 Substrate 环境中，根据等待、保存与恢复成本管理驻留资源 |
 
-当前工作台已验收 **三项后台任务共享两个执行槽位**：回复到达前存档让位、第三项任务准入、原任务恢复，三个项目分别通过测试；文件编辑、恢复核对与服务重启记录完整。真实模型可通过服务端配置接入，Substrate MEMORY 工作台验收与目标用户试用见[项目交付计划](docs/course/PROJECT.md)。
+本地资源模式采用普通进程组、启动准入和协作式线程设置。内存预算是启动估计，RSS 是含共享页的采样合计。cgroup 硬限额、主动脱离进程组的常驻服务、SuperAgent 工具适配见[接入方案](docs/course/SUPERAGENT.md)。实际资源节省与吞吐提升按真实任务记录验证。
 
 <details>
 <summary><strong>技术依据与原项目资料</strong></summary>

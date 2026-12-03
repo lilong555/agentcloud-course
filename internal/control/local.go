@@ -151,6 +151,9 @@ func (b *LocalBackend) Tool(ctx context.Context, s *Session, input ToolRequest) 
 	if input.Command == "" || len(input.Command) > 65536 {
 		return ToolResult{}, errors.New("command is required and must fit 64 KiB")
 	}
+	if execution, ok := ctx.Value(resourceContextKey{}).(resourceExecution); ok {
+		return b.runMeasuredShell(ctx, s, input, execution)
+	}
 	command := exec.CommandContext(ctx, "/bin/sh", "-c", input.Command)
 	command.Dir = b.workspace(s)
 	command.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "HOME=" + b.workspace(s), "LANG=C.UTF-8", "PYTHONUNBUFFERED=1"}

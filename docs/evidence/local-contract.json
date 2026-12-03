@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-03T13:53:47.685247+00:00",
+  "recorded_at": "2026-12-03T15:18:37.776634+00:00",
   "execution_kind": "contract-tests",
   "upstream_execution": false,
-  "source_sha256": "55feb8af79c40389d454d8e42985cd6d747b5b73eb3b832462d0969db69fef36",
+  "source_sha256": "1897d088adb572ea5df208dbdc4ebafe5876bbbc683c5d42c65f2838e2377279",
   "commands": [
     {
       "name": "race-tests",
@@ -19,9 +19,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 45.428,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/race-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/race-tests.stderr.log"
+      "duration_seconds": 46.682,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/race-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/race-tests.stderr.log"
     },
     {
       "name": "vet",
@@ -32,9 +32,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.669,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/vet.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/vet.stderr.log"
+      "duration_seconds": 0.73,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/vet.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/vet.stderr.log"
     },
     {
       "name": "tooling-tests",
@@ -49,9 +49,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 2.758,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/tooling-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/tooling-tests.stderr.log"
+      "duration_seconds": 2.747,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/tooling-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/tooling-tests.stderr.log"
     },
     {
       "name": "runtime-tests",
@@ -66,9 +66,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 6.998,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/runtime-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/runtime-tests.stderr.log"
+      "duration_seconds": 6.799,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/runtime-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/runtime-tests.stderr.log"
     },
     {
       "name": "python-syntax",
@@ -88,9 +88,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.037,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/python-syntax.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/python-syntax.stderr.log"
+      "duration_seconds": 0.036,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/python-syntax.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/python-syntax.stderr.log"
     },
     {
       "name": "replay",
@@ -106,12 +106,12 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.721,
-      "stdout": "docs/evidence/logs/local-20261203T135251069486Z/replay.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T135251069486Z/replay.stderr.log"
+      "duration_seconds": 0.715,
+      "stdout": "docs/evidence/logs/local-20261203T151740061590Z/replay.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261203T151740061590Z/replay.stderr.log"
     }
   ],
-  "top_level_tests_passed": 148,
+  "top_level_tests_passed": 153,
   "test_cases": [
     "github.com/lilong555/agentcloud/cmd/agentcloud:TestStatusAndWorkspaceTraceCLI",
     "github.com/lilong555/agentcloud/cmd/agentcloud:TestReplayDemo",
@@ -133,8 +133,8 @@
     "github.com/lilong555/agentcloud/internal/control:TestIdleWindowClosesAcrossResumeWithOriginEpoch",
     "github.com/lilong555/agentcloud/internal/control:TestTenantGlobalLogicalRequestIdentityAndClaim",
     "github.com/lilong555/agentcloud/internal/control:TestGateDrainAndDuplicateInFlightTool",
-    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestActorLeaseRetryHasAttemptAndContextBounds",
     "github.com/lilong555/agentcloud/internal/control:TestApplicationSnapshotRestoreAndOldEpoch",
+    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestActorLeaseRetryHasAttemptAndContextBounds",
     "github.com/lilong555/agentcloud/internal/control:TestSnapshotDigestCorruptionFailsClosed",
     "github.com/lilong555/agentcloud/internal/control:TestHTTPIdentityStrictDecodeAndEndToEnd",
     "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsConcurrentAdmissionAndRestart",
@@ -202,6 +202,11 @@
     "github.com/lilong555/agentcloud/internal/control:TestQuiesceRPCAttemptAllowsRuntimeDrainReply",
     "github.com/lilong555/agentcloud/internal/control:TestUnknownBoundaryReplayPreservesRecoveryIdentity",
     "github.com/lilong555/agentcloud/internal/control:TestReadOnlyInspectionPreservesMissingFileResult",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceQueueIdentityLightToolsAndModelProgress",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceRunningCancellationCleansChildGroup",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceQueueRechecksGateAndRestartPreservesReceipts",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceAdmissionPressureAndSessionFairness",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceShutdownCancelsQueuedAndDrainsRunning",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitPreservesSnapshotAndRetriesAcrossRestart",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitPreservesIdempotencyAndEpochFences",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitSerializesConcurrentResumeAttempts",

@@ -15,13 +15,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8090)
     parser.add_argument('--data-dir', type=Path, default=ROOT / 'artifacts/workbench')
-    parser.add_argument('--slots', type=int, default=2, help='共享的执行槽位数，默认 2')
+    parser.add_argument('--slots', type=int, help='启用有状态槽位演示，并指定执行槽位数')
+    parser.add_argument('--tool-concurrency', type=int, default=min(2, max(1, (os.cpu_count() or 2) // 2)), help='本地 shell 并发预算')
+    parser.add_argument('--tool-threads', type=int, default=min(2, os.cpu_count() or 1), help='每个命令的协作式线程预算')
+    parser.add_argument('--tool-memory-mb', type=int, default=512, help='单条 shell 命令内存准入估计 MiB')
+    parser.add_argument('--host-reserve-mb', type=int, default=1024, help='主机内存预留 MiB')
     parser.add_argument('--manual', action='store_true', help='使用手动休眠与唤醒')
     parser.add_argument('--rehearsal', action='store_true', help='离线演练：预设工具回复，每轮等待 6 秒')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error('端口需要在 1～65535 之间')
-    if not 1 <= args.slots <= 256:
+    if args.slots is not None and not 1 <= args.slots <= 256:
         parser.error('执行槽位需要在 1～256 之间')
     if not shutil.which('python3'):
         parser.error('Python 3 用于运行示例测试，请先安装')
@@ -51,12 +55,16 @@ def main():
     print(f'工作台：http://localhost:{args.port}', flush=True)
     print(f'访问口令：{token}', flush=True)
     print(f'数据目录：{directory}', flush=True)
-    print(f'执行槽位：{args.slots}；调度：' + ('手动' if args.manual else 'AgentCloud v2'), flush=True)
+    print(f'执行槽位：{args.slots}' if args.slots else f'本地资源模式：命令并发 {args.tool_concurrency}；每命令线程预算 {args.tool_threads}', flush=True)
     print('本机可信演示环境；Ctrl+C 停止服务，工位、文件和回执保留。', flush=True)
     command = [str(binary), 'serve', '--listen', f'127.0.0.1:{args.port}',
         '--data-dir', str(directory), '--database-url', '', '--workbench', '--allow-local-shell',
-        '--execution-slots', str(args.slots)]
-    if not args.manual:
+        '--execution-slots', str(args.slots or 0)]
+    if args.slots is None:
+        command += ['--local-resources', '--tool-concurrency', str(args.tool_concurrency),
+                    '--tool-threads', str(args.tool_threads), '--tool-memory-mb', str(args.tool_memory_mb),
+                    '--host-reserve-mb', str(args.host_reserve_mb)]
+    if args.slots is not None and not args.manual:
         command += ['--enable-autonomous-scheduler', '--scheduler-policy', 'agentcloud-v2']
     if args.rehearsal:
         command += ['--model-url', 'mock://workbench-rehearsal', '--workbench-model', 'agentcloud-rehearsal-fixture']
