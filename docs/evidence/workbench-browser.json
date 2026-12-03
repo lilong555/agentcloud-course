@@ -1,0 +1,69 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-12-03T08:50:12.596Z",
+  "scenario": "browser-create-run-suspend-resume-files-refresh-restart",
+  "source_sha256": "c1b096d724087dc2cb7a74fb21b407afe23bf2d204bab6f82ea88009c07f1b82",
+  "source_files": [
+    "cmd/agentcloud/serve.go",
+    "internal/control/controller.go",
+    "internal/control/local.go",
+    "internal/control/types.go",
+    "internal/control/workbench.go",
+    "internal/workbench/handler.go",
+    "internal/workbench/web/app.js",
+    "internal/workbench/web/index.html",
+    "internal/workbench/web/style.css",
+    "runtime/tools_server.py",
+    "scripts/workbench.py",
+    "scripts/workbench_browser.mjs"
+  ],
+  "execution_backend": "local-process",
+  "model_source": "scripted-demo",
+  "trials": [
+    {
+      "trial": 1,
+      "session_id": "0fa04eab-38b5-4c46-9b8f-8dc24f854207",
+      "task_id": "92799a74-d74b-4ca0-9cc0-cb11dfd914e2",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 2,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    },
+    {
+      "trial": 2,
+      "session_id": "60b8e4fb-3077-4bec-91f5-ade50b95c466",
+      "task_id": "be16cfe2-8950-46de-bee8-815d2b130442",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 2,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    },
+    {
+      "trial": 3,
+      "session_id": "654e82fb-6af9-46a7-a728-87d59c14de71",
+      "task_id": "47d478b5-3a60-4a94-a311-8b7fe9a41980",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 2,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    }
+  ],
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "minimum_text_size_px": 14,
+  "file_editor_save": "passed",
+  "restart_preserved_tasks": 3,
+  "tenant_isolation": "passed",
+  "browser_errors": []
+}

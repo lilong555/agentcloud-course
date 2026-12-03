@@ -10,6 +10,7 @@ help:
 	@echo 'upstream        检出锁定的 Substrate 与 Dynamo 源码'
 	@echo 'build           构建HTTP协调器和回放CLI'
 	@echo 'demo            一键运行HTTP持久恢复演示'
+	@echo 'workbench       启动持续运行的个人 Web 工作台'
 	@echo 'check           运行本地测试、静态检查与状态回放'
 	@echo 'native-verify   验证真实Dynamo Frontend与官方Mocker'
 	@echo 'native-bench    运行四画像原生配对测量'
@@ -84,6 +85,10 @@ native-verify:
 
 demo:
 	$(PYTHON) scripts/demo.py
+
+.PHONY: workbench
+workbench: build
+	$(PYTHON) scripts/workbench.py $(WORKBENCH_ARGS)
 
 native-bench:
 	$(PYTHON) -m bench.native

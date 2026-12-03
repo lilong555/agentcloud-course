@@ -37,9 +37,9 @@
 
 关联：[US-01 #6](https://github.com/lilong555/agentcloud-course/issues/6)；FR-06；UC-01。负责人：@lilong555。
 
-实现基础：会话创建 API 已有；任务名称与 Web 创建入口待实现。
+实现基础：已实现工位名称与 Web 创建入口，浏览器验收创建三个独立工位。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -59,9 +59,9 @@
 
 关联：[US-02 #7](https://github.com/lilong555/agentcloud-course/issues/7)；FR-06；UC-02。负责人：@lilong555。
 
-实现基础：会话列表与详情 API 已有；工位卡片待实现。
+实现基础：已实现工位列表、详情和刷新后定位，服务重启后可查询已确认任务。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -75,9 +75,9 @@
 
 关联：[US-03 #8](https://github.com/lilong555/agentcloud-course/issues/8)；FR-07；UC-03。负责人：@lilong555。
 
-实现基础：模型请求与结果认领 API 已有；对话与执行流程待接入。
+实现基础：已实现后台任务与模型工具循环；固定示例浏览器验收通过，真实模型服务接入待现场记录。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -91,9 +91,9 @@
 
 关联：[US-04 #9](https://github.com/lilong555/agentcloud-course/issues/9)；FR-07；UC-04。负责人：@lilong555。
 
-实现基础：文件和 shell 工具、回执已有；工具结果界面待实现。
+实现基础：已实现任务步骤、工具输出与异常提示，实际运行失败和成功的 Python 测试。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -107,9 +107,9 @@
 
 关联：[US-05 #10](https://github.com/lilong555/agentcloud-course/issues/10)；FR-08；UC-05。负责人：@lilong555。
 
-实现基础：file_read 已有；受限目录列表接口与文件浏览待实现。
+实现基础：已实现 file_list 目录工具与 Web 文件浏览，验证目录约束和租户归属。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -123,9 +123,9 @@
 
 关联：[US-06 #11](https://github.com/lilong555/agentcloud-course/issues/11)；FR-08；UC-06。负责人：@lilong555。
 
-实现基础：file_write 与回执已有；编辑保存界面待实现。
+实现基础：已实现 Web 文件编辑与持久写入回执，浏览器验证保存操作。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -155,9 +155,9 @@
 
 关联：[US-08 #13](https://github.com/lilong555/agentcloud-course/issues/13)；FR-08；UC-08。负责人：@lilong555。
 
-实现基础：MEMORY 恢复与身份校验已有；继续任务入口待接入。
+实现基础：Web 已验证 VOLUMES 休眠恢复和原文件读取；MEMORY 进程连续性待工作台环境验收。
 
-证据：[EV-01](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-06](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-06](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -187,9 +187,9 @@
 
 关联：[US-10 #15](https://github.com/lilong555/agentcloud-course/issues/15)；FR-05；UC-10。负责人：@lilong555。
 
-实现基础：会话状态、生命周期回执与事件已有；组合展示待实现。
+实现基础：已展示生命周期与后台任务阶段，实际容量排队显示待调度环境联调。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -203,9 +203,9 @@
 
 关联：[US-11 #16](https://github.com/lilong555/agentcloud-course/issues/16)；FR-07；UC-11。负责人：@lilong555。
 
-实现基础：持久模型请求和回执查询已有；页面恢复上下文待实现。
+实现基础：已实现后台持久任务与稳定身份查询，浏览器刷新及服务重启后已完成结果保留。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -219,9 +219,9 @@
 
 关联：[US-12 #17](https://github.com/lilong555/agentcloud-course/issues/17)；FR-07、NFR-01；UC-12。负责人：@lilong555。
 
-实现基础：工具 ID 输入绑定与持久回执已有；客户端身份复用待接入。
+实现基础：任务和工具沿用原身份与回执；已验证重复任务提交保持原执行次数。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -353,9 +353,9 @@
 
 关联：[US-20 #25](https://github.com/lilong555/agentcloud-course/issues/25)；NFR-03；UC-16、UC-17。负责人：@lilong555。
 
-实现基础：锁定依赖、CI 与实验脚本已有；课程材料与运行对应保存。
+实现基础：make workbench 持续启动；浏览器脚本复演三次任务、休眠恢复、刷新和重启，CI 归档产物。
 
-证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)。
+证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -369,9 +369,9 @@
 
 关联：[US-21 #26](https://github.com/lilong555/agentcloud-course/issues/26)；NFR-04；UC-01、UC-03、UC-05、UC-08、UC-10。负责人：@lilong555。
 
-实现基础：试用协议已规划；工作台与真实用户试用待完成。
+实现基础：桌面与手机工作台已实现并通过自动布局检查；至少五位目标用户试用待实际招募记录。
 
-证据：[EV-01](EVIDENCE.md)、[EV-10](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-10](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -401,9 +401,9 @@
 
 关联：[US-23 #28](https://github.com/lilong555/agentcloud-course/issues/28)；NFR-06；UC-01、UC-02、UC-03、UC-05、UC-06、UC-11、UC-14。负责人：@lilong555。
 
-实现基础：Bearer 租户绑定和路径约束已有；Web 凭据处理待实现并验收。
+实现基础：Web 登录、HttpOnly 会话、来源校验、租户与目录隔离有自动验证；完整 SRS 数量指标按实际验收记录。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -417,9 +417,9 @@
 
 关联：[US-24 #29](https://github.com/lilong555/agentcloud-course/issues/29)；NFR-07；UC-10、UC-11、UC-13。负责人：@lilong555。
 
-实现基础：持久日志、readiness 和未知结果语义已有；重启时限及产品故障提示待验收。
+实现基础：已验证三个已完成任务跨服务重启保留，执行中任务显示中断记录；SRS 的 20 回执与 30 秒指标继续测量。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
 验收场景 1：
 

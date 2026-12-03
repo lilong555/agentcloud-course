@@ -21,6 +21,8 @@ import (
 )
 
 type Config struct {
+	EnableWorkbenchTasks      bool
+	WorkbenchModel            string
 	QuiesceDrainTimeout       time.Duration
 	QuiesceCooldown           time.Duration
 	EnableAutonomousScheduler bool
@@ -163,6 +165,13 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 			return nil, errors.New("journal execution backend differs from configuration")
 		}
 		ReconcileScheduling(s)
+		for _, task := range s.Tasks {
+			if task.Status == "RUNNING" {
+				task.Status = "INTERRUPTED"
+				task.Error = "服务已重启，请查看原工具回执和文件后继续工作。"
+				task.UpdatedAt = time.Now().UTC()
+			}
+		}
 		if s.Tools == nil {
 			s.Tools = map[string]*ToolReceipt{}
 		}
@@ -399,6 +408,10 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	ctx = c.operationContext(ctx, tenant, input.SessionID, input.SessionID)
 	ctx, span := observability.Start(ctx, "coordinator.create", trace.SpanKindInternal)
 	defer span.End()
+	input.DisplayName = strings.TrimSpace(input.DisplayName)
+	if len([]rune(input.DisplayName)) > 60 {
+		return nil, problem(400, "invalid_name", "工位名称最多 60 个字符")
+	}
 	if input.AblationGroup != "" {
 		if len(input.AblationGroup) != 1 || input.AblationGroup < "A" || input.AblationGroup > "E" {
 			return nil, problem(400, "invalid_ablation_group", "ablation_group must be A..E")
@@ -422,7 +435,7 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 		return nil, err
 	}
 	if existing := c.state.Sessions[key(tenant, input.SessionID)]; existing != nil {
-		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup {
+		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup || existing.DisplayName != input.DisplayName {
 			c.mu.Unlock()
 			return nil, problem(409, "identity_conflict", "session is bound to another workspace, mode or ablation group")
 		}
@@ -442,6 +455,7 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	}
 	now := time.Now().UTC()
 	s := &Session{TenantID: tenant, WorkspaceID: input.WorkspaceID, SessionID: input.SessionID, Mode: input.Mode, Profile: input.Profile, AblationGroup: input.AblationGroup, State: "CREATING", Gate: "CLOSED", Epoch: 1, Backend: c.cfg.Backend.Name(), Actor: Actor{Name: input.ActorName}, Tools: map[string]*ToolReceipt{}, Lifecycle: map[string]*LifecycleReceipt{}, CreatedAt: now, UpdatedAt: now}
+	s.DisplayName = input.DisplayName
 	c.state.Sessions[key(tenant, input.SessionID)] = s
 	c.event(s, "session.creating", "")
 	if err := c.persistContext(ctx); err != nil {
@@ -489,11 +503,11 @@ func (c *Controller) Tool(ctx context.Context, tenant, id string, input ToolRequ
 	if input.TimeoutMS < 1 || input.TimeoutMS > 300000 {
 		return nil, problem(400, "invalid_timeout", "timeout_ms must be 1..300000")
 	}
-	if input.Kind != "file_read" && input.Kind != "file_write" && input.Kind != "shell" {
+	if input.Kind != "file_read" && input.Kind != "file_write" && input.Kind != "file_list" && input.Kind != "shell" {
 		return nil, problem(400, "invalid_tool", "unknown tool kind")
 	}
-	if input.Kind == "file_read" || input.Kind == "file_write" {
-		if !filepath.IsLocal(input.Path) || input.Path == "." || strings.Contains(input.Path, "\\") {
+	if input.Kind == "file_read" || input.Kind == "file_write" || input.Kind == "file_list" {
+		if !filepath.IsLocal(input.Path) || (input.Path == "." && input.Kind != "file_list") || strings.Contains(input.Path, "\\") {
 			return nil, problem(400, "invalid_path", "a confined relative file path is required")
 		}
 		for _, part := range strings.Split(input.Path, "/") {

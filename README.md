@@ -6,7 +6,9 @@ AgentCloud 面向大学生、科研人员和个人开发者，产品目标是在
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)
 
-当前已具备会话管理、工具执行、状态恢复、调度器和实验工具。**面向个人的 Web 工作台是后续课程迭代目标**，包含多工位卡片、对话与文件工作区、休眠与唤醒状态、资源与成本看板。
+**个人 Web 工作台已可运行**：创建多个工位、提交后台 Python 修复任务、查看工具输出、浏览与编辑文件、休眠存档和唤醒，刷新或服务重启后查询已确认结果。通过 `make workbench` 启动，打开 <http://localhost:8090>。运行与课堂演示见[工作台指南](docs/course/WORKBENCH.md)。
+
+![AgentCloud 个人工作台](docs/course/diagrams/workbench-desktop.png)
 
 ## 一个学生的三个 AI 工位
 
@@ -21,7 +23,7 @@ AgentCloud 希望提供类似游戏机“休眠存档、回来继续”的体验
 | 核心技术 | 产品特性 | 用户价值与验证 |
 | --- | --- | --- |
 | 多个有状态 Agent 共享有限热槽位 | 平价多开：为代码、数据和实验分别保留工位 | 原项目验证 64 个 Agent 共享 4 个 gVisor 热槽位，复用倍率为 16×；资源与费用按实际用量评价 |
-| 工具安全点、MEMORY 快照与恢复 | 工作现场存档、按需唤醒 | 通过恢复前后的进程状态与文件校验验证连续性；界面计划显示实际恢复耗时 |
+| 工具安全点、MEMORY 快照与恢复 | 工作现场存档、按需唤醒 | 浏览器已验证 VOLUMES 文件恢复并显示唤醒请求耗时；MEMORY 进程连续性沿用真实环境验收 |
 | 等待估计与成本感知调度 | 智能休眠，兼顾省资源与及时响应 | 根据等待长度、快照和恢复成本、槽位压力选择保留或休眠，用资源占用与交互延迟联合评价 |
 | 持久请求与工具回执 | 刷新后查回结果，重试复用原操作 | 相同操作 ID 和输入读取原回执；结果未知时进入查询与对账流程 |
 
@@ -29,17 +31,17 @@ AgentCloud 希望提供类似游戏机“休眠存档、回来继续”的体验
 
 | 能力 | 当前基础 | 课程迭代目标 |
 | --- | --- | --- |
-| 我的 AI 工位 | 创建、列举、查询会话与生命周期 API | 以任务名称展示独立卡片，呈现工作、等待、休眠、唤醒与排队状态 |
-| 对话与文件工作区 | 模型请求、结果认领、文件读写和 shell 工具 | 接入对话与工具执行流程，补齐工作台所需的文件列表，展示恢复前后文件内容 |
-| 休眠与唤醒 | 安全点、MEMORY 恢复、自主调度与事件记录 | 展示存档进度、恢复耗时及容量等待，让用户知道任务正在经历什么 |
-| 资源与成本看板 | 运行事件、指标和配对实验分析 | 展示工位总数、实际占用槽位、资源积分与恢复开销；按明确基线和单价计算节省与费用估算 |
+| 我的 AI 工位 | 工位名称、独立卡片、任务记录和生命周期状态 | 接通实际容量排队与自动恢复状态 |
+| 对话与文件工作区 | 后台修复任务、工具步骤、目录浏览、文件编辑；支持配置真实模型 | 采集真实模型任务记录并扩展个人任务场景 |
+| 休眠与唤醒 | 浏览器休眠与唤醒、VOLUMES 文件连续性、唤醒请求耗时 | 在工作台验收 MEMORY 进程连续性和自动调度 |
+| 资源与成本看板 | 工位、就绪、休眠和完成任务统计；底层运行指标 | 展示实际槽位、资源积分与恢复开销；按基线和单价计算费用估算 |
 | 策略对照演示 | TTL2、TTL15、Observed、cost-aware 与 v2 实验工具 | 提供受控演示入口，使用相同负载、种子和测量窗口比较 TTL 与 v2 |
 
 看板中的“节省比例”按同一负载下的基线资源积分计算，费用估算列出计算资源、模型调用、快照存储与 I/O 的单价和采集状态。完整需求、指标口径和迭代验收见[选题说明](docs/course/PROJECT.md)。
 
 ```mermaid
 flowchart LR
-    U[个人与学生] --> W[Web 工作台：课程迭代]
+    U[个人与学生] --> W[Web 工作台]
     W --> A[代码 / 数据 / 实验工位]
     A --> C[成本感知调度器]
     C --> K[短等待：保留环境]
@@ -64,6 +66,7 @@ flowchart LR
 | 资料 | 内容 |
 | --- | --- |
 | [选题说明](docs/course/PROJECT.md) | 个人工作台定位、Web MVP、技术研究和验收标准 |
+| [工作台运行与验收](docs/course/WORKBENCH.md) | 一键启动、五分钟演示、模型配置、实现与测试追溯 |
 | [SRS v1.0](docs/course/SRS.md) | 功能需求、量化质量指标和技术与运行约束 |
 | [用户故事与 Issue](docs/course/USER_STORIES.md) | 24 条故事、负责人、证据及 Given/When/Then |
 | [用例图与场景](docs/course/USE_CASES.md) | 主要和次要参与者、17 个用例的主流程与备选流 |
@@ -87,7 +90,10 @@ cd agentcloud-course
 make bootstrap
 python3 scripts/upstream.py --fetch substrate
 make demo
+make workbench
 ```
+
+`make workbench` 持续提供浏览器界面，终端显示访问口令，数据保存在 `artifacts/workbench/`。固定修复示例实际写入源码、运行失败与成功测试；真实模型任务通过服务端配置启用。`Ctrl+C` 停止后保留数据。浏览器自动验收命令为 `node scripts/workbench_browser.mjs`，需要 Node 22+ 与 Chromium；结果见[验收报告](docs/evidence/workbench-browser.json)。
 
 `make demo` 使用确定性模型与本地 VOLUMES 文件恢复，验证写文件、重复请求回执、安全点、挂起、模型结果认领和恢复后的内容，输出 `docs/evidence/service-local-demo.json`。它用于复现生命周期协议；高密度 MEMORY 复用及调度性能采用[真实 Substrate 部署](deploy/substrate/README.md)、[Dynamo CPU Mocker](experiments/dynamo/README.md)和[v2 配对实验](docs/V2_EVALUATION.md#复现)验证。
 

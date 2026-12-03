@@ -82,6 +82,21 @@ class ToolRuntimeTests(unittest.TestCase):
             self.execute(path='hello.txt',content='changed')
         self.assertEqual(context.exception.code,'PAYLOAD_MISMATCH')
 
+    def test_directory_listing_is_confined_and_keeps_receipt(self):
+        self.execute(path='notes/hello.txt', content='hello')
+        (Path(self.temp.name) / 'outside').symlink_to('/tmp', target_is_directory=True)
+        first = self.execute(op='list', kind='file_list', path='.')
+        entries = json.loads(first['result']['content'])
+        self.assertEqual(entries, [dict(name='notes', directory=True)])
+        repeated = self.execute(op='list', kind='file_list', path='.')
+        self.assertEqual(first['receipt_seq'], repeated['receipt_seq'])
+        nested = self.execute(op='nested', kind='file_list', path='notes')
+        self.assertEqual(json.loads(nested['result']['content']), [dict(name='hello.txt', directory=False)])
+        with self.assertRaises(ToolFailure):
+            self.execute(op='escape-list', kind='file_list', path='../')
+        missing = self.execute(op='missing-list', kind='file_list', path='missing')
+        self.assertEqual(missing['result']['error']['code'], 'DIRECTORY_UNAVAILABLE')
+
     def test_path_escape_and_symlink(self):
         with self.assertRaises(ToolFailure):
             self.execute(path='../escape.txt',content='data')

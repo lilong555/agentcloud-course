@@ -26,7 +26,9 @@
 | `GET /v1/events?after_seq=N` | 租户事件；保留窗口缺口返回 410 |
 | `GET /metrics` | 认证后的 Prometheus 文本指标 |
 
-工具支持 `file_read`、`file_write` 和 `shell`。文件使用相对路径；写入使用 `content`，shell 使用 `command` 和 `timeout_ms`。默认超时 30 秒，上限 300 秒。文件和单个输出流上限 1 MiB。本地 shell 由 `--allow-local-shell` 显式开启。
+工具支持 `file_read`、`file_write`、`file_list` 和 `shell`。文件使用相对路径；写入使用 `content`，shell 使用 `command` 和 `timeout_ms`。`file_list` 的 `path` 可为 `.`，结果 `content` 是包含 `name` 与 `directory` 的 JSON 数组，最多 512 项，过滤运行时私有文件和符号链接。默认超时 30 秒，上限 300 秒。文件和单个输出流上限 1 MiB。本地 shell 由 `--allow-local-shell` 显式开启。
+
+个人工作台使用 `GET /v1/workbench` 读取当前租户的工位名称、生命周期、任务及操作状态；`POST /v1/sessions/{id}/tasks` 接收 `task_id`、`prompt`、`source`，返回持久任务身份。`source` 为 `scripted-demo` 或 `model`，相同身份和输入返回原任务。`--workbench` 启用任务执行和 Web 入口；真实模型名称由 `AGENTCLOUD_WORKBENCH_MODEL` 设置。每个工位同时执行一个任务、保留至多 32 个任务，每项任务最多 12 轮模型请求、10 分钟。详细运行与验收见[工作台交付](course/WORKBENCH.md)。
 
 ```json
 {"tool_op_id":"write-1","epoch":1,"kind":"file_write","path":"solution.py","content":"print(42)\n"}
