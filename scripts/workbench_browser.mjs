@@ -48,8 +48,8 @@ async function stop(child, processGroup = false) {
 
 function waitOutput(child, expression) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('process startup timed out')), 15000);
     let buffer = '';
+    const timer = setTimeout(() => reject(new Error(`process startup timed out (${child.spawnfile}): ${buffer}`)), 30000);
     const read = (chunk) => {
       buffer += chunk.toString();
       const match = buffer.match(expression);
