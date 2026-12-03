@@ -18,13 +18,27 @@ const otherToken = randomBytes(32).toString('hex');
 const records = [], errors = [];
 let server, chrome, cdp;
 
-async function stop(child) {
-  if (!child || child.exitCode !== null) return;
-  await new Promise((resolve) => {
-    const timer = setTimeout(() => child.kill('SIGKILL'), 10000);
-    child.once('exit', () => { clearTimeout(timer); resolve(); });
-    child.kill('SIGTERM');
-  });
+async function stop(child, processGroup = false) {
+  if (!child?.pid) return;
+  const signal = (name) => {
+    try {
+      if (processGroup) process.kill(-child.pid, name);
+      else child.kill(name);
+    } catch (error) {
+      if (error.code !== 'ESRCH') throw error;
+    }
+  };
+  if (child.exitCode === null && child.signalCode === null) {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        try { signal('SIGKILL'); } catch (error) { reject(error); }
+      }, 10000);
+      child.once('close', () => { clearTimeout(timer); resolve(); });
+      try { signal('SIGTERM'); } catch (error) { clearTimeout(timer); reject(error); }
+    });
+  }
+  // Chrome workers may outlive the parent and keep writing the profile.
+  if (processGroup) signal('SIGKILL');
 }
 
 function waitOutput(child, expression) {
@@ -133,7 +147,7 @@ async function login() {
 try {
   await mkdir(output, { recursive: true });
   await start();
-  chrome = spawn(await chromiumPath(), ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${join(temporary, 'chrome')}`, 'about:blank'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  chrome = spawn(await chromiumPath(), ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${join(temporary, 'chrome')}`, 'about:blank'], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const [, address] = await waitOutput(chrome, /DevTools listening on (ws:\/\/[^\s]+)/);
   const ws = new WebSocket(address);
   await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }); });
@@ -195,7 +209,6 @@ try {
   for (const path of sourceFiles.sort()) digest.update(path + '\0').update(await readFile(join(root, path))).update('\0');
   const report = { status: 'passed', recorded_at: new Date().toISOString(), scenario: 'browser-create-run-suspend-resume-files-refresh-restart', source_sha256:digest.digest('hex'), source_files:sourceFiles.sort(), execution_backend: 'local-process', model_source: 'scripted-demo', trials: records, viewports: [[1440,900],[390,844]], minimum_text_size_px: 14, file_editor_save: 'passed', restart_preserved_tasks: 3, tenant_isolation: 'passed', browser_errors: errors };
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2)+'\n');
-  console.log(`浏览器验收通过：3 次完整流程、页面刷新、服务重启、租户隔离、桌面与手机布局。报告：${output}`);
 } catch (error) {
   if (cdp) {
     console.error(await cdp.evaluate(`({loginHidden:document.querySelector('#login')?.hidden,appHidden:document.querySelector('#app')?.hidden,notice:document.querySelector('#notice')?.textContent,loginError:document.querySelector('#login-error')?.textContent,connection:document.querySelector('#connection')?.textContent})`));
@@ -204,6 +217,7 @@ try {
   throw error;
 } finally {
   cdp?.ws.close();
-  await stop(chrome); await stop(server);
-  await rm(temporary, { recursive: true, force: true });
+  try { await stop(chrome, true); } finally { await stop(server); }
+  await rm(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
+console.log(`浏览器验收通过：3 次完整流程、页面刷新、服务重启、租户隔离、桌面与手机布局。报告：${output}`);
