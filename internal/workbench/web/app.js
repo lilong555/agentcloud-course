@@ -149,7 +149,8 @@ function renderGuide() {
   $('verify-continuity').hidden = !completed || !proof;
   $('continuity-result').hidden = !proof?.verified_at;
   $('continuity-result').textContent = proof?.verified_at ? `✓ 现场已找回 · 存档前后的文件内容一致 · ${new Date(proof.verified_at).toLocaleTimeString('zh-CN')} 核对` : '';
-  const milestones = [!!s, completed, completed && !!s?.manifest, !!proof?.verified_at];
+  const saved = completed && (['SUSPENDED', 'CHECKPOINTED'].includes(s?.state) || !!proof?.verified_at);
+  const milestones = [!!s, completed, saved, !!proof?.verified_at];
   ['create', 'task', 'save', 'return'].forEach((name, i) => {
     const el = $(`journey-${name}`); el.classList.toggle('done', milestones[i]);
     if (!milestones[i] && milestones.slice(0, i).every(Boolean)) el.setAttribute('aria-current', 'step');

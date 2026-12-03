@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T09:59:26.745Z",
+  "recorded_at": "2026-12-03T10:02:37.026Z",
   "scenario": "browser-three-workstations-two-slots-auto-suspend-return",
   "initial_queue": {
     "pool": {
@@ -9,9 +9,9 @@
       "used": 2,
       "peak": 2,
       "queued": 1,
-      "slot_seconds": 0.17489371399999998,
-      "window_started_at": "2026-12-03T09:59:04.70169307Z",
-      "observed_at": "2026-12-03T09:59:05.254737832Z"
+      "slot_seconds": 0.18683578200000003,
+      "window_started_at": "2026-12-03T10:02:14.978321818Z",
+      "observed_at": "2026-12-03T10:02:15.546150852Z"
     },
     "third_state": "QUEUED",
     "position": 1
@@ -22,11 +22,11 @@
     "used": 1,
     "peak": 2,
     "queued": 0,
-    "slot_seconds": 21.92770227899999,
-    "window_started_at": "2026-12-03T09:59:04.70169307Z",
-    "observed_at": "2026-12-03T09:59:21.653561538Z"
+    "slot_seconds": 21.950270714,
+    "window_started_at": "2026-12-03T10:02:14.978321818Z",
+    "observed_at": "2026-12-03T10:02:31.936254444Z"
   },
-  "source_sha256": "b76c55141f20f4abe94174a9d54fcc6f50a01f61bb0e07b0a75b1539365e09c3",
+  "source_sha256": "010b6801aadafc650a3887d81ae74975118ab84a4f86ca59c4f2e24d2b066b46",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
@@ -50,8 +50,8 @@
   "trials": [
     {
       "trial": 3,
-      "session_id": "225a2b8c-ab75-48f4-aa2c-25450e671693",
-      "task_id": "a955f9db-7eac-41c0-8a1b-9ce965471180",
+      "session_id": "1b3581af-be7e-4a6a-a813-379bb6e56215",
+      "task_id": "7c45d1f8-39b4-422d-8330-474f78adf219",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -60,8 +60,8 @@
     },
     {
       "trial": 1,
-      "session_id": "3b819a2b-c9a6-43df-9029-aedb759c857f",
-      "task_id": "e1181cc9-08f3-4e9b-84de-090f2a75d834",
+      "session_id": "0541c1ec-dcde-485e-853f-168a18d7c510",
+      "task_id": "b7ddf980-c43c-4f67-accf-523d8934a2bc",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -70,8 +70,8 @@
     },
     {
       "trial": 2,
-      "session_id": "05069c25-3b27-4338-a0a8-5e917ff7d787",
-      "task_id": "cbd271e7-edcb-4e86-a7d5-62cddb735ba4",
+      "session_id": "dcfb8e1b-f082-4c18-bc99-f15c64a88f0b",
+      "task_id": "e1bf7f13-a9bb-4817-9940-b0029ef164c4",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
