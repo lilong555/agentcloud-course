@@ -26,6 +26,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	web := flags.Bool("workbench", false, "提供个人 Web 工作台与服务端任务执行")
+	executionSlots := flags.Int("execution-slots", 0, "服务端执行槽位配额；0 表示沿用后端容量")
 	workbenchModel := flags.String("workbench-model", os.Getenv("AGENTCLOUD_WORKBENCH_MODEL"), "工作台工具调用模型名称")
 	autonomous := flags.Bool("enable-autonomous-scheduler", false, "启用服务端基于实际队列、Worker容量与历史延迟的自主休眠恢复")
 	schedulerPolicy := flags.String("scheduler-policy", "observed", "生命周期策略：observed、cost-aware 或 agentcloud-v2")
@@ -178,7 +179,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 		}
 		sink = bridge
 	}
-	c, err := control.New(ctx, control.Config{EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
+	c, err := control.New(ctx, control.Config{ExecutionSlots: *executionSlots, EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
 	if err != nil {
 		return err
 	}

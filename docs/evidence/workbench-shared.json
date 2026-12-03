@@ -1,0 +1,97 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-12-03T09:23:32.679Z",
+  "scenario": "browser-three-workstations-two-slots-auto-suspend-return",
+  "initial_queue": {
+    "pool": {
+      "source": "coordinator_session_admission",
+      "limit": 2,
+      "used": 2,
+      "peak": 2,
+      "queued": 1,
+      "slot_seconds": 0.154081258,
+      "window_started_at": "2026-12-03T09:23:11.108684322Z",
+      "observed_at": "2026-12-03T09:23:11.591049145Z"
+    },
+    "third_state": "QUEUED",
+    "position": 1
+  },
+  "execution_pool": {
+    "source": "coordinator_session_admission",
+    "limit": 2,
+    "used": 1,
+    "peak": 2,
+    "queued": 0,
+    "slot_seconds": 17.932182277999996,
+    "window_started_at": "2026-12-03T09:23:11.108684322Z",
+    "observed_at": "2026-12-03T09:23:27.855615643Z"
+  },
+  "source_sha256": "4e0cdf7cccb0c2b12531395f7a0c388646944b87442e0607afa4efcc9362b0aa",
+  "source_files": [
+    "cmd/agentcloud/serve.go",
+    "internal/control/autonomous.go",
+    "internal/control/controller.go",
+    "internal/control/execution_slots.go",
+    "internal/control/idle_cost.go",
+    "internal/control/local.go",
+    "internal/control/scheduling.go",
+    "internal/control/types.go",
+    "internal/control/workbench.go",
+    "internal/workbench/handler.go",
+    "internal/workbench/web/app.js",
+    "internal/workbench/web/index.html",
+    "internal/workbench/web/style.css",
+    "runtime/tools_server.py",
+    "scripts/workbench.py",
+    "scripts/workbench_browser.mjs"
+  ],
+  "execution_backend": "local-process",
+  "model_source": "scripted-demo",
+  "trials": [
+    {
+      "trial": 3,
+      "session_id": "fd4d20a5-9f41-450d-98c9-3b52c746576b",
+      "task_id": "c71b4790-e38d-43aa-805e-d37b3d5809e6",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 2,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    },
+    {
+      "trial": 1,
+      "session_id": "8a0e4c2a-734c-467d-9005-1175f4bff69c",
+      "task_id": "ccb25da7-36eb-4230-beb3-be2067954473",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 3,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    },
+    {
+      "trial": 2,
+      "session_id": "5ee17c09-91db-430b-a30a-1620e2f0ab2d",
+      "task_id": "fc1cc286-b715-442c-9730-0210663e670b",
+      "source": "scripted-demo",
+      "status": "COMPLETED",
+      "actual_fidelity": "VOLUMES",
+      "restored_epoch": 3,
+      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+    }
+  ],
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "minimum_text_size_px": 14,
+  "file_editor_save": "passed",
+  "restart_preserved_tasks": 3,
+  "tenant_isolation": "passed",
+  "browser_errors": []
+}

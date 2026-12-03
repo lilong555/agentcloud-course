@@ -231,6 +231,15 @@ header .muted {
   font-weight:550;
   line-height:1.6;
 }
+.resource-panel {
+  margin-bottom:32px;
+}
+.resource-panel .stats {
+  margin-bottom:12px;
+}
+.resource-panel .secondary {
+  margin-top:12px;
+}
 .section-heading,.workspace-heading,.pane-heading,.composer-footer,.file-footer {
   display:flex;
   align-items:center;

@@ -63,6 +63,6 @@ test_trusted_actor_uid_projection_fences_attach (test_runtime.ToolRuntimeTests) 
 test_unknown_refuses_safe_point_and_allows_read_only_recovery_after_cancel (test_runtime.ToolRuntimeTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 63 tests in 6.686s
+Ran 63 tests in 6.813s
 
 OK (skipped=4)

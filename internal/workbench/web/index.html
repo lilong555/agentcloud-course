@@ -30,11 +30,22 @@
         <div><span>已休眠</span><strong id="stat-sleeping">0</strong><small>工作现场已存档</small></div>
         <div><span>已完成任务</span><strong id="stat-completed">0</strong><small>以实际测试结果确认</small></div>
       </section>
+      <section id="resource-panel" class="resource-panel" aria-label="共享执行资源" hidden>
+        <div class="section-heading"><h2>让多个工位，共享有限算力</h2><span id="pool-policy" class="chip"></span></div>
+        <div class="stats">
+          <div><span>执行槽位配额</span><strong id="pool-used">0 / 2</strong><small>服务端已预留 / 上限</small></div>
+          <div><span>我的等待工位</span><strong id="pool-queued">0</strong><small>创建与唤醒按顺序接续</small></div>
+          <div><span>工位 / 槽位</span><strong id="pool-ratio">0×</strong><small>工位总数 ÷ 槽位上限</small></div>
+          <div><span>累计槽位占用</span><strong id="pool-seconds">0 s</strong><small>本次启动内的槽位数 × 秒</small></div>
+        </div>
+        <p id="pool-help" class="caption"></p>
+        <button id="shared-example" class="secondary">创建三个示例工位</button>
+      </section>
       <div class="section-heading"><h2>给每个任务，一个空间</h2><span id="environment" class="chip"></span></div>
       <section id="stations" class="stations" aria-label="工位列表"></section>
       <section id="empty" class="empty" hidden><div class="empty-icon">⌘</div><h2>从第一个小任务开始</h2><p>创建一个工位，让助手修复示例项目。<br>代码、测试输出和任务记录都会留在这里。</p><button id="empty-create" class="primary">创建我的第一个工位</button></section>
       <section id="workspace" class="workspace" hidden>
-        <div class="workspace-heading"><div><p class="eyebrow">WORK IN PROGRESS</p><h2 id="workspace-title"></h2><p id="workspace-state" class="muted"></p></div><button id="lifecycle" class="secondary">休眠存档</button></div>
+        <div class="workspace-heading"><div><p class="eyebrow">WORK IN PROGRESS</p><h2 id="workspace-title"></h2><p id="workspace-state" class="muted"></p><p id="scheduler-reason" class="caption"></p></div><button id="lifecycle" class="secondary">休眠存档</button></div>
         <div class="workspace-columns"><section class="task-pane"><div class="pane-heading"><h3>任务与进度</h3><span class="caption">刷新后继续查询</span></div>
           <div id="task-feed" class="task-feed" aria-live="polite"></div>
           <form id="task-form"><label for="task-prompt">交给这个工位的任务</label><textarea id="task-prompt" rows="3" maxlength="2000" required>修复 Python 示例项目中的平均值计算，并运行测试确认结果。</textarea>

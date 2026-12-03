@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 // LocalBackend provides an explicit local-process development environment.
@@ -346,4 +347,46 @@ func (b *LocalBackend) Resume(ctx context.Context, s *Session) (Actor, error) {
 	actor.BootID = newID()
 	actor.ActualFidelity = "VOLUMES"
 	return actor, nil
+}
+
+// Prune only completed local snapshots, after the new manifest is committed.
+// Keep the referenced snapshot and at least the newest keep snapshots; temporary
+// and concurrently published snapshots are left for a subsequent collection.
+func (b *LocalBackend) PruneSnapshots(ctx context.Context, s *Session, keep int) error {
+	parent := filepath.Join(b.Root, "snapshots", s.TenantID, s.WorkspaceID)
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return err
+	}
+	type snapshot struct {
+		name string
+		at   time.Time
+	}
+	var snapshots []snapshot
+	for _, entry := range entries {
+		if !entry.IsDir() || len(entry.Name()) != 32 {
+			continue
+		}
+		if _, err := hex.DecodeString(entry.Name()); err != nil {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		snapshots = append(snapshots, snapshot{entry.Name(), info.ModTime()})
+	}
+	sort.Slice(snapshots, func(i, j int) bool { return snapshots[i].at.After(snapshots[j].at) })
+	for i, item := range snapshots {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if i < keep || item.name == s.Actor.SnapshotUUID {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(parent, item.name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -69,6 +69,11 @@ func boundaryEstimate(override *int64, fallback int64) int64 {
 }
 
 func boundarySafe(s *Session) bool {
+	for _, task := range s.Tasks {
+		if task.Status == "RUNNING" && !task.WaitingModel {
+			return false
+		}
+	}
 	if time.Now().Before(s.QuiesceRetryAfter) || s.ToolRecovery != nil {
 		return false
 	}

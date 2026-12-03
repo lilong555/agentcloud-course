@@ -248,8 +248,21 @@ func TestWorkbenchInterruptedTaskOnBoot(t *testing.T) {
 }
 
 func TestWorkbenchTaskWaitsThroughManualSleep(t *testing.T) {
+	workbenchTaskWaitsThroughSleep(t, false)
+}
+
+func TestWorkbenchModelWaitReleasesSlotAndReturns(t *testing.T) {
+	workbenchTaskWaitsThroughSleep(t, true)
+}
+
+func workbenchTaskWaitsThroughSleep(t *testing.T, automatic bool) {
+	t.Helper()
 	cfg := testConfig(t)
 	cfg.EnableWorkbenchTasks = true
+	if automatic {
+		cfg.ExecutionSlots, cfg.EnableAutonomousScheduler, cfg.SchedulerPolicy = 1, true, "agentcloud-v2"
+		cfg.SchedulerInterval = 20 * time.Millisecond
+	}
 	entered, release := make(chan struct{}), make(chan struct{})
 	var calls atomic.Int32
 	directory := "tasks/" + payloadHash([]string{"tenant-a", "sleeping", "task"})[:16]
@@ -269,7 +282,7 @@ func TestWorkbenchTaskWaitsThroughManualSleep(t *testing.T) {
 	}))
 	defer upstream.Close()
 	cfg.ModelURL, cfg.WorkbenchModel = upstream.URL, "test-model"
-	cfg.ModelTimeout = 5 * time.Second
+	cfg.ModelTimeout = 10 * time.Second
 	c := newTestController(t, cfg)
 	createTestSession(t, c, "tenant-a", "sleeping")
 	if _, err := c.StartTask("tenant-a", "sleeping", StartTask{ID: "task", Prompt: "修复", Source: "model"}); err != nil {
@@ -280,7 +293,13 @@ func TestWorkbenchTaskWaitsThroughManualSleep(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("model was not reached")
 	}
-	if _, _, err := c.Lifecycle(context.Background(), "tenant-a", "sleeping", "suspend", LifecycleRequest{OperationID: "sleep", ExpectedEpoch: 1}); err != nil {
+	if automatic {
+		awaitSessionState(t, c, "sleeping", "SUSPENDED")
+		peer := createTestSession(t, c, "tenant-a", "peer")
+		if peer.State != "RUNNING" {
+			t.Fatal("model wait did not release slot")
+		}
+	} else if _, _, err := c.Lifecycle(context.Background(), "tenant-a", "sleeping", "suspend", LifecycleRequest{OperationID: "sleep", ExpectedEpoch: 1}); err != nil {
 		t.Fatal(err)
 	}
 	close(release)
@@ -293,11 +312,19 @@ func TestWorkbenchTaskWaitsThroughManualSleep(t *testing.T) {
 	if s.State != "SUSPENDED" || s.Tasks["task"].Status != "RUNNING" || len(s.Tasks["task"].Steps) != 3 {
 		t.Fatal("task wrote while suspended", s.Tasks)
 	}
-	if _, _, err := c.Lifecycle(context.Background(), "tenant-a", "sleeping", "resume", LifecycleRequest{OperationID: "wake", ExpectedEpoch: 1}); err != nil {
-		t.Fatal(err)
+	if !automatic {
+		if _, _, err := c.Lifecycle(context.Background(), "tenant-a", "sleeping", "resume", LifecycleRequest{OperationID: "wake", ExpectedEpoch: 1}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	task := awaitTask(t, c, "sleeping", "task")
 	if task.Status != "COMPLETED" {
 		t.Fatal(task)
+	}
+	if automatic {
+		s, _ := c.Get("tenant-a", "sleeping")
+		if s.Epoch != 2 || calls.Load() != 2 {
+			t.Fatal("model continuation did not use the restored session", s.Epoch, calls.Load())
+		}
 	}
 }

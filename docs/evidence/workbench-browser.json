@@ -1,12 +1,16 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T08:59:43.613Z",
+  "recorded_at": "2026-12-03T09:23:10.996Z",
   "scenario": "browser-create-run-suspend-resume-files-refresh-restart",
-  "source_sha256": "eeca998b2f2a22d15b58c4b87fa16a6275ff4be764a4dbf1d12a8f6b92fdcd6a",
+  "source_sha256": "4e0cdf7cccb0c2b12531395f7a0c388646944b87442e0607afa4efcc9362b0aa",
   "source_files": [
     "cmd/agentcloud/serve.go",
+    "internal/control/autonomous.go",
     "internal/control/controller.go",
+    "internal/control/execution_slots.go",
+    "internal/control/idle_cost.go",
     "internal/control/local.go",
+    "internal/control/scheduling.go",
     "internal/control/types.go",
     "internal/control/workbench.go",
     "internal/workbench/handler.go",
@@ -22,8 +26,8 @@
   "trials": [
     {
       "trial": 1,
-      "session_id": "269e6556-f81b-442d-8f41-f8c159db2185",
-      "task_id": "eadccd6c-d9e0-45dd-81e0-e9fa319888db",
+      "session_id": "9f2d814d-a5d5-41c1-987a-e93c4e3d9006",
+      "task_id": "066f006f-11d2-4418-93db-c39b8528f8ff",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -32,8 +36,8 @@
     },
     {
       "trial": 2,
-      "session_id": "4d48cf55-91d0-4561-919f-4dc3235872c7",
-      "task_id": "380893e0-3bd1-4b1d-babb-3710a4a670ed",
+      "session_id": "459caddc-18ea-4a55-9bbb-4a66c780fed9",
+      "task_id": "53a59fe0-b14a-4efa-9495-c94bae8a56c0",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -42,8 +46,8 @@
     },
     {
       "trial": 3,
-      "session_id": "9bedc773-65e5-4cbf-9bce-4625aa128baf",
-      "task_id": "e2ef1e32-4d55-461d-9039-f994d72bb4e9",
+      "session_id": "1b995243-2fd3-48db-b252-768129095dac",
+      "task_id": "3c94e00f-ef14-4841-a4c6-85394768692b",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",

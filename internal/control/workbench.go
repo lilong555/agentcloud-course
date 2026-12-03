@@ -14,17 +14,18 @@ import (
 // WorkbenchTask is an application task; its status is independent of the
 // execution session's lifecycle and the individual model/tool receipts.
 type WorkbenchTask struct {
-	ID        string     `json:"task_id"`
-	Prompt    string     `json:"prompt"`
-	Source    string     `json:"source"`
-	Status    string     `json:"status"`
-	Phase     string     `json:"phase"`
-	Directory string     `json:"directory"`
-	Summary   string     `json:"summary,omitempty"`
-	Error     string     `json:"error,omitempty"`
-	Steps     []TaskStep `json:"steps"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	ID           string     `json:"task_id"`
+	Prompt       string     `json:"prompt"`
+	Source       string     `json:"source"`
+	Status       string     `json:"status"`
+	Phase        string     `json:"phase"`
+	Directory    string     `json:"directory"`
+	Summary      string     `json:"summary,omitempty"`
+	Error        string     `json:"error,omitempty"`
+	Steps        []TaskStep `json:"steps"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	WaitingModel bool       `json:"waiting_model,omitempty"`
 }
 
 type TaskStep struct {
@@ -43,17 +44,29 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/workbench", c.authenticated(func(w http.ResponseWriter, r *http.Request, tenant string) error {
 		c.lock()
 		err := c.ready()
-		c.mu.Unlock()
 		if err != nil {
+			c.mu.Unlock()
 			return err
 		}
+		pool, positions := c.executionPoolLocked(tenant, time.Now().UTC())
+		sessions := []*Session{}
+		for _, s := range c.state.Sessions {
+			if s.TenantID == tenant {
+				sessions = append(sessions, copyValue(s))
+			}
+		}
+		c.mu.Unlock()
+		sort.Slice(sessions, func(i, j int) bool { return sessions[i].CreatedAt.Before(sessions[j].CreatedAt) })
 		views := []map[string]any{}
-		for _, s := range c.List(tenant) {
+		for _, s := range sessions {
 			operations := map[string]string{}
 			for id, receipt := range s.Tools {
 				operations[id] = receipt.Status
 			}
 			for id, receipt := range s.Lifecycle {
+				operations[id] = receipt.Status
+			}
+			for id, receipt := range s.ReturnDemands {
 				operations[id] = receipt.Status
 			}
 			tasks := []*WorkbenchTask{}
@@ -66,10 +79,11 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 				"session_id": s.SessionID, "display_name": s.DisplayName, "state": s.State,
 				"gate": s.Gate, "epoch": s.Epoch, "tasks": tasks, "updated_at": s.UpdatedAt,
 				"actual_fidelity": s.ActualFidelity, "manifest": s.Manifest,
-				"active_tools": s.ActiveTools,
+				"active_tools":   s.ActiveTools,
+				"queue_position": positions[s.SessionID], "scheduler": s.Autonomous,
 			})
 		}
-		respond(w, 200, map[string]any{"sessions": views, "backend": c.cfg.Backend.Name(),
+		respond(w, 200, map[string]any{"sessions": views, "backend": c.cfg.Backend.Name(), "pool": pool, "scheduler_policy": c.schedulerPolicy(),
 			"tasks_enabled":     c.cfg.EnableWorkbenchTasks,
 			"model_configured":  c.cfg.WorkbenchModel != "" && c.cfg.ModelURL != "" && !strings.HasPrefix(c.cfg.ModelURL, "mock://"),
 			"scheduler_enabled": c.cfg.EnableAutonomousScheduler})
@@ -117,7 +131,8 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 	if input.Source == "model" && (c.cfg.WorkbenchModel == "" || c.cfg.ModelURL == "" || strings.HasPrefix(c.cfg.ModelURL, "mock://")) {
 		return nil, problem(409, "model_not_configured", "请在服务端配置模型地址与名称")
 	}
-	if s.State != "RUNNING" || s.Gate != "OPEN" {
+	managed := c.cfg.ExecutionSlots > 0 && c.cfg.EnableAutonomousScheduler && s.State != "RECOVERY_REQUIRED"
+	if !managed && (s.State != "RUNNING" || s.Gate != "OPEN") {
 		return nil, problem(409, "workstation_asleep", "请先唤醒工位")
 	}
 	for _, task := range s.Tasks {
@@ -146,6 +161,7 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 		defer cancel()
 		summary, err := c.runWorkbenchTask(ctx, tenant, sid, out)
 		_ = c.editTask(tenant, sid, out.ID, func(t *WorkbenchTask) {
+			t.WaitingModel = false
 			t.Status, t.Phase, t.Summary = "COMPLETED", "测试通过", summary
 			if err != nil {
 				t.Status, t.Phase, t.Error = "NEEDS_ATTENTION", "请查看执行记录", err.Error()
@@ -179,6 +195,7 @@ func taskOperation(tenant, sid, tid, phase string) string {
 // A closed gate keeps the worker waiting for an explicit/scheduled resume.
 // Unknown outcomes terminate the task with its original receipts preserved.
 func (c *Controller) taskSession(ctx context.Context, tenant, sid string) (*Session, error) {
+	var requestedEpoch uint64
 	for {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -192,6 +209,12 @@ func (c *Controller) taskSession(ctx context.Context, tenant, sid string) (*Sess
 		}
 		if s.State == "RUNNING" && s.Gate == "OPEN" {
 			return s, nil
+		}
+		if c.cfg.ExecutionSlots > 0 && c.cfg.EnableAutonomousScheduler && (s.State == "SUSPENDED" || s.State == "CHECKPOINTED") && requestedEpoch != s.Epoch {
+			if _, err := c.ReturnDemand(ctx, tenant, sid, LifecycleRequest{OperationID: "task-return-" + newID(), ExpectedEpoch: s.Epoch}); err != nil {
+				return nil, err
+			}
+			requestedEpoch = s.Epoch
 		}
 		select {
 		case <-ctx.Done():
@@ -317,7 +340,7 @@ func (c *Controller) taskModelLoop(ctx context.Context, tenant, sid string, task
 			return "", errors.New("任务上下文已达到 512 KiB，请查看当前文件和执行记录")
 		}
 		logical := taskOperation(tenant, sid, task.ID, fmt.Sprintf("model-%d", turn))
-		if err := c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) { t.Phase = "等待模型回复" }); err != nil {
+		if err := c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) { t.Phase, t.WaitingModel = "等待模型回复", true }); err != nil {
 			return "", err
 		}
 		if _, err := c.Submit(tenant, sid, logical, payload); err != nil {
@@ -340,6 +363,9 @@ func (c *Controller) taskModelLoop(ctx context.Context, tenant, sid string, task
 				return "", ctx.Err()
 			case <-time.After(100 * time.Millisecond):
 			}
+		}
+		if err := c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) { t.Phase, t.WaitingModel = "准备执行模型结果", false }); err != nil {
+			return "", err
 		}
 		session, err := c.taskSession(ctx, tenant, sid)
 		if err != nil {

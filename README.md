@@ -6,9 +6,9 @@ AgentCloud 面向大学生、科研人员和个人开发者，产品目标是在
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)
 
-**个人 Web 工作台已可运行**：创建多个工位、提交后台 Python 修复任务、查看工具输出、浏览与编辑文件、休眠存档和唤醒，刷新或服务重启后查询已确认结果。通过 `make workbench` 启动，打开 <http://localhost:8090>。运行与课堂演示见[工作台指南](docs/course/WORKBENCH.md)。
+**个人 Web 工作台已可运行，支持三个工位共享两个执行槽位**：创建多个工位、提交后台 Python 修复任务、查看工具输出、浏览与编辑文件、休眠存档和唤醒，刷新或服务重启后查询已确认结果。点击“创建三个示例工位”，观察排队、自动存档和按需唤醒；资源看板显示配额、峰值和槽位占用时间。通过 `make workbench` 启动，打开 <http://localhost:8090>。运行与课堂演示见[工作台指南](docs/course/WORKBENCH.md)。
 
-![AgentCloud 个人工作台](docs/course/diagrams/workbench-desktop.png)
+![AgentCloud 个人工作台](docs/course/diagrams/workbench-shared-desktop.png)
 
 ## 一个学生的三个 AI 工位
 
@@ -31,10 +31,10 @@ AgentCloud 希望提供类似游戏机“休眠存档、回来继续”的体验
 
 | 能力 | 当前基础 | 课程迭代目标 |
 | --- | --- | --- |
-| 我的 AI 工位 | 工位名称、独立卡片、任务记录和生命周期状态 | 接通实际容量排队与自动恢复状态 |
+| 我的 AI 工位 | 工位名称、独立卡片、持久排队与自动恢复状态 | 扩展个人任务场景与用户试用 |
 | 对话与文件工作区 | 后台修复任务、工具步骤、目录浏览、文件编辑；支持配置真实模型 | 采集真实模型任务记录并扩展个人任务场景 |
-| 休眠与唤醒 | 浏览器休眠与唤醒、VOLUMES 文件连续性、唤醒请求耗时 | 在工作台验收 MEMORY 进程连续性和自动调度 |
-| 资源与成本看板 | 工位、就绪、休眠和完成任务统计；底层运行指标 | 展示实际槽位、资源积分与恢复开销；按基线和单价计算费用估算 |
+| 休眠与唤醒 | v2 自动存档、按需唤醒、VOLUMES 文件连续性 | 在 Substrate 工作台验收 MEMORY 进程连续性 |
+| 资源与成本看板 | 执行配额、队列、峰值、槽位·秒及统计窗口 | 采集物理内存与恢复开销；按同负载基线和单价估算费用 |
 | 策略对照演示 | TTL2、TTL15、Observed、cost-aware 与 v2 实验工具 | 提供受控演示入口，使用相同负载、种子和测量窗口比较 TTL 与 v2 |
 
 看板中的“节省比例”按同一负载下的基线资源积分计算，费用估算列出计算资源、模型调用、快照存储与 I/O 的单价和采集状态。完整需求、指标口径和迭代验收见[选题说明](docs/course/PROJECT.md)。
@@ -93,7 +93,7 @@ make demo
 make workbench
 ```
 
-`make workbench` 持续提供浏览器界面，终端显示访问口令，数据保存在 `artifacts/workbench/`。固定修复示例实际写入源码、运行失败与成功测试；真实模型任务通过服务端配置启用。`Ctrl+C` 停止后保留数据。浏览器自动验收命令为 `node scripts/workbench_browser.mjs`，需要 Node 22+ 与 Chromium；结果见[验收报告](docs/evidence/workbench-browser.json)。
+`make workbench` 持续提供浏览器界面，终端显示访问口令，数据保存在 `artifacts/workbench/`。固定修复示例实际写入源码、运行失败与成功测试；真实模型任务通过服务端配置启用。`Ctrl+C` 停止后保留数据。手动流程验收为 `node scripts/workbench_browser.mjs`，自动共享槽位验收为 `node scripts/workbench_browser.mjs --shared`，需要 Node 22+ 与 Chromium；结果见[手动流程报告](docs/evidence/workbench-browser.json)与[三工位共享报告](docs/evidence/workbench-shared.json)。本机看板采用协调器执行配额，物理内存与费用由真实运行环境采集。
 
 `make demo` 使用确定性模型与本地 VOLUMES 文件恢复，验证写文件、重复请求回执、安全点、挂起、模型结果认领和恢复后的内容，输出 `docs/evidence/service-local-demo.json`。它用于复现生命周期协议；高密度 MEMORY 复用及调度性能采用[真实 Substrate 部署](deploy/substrate/README.md)、[Dynamo CPU Mocker](experiments/dynamo/README.md)和[v2 配对实验](docs/V2_EVALUATION.md#复现)验证。
 

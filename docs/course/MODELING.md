@@ -123,7 +123,8 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> CREATING : 创建工位
+    [*] --> QUEUED : 持久登记创建身份
+    QUEUED --> CREATING : 获得执行配额
     CREATING --> RUNNING : 环境准备并持久确认
     CREATING --> RECOVERY_REQUIRED : 创建结果未知
     RUNNING --> QUIESCING : 决定存档并关闭新工具准入
@@ -132,7 +133,8 @@ stateDiagram-v2
     QUIESCING --> RUNNING : 排空超时后取消屏障已确认
     CHECKPOINTED --> SUSPENDED : 复用安全点挂起
     CHECKPOINTED --> RESUMING : 恢复准备
-    SUSPENDED --> RESUMING : 容量可用后执行恢复
+    SUSPENDED --> SUSPENDED : 持久登记返回需求并等待配额
+    SUSPENDED --> RESUMING : 获得配额且后端容量可用
     RESUMING --> RUNNING : 身份校验通过并推进 epoch
     RESUMING --> SUSPENDED : 权威确认容量拒绝且原身份保持
     RUNNING --> RECOVERY_REQUIRED : 工具结果未知
@@ -141,9 +143,11 @@ stateDiagram-v2
     CHECKPOINTED --> RECOVERY_REQUIRED : 持久状态需核对
 ```
 
-这是会话生命周期的分析草稿，图中每条箭头表示一个条件明确的流程。SUSPENDING 等实现中间态可在详细设计继续展开。RECOVERY_REQUIRED 的后续处置依赖核对结果，当前用例保存材料并提示人工处理。
+会话生命周期中每条箭头表示一个条件明确的流程。SUSPENDING 等实现中间态可在详细设计继续展开。RECOVERY_REQUIRED 的后续处置依赖核对结果，当前用例保存材料并提示人工处理。
 
-工作台采用三个正交维度组合文字状态：生命周期、模型请求状态、容量等待。模型等待可以发生在 RUNNING 或 SUSPENDED；恢复容量回执可以是 WAITING_CAPACITY，确认容量拒绝后会话保持 SUSPENDED。首次准入队列由运行入口单独计量。页面据三者展示“工作中”“等待模型”“已休眠”“唤醒中”“等待容量”或“需要核对”。
+工作台采用三个正交维度组合文字状态：生命周期、模型请求状态、容量等待。模型等待可以发生在 RUNNING 或 SUSPENDED；恢复容量回执可以是 WAITING_CAPACITY，确认容量拒绝后会话保持 SUSPENDED。首次准入采用 QUEUED，和已登记唤醒需求按持久时间共用 FIFO 队列；创建与恢复在同一锁内预留执行槽位。页面据三者展示“工作中”“等待模型”“已休眠”“唤醒中”“等待容量”或“需要核对”。
+
+执行配额占用覆盖 CREATING、RUNNING、QUIESCING、CHECKPOINTED、RESUMING 和 RECOVERY_REQUIRED。SUSPENDED 与 QUEUED 等待配额。工具阶段通过活动工具与任务阶段确认安全点，等待模型时允许调度器存档；未知结果持续保留原配额，供后续核对。
 
 ## 容量恢复顺序图
 
@@ -157,12 +161,13 @@ sequenceDiagram
     U->>W: 继续休眠工位（UC-08）
     W->>C: 原会话身份与返回需求
     C->>J: 持久登记需求及操作身份
-    C->>S: 查询容量并尝试恢复
+    C->>C: 按 FIFO 等待并预留执行槽位
+    C->>S: 查询后端容量并尝试恢复
     alt 权威确认容量不足且原快照身份保持
         S-->>C: 容量拒绝及原 SUSPENDED 身份
         C->>J: WAITING_CAPACITY 和 Retry-After
         C-->>W: 等待容量
-        W-->>U: 已等待时间与状态
+        W-->>U: 队列位置与状态
         W->>C: 按约定时间查询或复用原操作
         C->>S: 继续恢复
     end

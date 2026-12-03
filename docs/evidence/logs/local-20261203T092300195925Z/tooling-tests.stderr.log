@@ -187,6 +187,6 @@ test_retired_workers_and_incomplete_observations_are_excluded (test_worker_readi
 test_runtime_overhead_and_allocated_capacity_are_included (test_worker_readiness.WorkerReadinessTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 187 tests in 2.527s
+Ran 187 tests in 2.303s
 
 OK

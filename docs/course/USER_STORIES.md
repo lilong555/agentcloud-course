@@ -139,9 +139,9 @@
 
 关联：[US-07 #12](https://github.com/lilong555/agentcloud-course/issues/12)；FR-02；UC-07。负责人：@lilong555。
 
-实现基础：安全点、调度决策与挂起已有；产品状态展示待接入。
+实现基础：已接入 v2 自动存档与 Web 状态，验证模型等待释放槽位、工具执行期间保持可用；Substrate MEMORY 工作台验收继续采集。
 
-证据：[EV-01](EVIDENCE.md)、[EV-04](EVIDENCE.md)、[EV-05](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-04](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -155,9 +155,9 @@
 
 关联：[US-08 #13](https://github.com/lilong555/agentcloud-course/issues/13)；FR-08；UC-08。负责人：@lilong555。
 
-实现基础：Web 已验证 VOLUMES 休眠恢复和原文件读取；MEMORY 进程连续性待工作台环境验收。
+实现基础：已验证手动与自动 VOLUMES 存档恢复、读写文件时按需唤醒及原文件核对；MEMORY 进程连续性按实际环境验收。
 
-证据：[EV-01](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-06](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-06](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -171,9 +171,9 @@
 
 关联：[US-09 #14](https://github.com/lilong555/agentcloud-course/issues/14)；FR-03；UC-09。负责人：@lilong555。
 
-实现基础：恢复容量回执已有；首次准入与恢复等待统一展示待接入。
+实现基础：已实现服务端执行配额、首次创建与唤醒共用 FIFO 队列、卡片队列位置，以及重启后的等待身份与顺序恢复。
 
-证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -187,9 +187,9 @@
 
 关联：[US-10 #15](https://github.com/lilong555/agentcloud-course/issues/15)；FR-05；UC-10。负责人：@lilong555。
 
-实现基础：已展示生命周期与后台任务阶段，实际容量排队显示待调度环境联调。
+实现基础：已展示生命周期、后台任务阶段、容量队列位置和调度原因；自动存档与唤醒通过浏览器验收。
 
-证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -257,9 +257,9 @@
 
 关联：[US-14 #19](https://github.com/lilong555/agentcloud-course/issues/19)；FR-05；UC-14。负责人：@lilong555。
 
-实现基础：原始指标与资源分析已有；租户范围的看板聚合待实现。
+实现基础：已实现执行配额占用、等待数、峰值和本次启动的槽位·秒看板；物理内存积分与费用按实际环境继续采集。
 
-证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -305,9 +305,9 @@
 
 关联：[US-17 #22](https://github.com/lilong555/agentcloud-course/issues/22)；FR-01；UC-17。负责人：@lilong555。
 
-实现基础：64 Agent / 4 gVisor 槽位历史验证已有；课程复现实验待执行。
+实现基础：已自动验收三个独立工位共享两个服务端执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集。
 
-证据：[EV-06](EVIDENCE.md)、[EV-08](EVIDENCE.md)。
+证据：[EV-06](EVIDENCE.md)、[EV-08](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -353,9 +353,9 @@
 
 关联：[US-20 #25](https://github.com/lilong555/agentcloud-course/issues/25)；NFR-03；UC-16、UC-17。负责人：@lilong555。
 
-实现基础：make workbench 持续启动；浏览器脚本复演三次任务、休眠恢复、刷新和重启，CI 归档产物。
+实现基础：make workbench 默认两槽位与 v2 自动调度；手动和共享槽位浏览器验收、源码摘要、配置、截图由 CI 归档。
 
-证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -417,9 +417,9 @@
 
 关联：[US-24 #29](https://github.com/lilong555/agentcloud-course/issues/29)；NFR-07；UC-10、UC-11、UC-13。负责人：@lilong555。
 
-实现基础：已验证三个已完成任务跨服务重启保留，执行中任务显示中断记录；SRS 的 20 回执与 30 秒指标继续测量。
+实现基础：已验证三个已完成任务跨服务重启保留、等待队列继续准入及执行中任务保留中断记录；SRS 的完整数量与时延指标继续测量。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
 验收场景 1：
 

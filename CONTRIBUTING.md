@@ -29,7 +29,7 @@ make bootstrap
 python3 scripts/upstream.py --fetch substrate
 ```
 
-提交代码前执行适合该任务的验证。基础检查入口为 `make check`，协议演示入口为 `make demo`；个人工作台通过 `make workbench` 启动，浏览器验收通过 `node scripts/workbench_browser.mjs` 执行。PR 的 Course CI 执行基础检查、协议演示和浏览器验收并上传验证记录。PostgreSQL 相关用例在 CI 的数据库服务上执行。
+提交代码前执行适合该任务的验证。基础检查入口为 `make check`，协议演示入口为 `make demo`；个人工作台通过 `make workbench` 启动，浏览器验收通过 `node scripts/workbench_browser.mjs` 和 `node scripts/workbench_browser.mjs --shared` 执行。PR 的 Course CI 执行基础检查、协议演示和浏览器验收并上传验证记录。PostgreSQL 相关用例在 CI 的数据库服务上执行。
 
 纯文档提交核对来源、链接、命令和需求编号。测试结果按实际执行范围记录，涉及真实沙箱、模型或 GPU 的结论附对应环境和原始结果。
 
