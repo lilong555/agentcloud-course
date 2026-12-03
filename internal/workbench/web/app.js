@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 let data = { sessions: [] }, selected = sessionStorage.getItem('agentcloud.selected') || '';
-let directory = '.', timer, refreshing = false, busy = false, fileOwner = '', feedSignature = '';
+let directory = '.', timer, refreshing = false, busy = false, fileOwner = '', feedSignature = '', stationSignature = '', editorDirty = false;
 const stateLabels = { QUEUED: '等待执行槽位', RUNNING: '就绪', SUSPENDED: '已休眠', CHECKPOINTED: '已存档', CREATING: '准备中', QUIESCING: '存档中', SUSPENDING: '休眠中', RESUMING: '唤醒中', RECOVERY_REQUIRED: '需要核对' };
 const taskLabels = { RUNNING: '执行中', COMPLETED: '已完成', NEEDS_ATTENTION: '需要查看', INTERRUPTED: '执行已中断' };
 const current = () => data.sessions.find((s) => s.session_id === selected);
@@ -27,7 +27,7 @@ async function api(path, body) {
 function showLogin() { clearTimeout(timer); $('login').hidden = false; $('app').hidden = true; }
 function setBusy(value) { busy = value; updateControls(); }
 function updateControls() {
-	for (const card of document.querySelectorAll('.station')) card.disabled = busy;
+  for (const card of document.querySelectorAll('.station')) card.disabled = busy;
   const s = current();
   const running = s?.state === 'RUNNING' && s?.gate === 'OPEN';
   const active = s?.tasks.some((t) => t.status === 'RUNNING');
@@ -38,6 +38,12 @@ function updateControls() {
   $('lifecycle').disabled = busy || !s || !['RUNNING', 'SUSPENDED', 'CHECKPOINTED'].includes(s.state);
   $('new-workstation').disabled = busy;
   $('shared-example').disabled = busy || !data.scheduler_enabled;
+  $('demo-next').disabled = busy || active;
+  $('open-result').disabled = busy || active;
+  $('verify-continuity').disabled = busy || active;
+  $('new-file').disabled = busy;
+  $('file-name').disabled = busy;
+  $('file-content').disabled = busy;
   $('task-source').querySelector('[value="model"]').disabled = !data.model_configured;
 }
 
@@ -83,16 +89,17 @@ async function refresh() {
   clearTimeout(timer);
   try {
     data = await api('/v1/workbench');
-	for (const key of Object.keys(sessionStorage).filter((key) => key.startsWith('agentcloud.pending.'))) {
-	  const pending = JSON.parse(sessionStorage.getItem(key));
-	  const body = pending.body;
-	  if (body.session_id && data.sessions.some((s) => s.session_id === body.session_id)) sessionStorage.removeItem(key);
-	  if (body.task_id && data.sessions.some((s) => s.tasks.some((t) => t.task_id === body.task_id))) sessionStorage.removeItem(key);
-	  const operation = body.tool_op_id || body.operation_id;
-	  if (operation && data.sessions.some((s) => s.operations[operation] === 'COMPLETED')) sessionStorage.removeItem(key);
-	}
+    for (const key of Object.keys(sessionStorage).filter((key) => key.startsWith('agentcloud.pending.'))) {
+      const pending = JSON.parse(sessionStorage.getItem(key));
+      const body = pending.body;
+      if (body.session_id && data.sessions.some((s) => s.session_id === body.session_id)) sessionStorage.removeItem(key);
+      if (body.task_id && data.sessions.some((s) => s.tasks.some((t) => t.task_id === body.task_id))) sessionStorage.removeItem(key);
+      const operation = body.tool_op_id || body.operation_id;
+      if (operation && data.sessions.some((s) => s.operations[operation] === 'COMPLETED')) sessionStorage.removeItem(key);
+    }
     $('login').hidden = true; $('app').hidden = false;
     if (!current() && data.sessions.length) selectStation(data.sessions[0].session_id, false);
+    else if (current() && !fileOwner) selectStation(selected, false);
     render();
     $('connection').textContent = `已同步 · ${new Date().toLocaleTimeString('zh-CN')}`;
     $('reconnect').hidden = true;
@@ -105,12 +112,71 @@ async function refresh() {
   } finally { refreshing = false; }
 }
 
+function rememberEditor() {
+  if (!fileOwner) return;
+  sessionStorage.setItem(`agentcloud.editor.${fileOwner}`, JSON.stringify({ directory, name: $('file-name').value, content: $('file-content').value, dirty: editorDirty, prompt: $('task-prompt').value }));
+}
+
 function selectStation(id, redraw = true) {
-  selected = id; directory = '.'; fileOwner = ''; feedSignature = '';
+  if (id === selected && fileOwner) return;
+  rememberEditor();
+  selected = id; fileOwner = id; feedSignature = '';
   sessionStorage.setItem('agentcloud.selected', id);
-  $('file-name').value = ''; $('file-content').value = ''; $('file-feedback').textContent = '';
-  $('file-path').textContent = '/'; $('files').replaceChildren(node('p', '点击刷新目录查看已有文件。', 'muted'));
+  const saved = JSON.parse(sessionStorage.getItem(`agentcloud.editor.${id}`) || 'null');
+  directory = saved?.directory || '.'; editorDirty = saved?.dirty || false;
+  $('file-name').value = saved?.name || ''; $('file-content').value = saved?.content || '';
+  $('file-feedback').textContent = saved ? (editorDirty ? '当前标签页草稿 · 待保存' : '上次查看内容 · 可重新读取') : '';
+  $('task-prompt').value = saved?.prompt || '修复 Python 示例项目中的平均值计算，并运行测试确认结果。';
+  $('file-browser').open = false;
+  $('file-path').textContent = directory === '.' ? '/' : `/${directory}`;
+  $('files').replaceChildren(node('p', '任务完成后可直接查看成果，也可以浏览目录。', 'muted'));
   if (redraw) render();
+}
+
+const proofKey = (sid = selected) => `agentcloud.continuity.${sid}`;
+function currentProof() {
+  const proof = JSON.parse(sessionStorage.getItem(proofKey()) || 'null');
+  return proof?.task_id === current()?.tasks.at(-1)?.task_id ? proof : null;
+}
+
+function renderGuide() {
+  const s = current(), task = s?.tasks.at(-1), proof = currentProof();
+  const completed = task?.status === 'COMPLETED';
+  $('demo-guide').hidden = !data.scheduler_enabled;
+  $('shared-example').hidden = !!s;
+  $('demo-next').hidden = !s;
+  $('open-result').hidden = !completed;
+  $('verify-continuity').hidden = !completed || !proof;
+  $('continuity-result').hidden = !proof?.verified_at;
+  $('continuity-result').textContent = proof?.verified_at ? `✓ 现场已找回 · 存档前后的文件内容一致 · ${new Date(proof.verified_at).toLocaleTimeString('zh-CN')} 核对` : '';
+  const milestones = [!!s, completed, completed && !!s?.manifest, !!proof?.verified_at];
+  ['create', 'task', 'save', 'return'].forEach((name, i) => {
+    const el = $(`journey-${name}`); el.classList.toggle('done', milestones[i]);
+    if (!milestones[i] && milestones.slice(0, i).every(Boolean)) el.setAttribute('aria-current', 'step');
+    else el.removeAttribute('aria-current');
+  });
+  let title = '三个工位，一段随时继续的工作';
+  let description = '从一份 Python 作业开始，看看代码如何留下来。';
+  let action = '开始一个任务 →', status = '固定修复示例 · 实际运行测试';
+  if (s) {
+    title = '工位准备好了，交给它一个小任务';
+    description = '每个工位都有独立的代码、测试与任务记录。';
+    if (task?.status === 'RUNNING') {
+      title = '任务正在继续，你可以看看执行过程';
+      description = s.queue_position ? `正在等待共享槽位，当前排在第 ${s.queue_position} 位。` : task.phase;
+      action = '任务进行中…';
+    } else if (completed) {
+      title = proof?.verified_at ? '回来时，代码和成果都还在' : proof ? '离开一下，再回来看看' : '任务完成了，打开你的成果';
+      description = proof?.verified_at ? '继续编辑文件，或交给这个工位下一个任务。' : proof ? '保存现场、唤醒工位，再次读取并核对同一份代码。' : '测试已通过。直接打开修复后的代码，接着体验存档与恢复。';
+      action = proof && !proof.verified_at ? '存档并继续 →' : '查看修复成果 →';
+      status = proof?.verified_at ? '已完成文件内容核对' : '结果来自实际代码与测试';
+    } else if (task) {
+      title = '任务有进展需要你查看'; description = task.error || task.phase;
+      action = '查看任务记录 →';
+    }
+  }
+  $('guide-title').textContent = title; $('guide-description').textContent = description;
+  $('demo-next').textContent = action; $('guide-status').textContent = status;
 }
 
 function render() {
@@ -119,19 +185,27 @@ function render() {
   $('stat-sleeping').textContent = data.sessions.filter((s) => s.state === 'SUSPENDED').length;
   $('stat-completed').textContent = data.sessions.reduce((n, s) => n + s.tasks.filter((t) => t.status === 'COMPLETED').length, 0);
   renderPool();
+  renderGuide();
   $('environment').textContent = data.backend === 'local-process' ? '本机演示 · 文件存档' : '云端沙箱 · 实时连接';
   $('empty').hidden = data.sessions.length > 0;
-  $('stations').replaceChildren(...data.sessions.map((s) => {
-    const card = node('button', '', `station${s.session_id === selected ? ' selected' : ''}`);
-	card.disabled = busy;
-    card.setAttribute('aria-pressed', String(s.session_id === selected));
-    const top = node('div', '', 'station-top');
-    const active = s.tasks.find((t) => t.status === 'RUNNING');
-    top.append(node('span', '⌘', 'station-icon'), node('span', s.queue_position ? `等待槽位 · 第 ${s.queue_position} 位` : s.state === 'RUNNING' && active ? active.phase : stateLabels[s.state] || s.state, `status ${s.state === 'SUSPENDED' ? 'sleep' : s.state === 'RECOVERY_REQUIRED' ? 'error' : active ? 'busy' : ''}`));
-    card.append(top, node('h3', s.display_name || '未命名工位'), node('p', `${s.tasks.length} 个任务 · ${s.tasks.filter((t) => t.status === 'COMPLETED').length} 个已完成`));
-    card.addEventListener('click', () => selectStation(s.session_id));
-    return card;
-  }));
+  const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.tasks.map(t => [t.status, t.phase])]).concat([selected]));
+  if (cards !== stationSignature) {
+    const focused = document.activeElement?.dataset.session;
+    $('stations').replaceChildren(...data.sessions.map((s) => {
+      const card = node('button', '', `station${s.session_id === selected ? ' selected' : ''}`);
+      card.disabled = busy;
+      card.dataset.session = s.session_id;
+      card.setAttribute('aria-pressed', String(s.session_id === selected));
+      const top = node('div', '', 'station-top');
+      const active = s.tasks.find((t) => t.status === 'RUNNING');
+      top.append(node('span', s.state === 'SUSPENDED' ? '☾' : '⌘', 'station-icon'), node('span', s.queue_position ? `等待槽位 · 第 ${s.queue_position} 位` : s.state === 'RUNNING' && active ? active.phase : stateLabels[s.state] || s.state, `status ${s.state === 'SUSPENDED' ? 'sleep' : s.state === 'RECOVERY_REQUIRED' ? 'error' : active ? 'busy' : ''}`));
+      card.append(top, node('h3', s.display_name || '未命名工位'), node('p', s.tasks.at(-1)?.status === 'COMPLETED' ? '✓ 测试通过 · 成果已保留' : s.tasks.length ? `${s.tasks.length} 个任务 · 进度自动保存` : '独立工作区 · 随时开始'));
+      card.addEventListener('click', () => selectStation(s.session_id));
+      return card;
+    }));
+    stationSignature = cards;
+    if (focused) [...$('stations').children].find(card => card.dataset.session === focused)?.focus({ preventScroll: true });
+  }
   const s = current(); $('workspace').hidden = !s;
   if (s) {
     $('workspace-title').textContent = s.display_name || '我的工位';
@@ -148,7 +222,7 @@ function render() {
         article.append(node('span', `${taskLabels[task.status] || task.status} · ${task.source === 'model' ? '真实模型' : '固定修复示例'}`, 'chip'), node('p', task.prompt, 'prompt'), node('p', task.phase, 'caption'));
         task.steps.forEach((step, index) => {
           const details = node('details', ''); details.dataset.step = `${task.task_id}-${index}`;
-          details.open = openSteps.has(details.dataset.step);
+          details.open = openSteps.has(details.dataset.step) || (!feedSignature && index === task.steps.length - 1 && task.status === 'COMPLETED');
           details.append(node('summary', step.title), node('pre', step.output)); article.append(details);
         });
         if (task.summary) article.append(node('p', task.summary, 'result'));
@@ -170,7 +244,7 @@ function render() {
 function renderPool() {
   const pool = data.pool;
   $('resource-panel').hidden = !pool?.limit;
-  if (!pool?.limit) return;
+  if (!pool?.limit) { $('pool-used').textContent = '按需运行'; return; }
   $('pool-used').textContent = `${pool.used} / ${pool.limit}`;
   $('pool-queued').textContent = pool.queued;
   $('pool-ratio').textContent = `${(data.sessions.length / pool.limit).toFixed(1)}×`;
@@ -186,7 +260,7 @@ function schedulerDescription(s) {
   if (s.active_tools || s.tasks.some(t => t.status === 'RUNNING' && !t.waiting_model)) return '任务执行期间保持工位可用。';
   const reason = s.scheduler?.reason;
   const labels = {
-    v2_unknown_two_second_deadline: '正在按等待预算安排存档，当前采用两秒冷启动等待估计。',
+    v2_unknown_two_second_deadline: '工位空闲时自动保存现场，为其他任务留出空间。',
     v2_conditional_cost_minimum: '结合等待历史与存档、恢复成本安排释放时间。',
     v2_conditional_keep: '预计等待成本较低，保留工位以便及时继续。',
     v2_safe_wait_confirmation: '正在确认稳定等待，随后安排存档。',
@@ -206,7 +280,7 @@ async function ensureAwake(sid) {
     data = await api('/v1/workbench'); render();
     const s = data.sessions.find(item => item.session_id === sid);
     if (!s || s.state === 'RECOVERY_REQUIRED') throw new Error('请查看工位回执，核对当前状态。');
-    if (s.state === 'RUNNING' && s.gate === 'OPEN') return s;
+    if (s.state === 'RUNNING' && s.gate === 'OPEN') { notice(); return s; }
     if (!data.scheduler_enabled) throw new Error('请先唤醒工位。');
     if (!requested && ['SUSPENDED', 'CHECKPOINTED'].includes(s.state)) {
       await mutation(`${sid}.wake`, `/v1/sessions/${sid}/return-demand`, { expected_epoch: s.epoch }, 'operation_id');
@@ -255,21 +329,93 @@ async function listFiles(path = directory) {
     const button = node('button', `${entry.directory ? '▸' : '·'} ${entry.name}`, 'file-item');
     button.addEventListener('click', () => perform(async () => {
       if (entry.directory) return listFiles(itemPath);
-      const result = await tool('file_read', { path: itemPath }, 'read');
-      if (sid !== selected) return;
-      $('file-name').value = itemPath; $('file-content').value = result.result.content || ''; fileOwner = sid;
-      $('file-feedback').textContent = '已从工位读取';
+      if (canReplaceEditor()) await readFile(itemPath);
     })); rows.push(button);
   });
   $('files').replaceChildren(...(rows.length ? rows : [node('p', '目录里还没有文件。', 'muted')]));
 }
+
+function canReplaceEditor() {
+  return !editorDirty || window.confirm('当前文件有待保存的修改。继续打开将替换编辑区，是否继续？');
+}
+
+async function readFile(path) {
+  const result = await tool('file_read', { path }, 'read');
+  const content = result.result.content || '';
+  $('file-name').value = path; $('file-content').value = content;
+  fileOwner = selected; editorDirty = false;
+  $('file-feedback').textContent = '已从工位读取'; rememberEditor();
+  return content;
+}
+
+async function sourceHash(content) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function revealResult() {
+  const target = window.innerWidth <= 1100 ? document.querySelector('.file-pane') : $('workspace');
+  target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+}
+
+async function openResult() {
+  const task = current()?.tasks.at(-1);
+  if (task?.status !== 'COMPLETED' || !canReplaceEditor()) return;
+  const path = `${task.directory}/solution.py`, content = await readFile(path);
+  const hash = await sourceHash(content), prior = currentProof();
+  sessionStorage.setItem(proofKey(), JSON.stringify({ task_id: task.task_id, path, sha256: hash, ...(prior?.sha256 === hash && prior.verified_at ? { verified_at: prior.verified_at, restored_epoch: prior.restored_epoch } : {}) }));
+  await listFiles(task.directory); $('file-browser').open = false; rememberEditor(); renderGuide(); revealResult();
+}
+
+async function verifyContinuity() {
+  const sid = selected, proof = currentProof();
+  if (!proof || !canReplaceEditor()) return;
+  notice('正在保存工作现场…');
+  data = await api('/v1/workbench'); render();
+  if (current().tasks.some(t => t.status === 'RUNNING')) throw new Error('请等待当前任务完成，再核对存档文件。');
+  if (!data.scheduler_enabled && current().state === 'RUNNING') {
+    await mutation(`${sid}.suspend`, `/v1/sessions/${sid}/suspend`, { expected_epoch: current().epoch }, 'operation_id');
+  }
+  const deadline = Date.now() + 35000;
+  while (true) {
+    data = await api('/v1/workbench'); render();
+    if (['SUSPENDED', 'CHECKPOINTED'].includes(current().state)) break;
+    if (current().state === 'RECOVERY_REQUIRED') throw new Error('工位需要核对，请查看当前任务记录。');
+    if (Date.now() >= deadline) throw new Error('工位仍在处理存档，可稍后继续核对。');
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  const sleepingEpoch = current().epoch;
+  notice('现场已存档，正在唤醒并读取原文件…');
+  if (!data.scheduler_enabled) await mutation(`${sid}.resume`, `/v1/sessions/${sid}/resume`, { expected_epoch: sleepingEpoch }, 'operation_id');
+  const content = await readFile(proof.path);
+  if (await sourceHash(content) !== proof.sha256) {
+    sessionStorage.removeItem(proofKey()); renderGuide();
+    throw new Error('文件内容已有变化，请查看当前代码后重新建立核对记录。');
+  }
+  if (current().epoch <= sleepingEpoch) throw new Error('正在确认本次恢复状态，请稍后查询。');
+  sessionStorage.setItem(proofKey(), JSON.stringify({ ...proof, verified_at: new Date().toISOString(), restored_epoch: current().epoch }));
+  $('file-feedback').textContent = '✓ 存档前后内容一致';
+  notice(); renderGuide();
+  $('continuity-result').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+}
+
+$('open-result').addEventListener('click', () => perform(openResult));
+$('verify-continuity').addEventListener('click', () => perform(verifyContinuity));
+$('demo-next').addEventListener('click', () => {
+  if (current()?.tasks.at(-1)?.status === 'COMPLETED') {
+    perform(async () => { const proof = currentProof(); await (proof && !proof.verified_at ? verifyContinuity() : openResult()); });
+  } else {
+    $('task-feed').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!current()?.tasks.length) $('task-prompt').focus({ preventScroll: true });
+  }
+});
 
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const button = e.target.querySelector('button'); button.disabled = true; $('login-error').textContent = '';
   try { await api('/auth/login', { token: $('token').value }); $('token').value = ''; await refresh(); }
   catch (err) { $('login-error').textContent = err.message; } finally { button.disabled = false; }
 });
-$('logout').addEventListener('click', () => perform(async () => { await api('/auth/logout', {}); sessionStorage.clear(); data = { sessions: [] }; selected = ''; showLogin(); }));
+$('logout').addEventListener('click', () => perform(async () => { await api('/auth/logout', {}); sessionStorage.clear(); data = { sessions: [] }; selected = ''; fileOwner = ''; stationSignature = ''; showLogin(); }));
 $('reconnect').addEventListener('click', () => { notice(); refresh(); });
 function openCreate() { $('create-error').textContent = ''; $('create-dialog').showModal(); $('station-name').focus(); }
 $('new-workstation').addEventListener('click', openCreate); $('empty-create').addEventListener('click', openCreate);
@@ -281,12 +427,12 @@ $('shared-example').addEventListener('click', () => perform(async () => {
     sessionStorage.setItem(key, JSON.stringify(group));
   }
   for (const [index, id] of group.stations.entries()) {
-    await api('/v1/sessions', { session_id: id, workspace_id: id, display_name: `Python 作业调试 ${index + 1}`, mode: 'external' });
+    await api('/v1/sessions', { session_id: id, workspace_id: id, display_name: ['课程作业', '课外练习', '课后复习'][index], mode: 'external' });
   }
   selectStation(group.stations[2], false);
   await api(`/v1/sessions/${group.stations[2]}/tasks`, { task_id: group.task, prompt: '修复 Python 示例项目中的平均值计算，并运行测试确认结果。', source: 'scripted-demo' });
   sessionStorage.removeItem(key);
-  notice('三个示例工位已创建，第三个已提交任务。观察队列、自动存档与任务结果；也可在前两个工位中继续提交任务。');
+  notice();
 }));
 $('close-dialog').addEventListener('click', () => $('create-dialog').close());
 $('create-form').addEventListener('submit', async (e) => {
@@ -309,13 +455,16 @@ $('lifecycle').addEventListener('click', () => perform(async () => {
   else await mutation(`${s.session_id}.${action}`, `/v1/sessions/${s.session_id}/${action}`, { expected_epoch: s.epoch }, 'operation_id');
   notice(action === 'resume' ? `工位已唤醒，本次请求耗时 ${((performance.now() - start) / 1000).toFixed(2)} 秒。可刷新目录核对原文件。` : '工作现场已存档。需要继续时，点击“唤醒并继续”。');
 }));
-$('refresh-files').addEventListener('click', () => perform(() => listFiles()));
-$('new-file').addEventListener('click', () => { $('file-name').value = directory === '.' ? '' : `${directory}/`; $('file-content').value = ''; fileOwner = selected; $('file-feedback').textContent = ''; $('file-name').focus(); });
-$('file-content').addEventListener('input', () => { fileOwner = selected; $('file-feedback').textContent = '内容待保存'; });
+$('refresh-files').addEventListener('click', () => perform(async () => { await listFiles(); $('file-browser').open = true; }));
+$('new-file').addEventListener('click', () => { if (!canReplaceEditor()) return; editorDirty = false; $('file-name').value = directory === '.' ? '' : `${directory}/`; $('file-content').value = ''; fileOwner = selected; $('file-feedback').textContent = ''; $('file-name').focus(); rememberEditor(); });
+for (const id of ['file-name', 'file-content']) $(id).addEventListener('input', () => { fileOwner = selected; editorDirty = true; $('file-feedback').textContent = '当前标签页草稿 · 待保存'; rememberEditor(); });
+$('task-prompt').addEventListener('input', rememberEditor);
 $('save-file').addEventListener('click', () => perform(async () => {
   if (fileOwner && fileOwner !== selected) throw new Error('请选择文件所属工位');
   if (!$('file-name').value.trim()) throw new Error('请填写文件路径');
   const result = await tool('file_write', { path: $('file-name').value.trim(), content: $('file-content').value }, 'write');
+  editorDirty = false; rememberEditor();
+  if (currentProof()?.path === $('file-name').value.trim()) sessionStorage.removeItem(proofKey());
   $('file-feedback').textContent = `已保存 · 回执 ${result.receipt_seq}`; await listFiles();
 }));
 refresh();

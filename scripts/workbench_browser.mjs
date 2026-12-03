@@ -14,6 +14,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const shared = process.argv.includes('--shared');
 const output = process.env.AGENTCLOUD_BROWSER_OUTPUT || join(root, shared ? 'artifacts/workbench-shared' : 'artifacts/workbench-browser');
 let initialQueue, sharedPool;
+const stationName = trial => shared ? ['课程作业', '课外练习', '课后复习'][trial - 1] : `Python 作业调试 ${trial}`;
 const temporary = await mkdtemp(join(tmpdir(), 'agentcloud-browser-'));
 const token = randomBytes(32).toString('hex');
 const otherToken = randomBytes(32).toString('hex');
@@ -98,6 +99,7 @@ class CDP {
     await this.evaluate(`(async () => { const deadline = Date.now()+12000; while (Date.now()<deadline) { if (${expression}) return true; await new Promise(r=>setTimeout(r,80)); } throw new Error(${JSON.stringify('UI timeout: ' + expression)}); })()`);
   }
   async screenshot(name) {
+    await this.evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
     const { data } = await this.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(output, name), Buffer.from(data, 'base64'));
   }
@@ -175,7 +177,7 @@ try {
     assert.equal(await cdp.evaluate(`document.querySelector('#pool-ratio').textContent`), '1.5×');
   }
   for (const trial of (shared ? [3, 1, 2] : [1, 2, 3])) {
-    if (shared) await cdp.evaluate(`[...document.querySelectorAll('.station')].find(e=>e.textContent.includes('Python 作业调试 ${trial}')).click()`);
+    if (shared) await cdp.evaluate(`[...document.querySelectorAll('.station')].find(e=>e.textContent.includes(${JSON.stringify(stationName(trial))})).click()`);
     else await createStation(trial);
     if (!shared || trial !== 3) await cdp.evaluate(`document.querySelector('#task-form').requestSubmit()`);
     await cdp.wait(`document.querySelector('#task-feed .result')?.textContent.includes('三项 Python 单元测试通过')`);
@@ -183,28 +185,30 @@ try {
     assert.equal(result.task.status, 'COMPLETED');
     assert.match(result.task.steps[2].output, /FAILED/);
     assert.match(result.task.steps.at(-1).output, /OK/);
-    if (shared) {
-      await cdp.wait(`current()?.state==='SUSPENDED' && !busy`);
-      assert.equal(await cdp.evaluate(`document.querySelector('#refresh-files').disabled`), false);
-    } else {
-      await cdp.wait(`!document.querySelector('#lifecycle').disabled`);
-      await cdp.evaluate(`document.querySelector('#lifecycle').click()`);
-      await cdp.wait(`current()?.state==='SUSPENDED' && !busy`);
-      await cdp.evaluate(`document.querySelector('#lifecycle').click()`);
-      await cdp.wait(`current()?.state==='RUNNING' && current().epoch===2 && !busy`);
+    await cdp.wait(`!busy && !document.querySelector('#open-result').disabled`);
+    await cdp.evaluate(`document.querySelector('#open-result').click()`);
+    await cdp.wait(`!busy && document.querySelector('#file-content').value.includes('sum(values) / len(values)') && currentProof()?.sha256`);
+    assert.equal(await cdp.evaluate(`document.querySelector('#file-name').value`), `${result.task.directory}/solution.py`);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(shared ? '#demo-next' : '#verify-continuity')}).click()`);
+    await cdp.wait(`!busy && !!currentProof()?.verified_at`);
+    assert.equal(await cdp.evaluate(`document.querySelector('#notice').hidden`), true, 'wake progress should clear');
+    assert.equal(await cdp.evaluate(`document.querySelector('#continuity-result').hidden`), false);
+    if (shared) assert.equal(await cdp.evaluate(`document.querySelector('#journey-return').classList.contains('done')`), true);
+    if (trial === 1) {
+      if (!shared) {
+        await cdp.evaluate(`document.querySelector('#lifecycle').click()`);
+        await cdp.wait(`current()?.state==='SUSPENDED' && !busy`);
+        await cdp.evaluate(`document.querySelector('#lifecycle').click()`);
+        await cdp.wait(`current()?.state==='RUNNING' && !busy`);
+      }
+      await cdp.evaluate(`document.querySelector('#refresh-files').click()`);
+      await cdp.wait(`!busy && [...document.querySelectorAll('.file-item')].some(e=>e.textContent==='· solution.py')`);
+      await cdp.evaluate(`[...document.querySelectorAll('.file-item')].find(e=>e.textContent==='· solution.py').click()`);
+      await cdp.wait(`!busy && document.querySelector('#file-content').value.includes('sum(values) / len(values)')`);
     }
-    await cdp.evaluate(`document.querySelector('#refresh-files').click()`);
-    await cdp.wait(`!busy && [...document.querySelectorAll('.file-item')].some(e=>e.textContent==='▸ tasks')`);
-    await cdp.evaluate(`[...document.querySelectorAll('.file-item')].find(e=>e.textContent==='▸ tasks').click()`);
-    await cdp.wait(`!busy && document.querySelector('#file-path').textContent==='/tasks'`);
-    const dirname = result.task.directory.split('/')[1];
-    await cdp.evaluate(`[...document.querySelectorAll('.file-item')].find(e=>e.textContent===${JSON.stringify('▸ ' + dirname)}).click()`);
-    await cdp.wait(`!busy && [...document.querySelectorAll('.file-item')].some(e=>e.textContent==='· solution.py')`);
-    await cdp.evaluate(`[...document.querySelectorAll('.file-item')].find(e=>e.textContent==='· solution.py').click()`);
-    await cdp.wait(`!busy && document.querySelector('#file-content').value.includes('sum(values) / len(values)')`);
     const content = await cdp.evaluate(`document.querySelector('#file-content').value`);
     records.push({ trial, session_id: result.sid, task_id: result.task.task_id, source: result.task.source, status: result.task.status, actual_fidelity: 'VOLUMES', restored_epoch: await cdp.evaluate(`current().epoch`), restored_source_sha256: createHash('sha256').update(content).digest('hex') });
-    if (trial < 3) { await cdp.reload(); await cdp.wait(`document.querySelector('#workspace-title')?.textContent === 'Python 作业调试 ${trial}' && document.querySelector('#task-feed .result')`); }
+    if (trial < 3) { await cdp.reload(); await cdp.wait(`document.querySelector('#workspace-title')?.textContent === ${JSON.stringify(stationName(trial))} && document.querySelector('#task-feed .result')`); }
   }
   if (shared) {
     sharedPool = await cdp.evaluate(`data.pool`);
@@ -212,14 +216,32 @@ try {
     assert.ok(sharedPool.used <= 2);
     assert.ok(sharedPool.slot_seconds > 0);
   }
+  await cdp.evaluate(`document.querySelector('#open-result').click()`);
+  await cdp.wait(`!busy && document.querySelector('#file-content').value.includes('sum(values) / len(values)')`);
+  await cdp.evaluate(`document.querySelector('#task-feed details:last-of-type').open=true; document.querySelector('#task-feed').scrollTop=document.querySelector('#task-feed').scrollHeight; window.scrollTo({top:0,behavior:'instant'})`);
+  assert.equal(await cdp.evaluate(`document.documentElement.scrollWidth <= 1440`), true, 'desktop horizontal overflow');
   await cdp.screenshot('desktop.png');
+  await cdp.evaluate(`window.scrollTo({top:document.querySelector('#workspace').offsetTop-160,behavior:'instant'})`);
+  const focus = await cdp.send('Page.captureScreenshot', { format:'png', captureBeyondViewport:false });
+  await writeFile(join(output,'demo.png'),Buffer.from(focus.data,'base64'));
+  await cdp.evaluate(`window.scrollTo({top:0,behavior:'instant'})`);
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await cdp.evaluate(`window.scrollTo(0,0)`);
+  await cdp.evaluate(`window.scrollTo({top:0,behavior:'instant'})`);
   assert.equal(await cdp.evaluate(`document.documentElement.scrollWidth <= 390`), true, 'mobile horizontal overflow');
   assert.equal(await cdp.evaluate(`[...document.querySelectorAll('p,button,input,textarea,select,label,small,summary')].filter(e=>e.getClientRects().length).every(e=>parseFloat(getComputedStyle(e).fontSize)>=14)`), true, 'minimum readable font size');
   await cdp.screenshot('mobile.png');
-  await cdp.evaluate(`document.querySelector('#new-file').click(); document.querySelector('#file-name').value='notes.md'; document.querySelector('#file-content').value='课堂记录：<img src=x onerror=alert(1)> 只作为文本保存'; document.querySelector('#save-file').click()`);
+  const selectedStation = await cdp.evaluate(`selected`);
+  await cdp.evaluate(`document.querySelector('#new-file').click(); document.querySelector('#file-name').value='notes.md'; document.querySelector('#file-content').value='课堂记录：<img src=x onerror=alert(1)> 只作为文本保存'; document.querySelector('#file-content').dispatchEvent(new Event('input')); [...document.querySelectorAll('.station')].find(e=>e.dataset.session!==selected).click()`);
+  await cdp.evaluate(`[...document.querySelectorAll('.station')].find(e=>e.dataset.session===${JSON.stringify(selectedStation)}).click()`);
+  assert.equal(await cdp.evaluate(`document.querySelector('#file-content').value`), '课堂记录：<img src=x onerror=alert(1)> 只作为文本保存', 'switch lost draft');
+  await cdp.reload();
+  await cdp.wait(`!document.querySelector('#app').hidden && document.querySelector('#file-feedback').textContent.includes('待保存')`);
+  assert.equal(await cdp.evaluate(`document.querySelector('#file-content').value`), '课堂记录：<img src=x onerror=alert(1)> 只作为文本保存', 'reload lost draft');
+  await cdp.evaluate(`document.querySelector('#save-file').click()`);
   await cdp.wait(`!busy && document.querySelector('#file-feedback').textContent.includes('已保存')`);
+  await cdp.evaluate(`document.querySelector('.station.selected').focus()`);
+  await cdp.evaluate(`refresh()`);
+  assert.equal(await cdp.evaluate(`document.activeElement?.dataset.session`), selectedStation, 'refresh lost card focus');
   const other = await fetch(`${origin}/v1/workbench`, { headers: { Authorization: `Bearer ${otherToken}` } });
   const otherView = await other.json();
   assert.equal(otherView.sessions.length, 0, 'tenant isolation');
@@ -236,7 +258,7 @@ try {
   const sourceFiles = ['cmd/agentcloud/serve.go','internal/control/controller.go','internal/control/types.go','internal/control/local.go','internal/control/workbench.go','internal/control/execution_slots.go','internal/control/autonomous.go','internal/control/idle_cost.go','internal/control/scheduling.go','internal/workbench/handler.go','internal/workbench/web/index.html','internal/workbench/web/app.js','internal/workbench/web/style.css','runtime/tools_server.py','scripts/workbench.py','scripts/workbench_browser.mjs'];
   const digest = createHash('sha256');
   for (const path of sourceFiles.sort()) digest.update(path + '\0').update(await readFile(join(root, path))).update('\0');
-  const report = { status: 'passed', recorded_at: new Date().toISOString(), scenario: shared ? 'browser-three-workstations-two-slots-auto-suspend-return' : 'browser-create-run-suspend-resume-files-refresh-restart', initial_queue: initialQueue, execution_pool: sharedPool, source_sha256:digest.digest('hex'), source_files:sourceFiles.sort(), execution_backend: 'local-process', model_source: 'scripted-demo', trials: records, viewports: [[1440,900],[390,844]], minimum_text_size_px: 14, file_editor_save: 'passed', restart_preserved_tasks: 3, tenant_isolation: 'passed', browser_errors: errors };
+  const report = { status: 'passed', recorded_at: new Date().toISOString(), scenario: shared ? 'browser-three-workstations-two-slots-auto-suspend-return' : 'browser-create-run-suspend-resume-files-refresh-restart', initial_queue: initialQueue, execution_pool: sharedPool, source_sha256:digest.digest('hex'), source_files:sourceFiles.sort(), execution_backend: 'local-process', model_source: 'scripted-demo', trials: records, viewports: [[1440,900],[390,844]], minimum_text_size_px: 14, file_editor_save: 'passed', result_shortcut: 'passed', continuity_journey: 'passed', draft_switch_and_refresh: 'passed', keyboard_focus: 'passed', restart_preserved_tasks: 3, tenant_isolation: 'passed', browser_errors: errors };
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2)+'\n');
 } catch (error) {
   if (cdp) {

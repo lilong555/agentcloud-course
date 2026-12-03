@@ -289,7 +289,7 @@
 
 关联：[US-16 #21](https://github.com/lilong555/agentcloud-course/issues/21)；FR-04；UC-16。负责人：@lilong555。
 
-实现基础：受控 Runner 与配对分析已有；演示入口待接入。
+实现基础：既有受控 Runner 与配对分析提供技术材料；浏览器演示围绕任务完成与文件恢复。
 
 证据：[EV-05](EVIDENCE.md)、[EV-08](EVIDENCE.md)。
 
@@ -369,7 +369,7 @@
 
 关联：[US-21 #26](https://github.com/lilong555/agentcloud-course/issues/26)；NFR-04；UC-01、UC-03、UC-05、UC-08、UC-10。负责人：@lilong555。
 
-实现基础：桌面与手机工作台已实现并通过自动布局检查；至少五位目标用户试用待实际招募记录。
+实现基础：四步引导、成果直达、存档后文件核对、草稿跨工位与刷新保留、桌面与手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录。
 
 证据：[EV-01](EVIDENCE.md)、[EV-10](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 

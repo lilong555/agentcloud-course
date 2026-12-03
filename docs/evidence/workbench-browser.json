@@ -1,8 +1,8 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T09:23:10.996Z",
+  "recorded_at": "2026-12-03T09:55:33.527Z",
   "scenario": "browser-create-run-suspend-resume-files-refresh-restart",
-  "source_sha256": "4e0cdf7cccb0c2b12531395f7a0c388646944b87442e0607afa4efcc9362b0aa",
+  "source_sha256": "24459271e5fcc0aa3f6616fdd9c4aea7cfb9129fb7d26491ff7075178ededb7c",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
@@ -26,18 +26,18 @@
   "trials": [
     {
       "trial": 1,
-      "session_id": "9f2d814d-a5d5-41c1-987a-e93c4e3d9006",
-      "task_id": "066f006f-11d2-4418-93db-c39b8528f8ff",
+      "session_id": "779cbfa4-42f2-458e-9b91-a7a302bf6d4a",
+      "task_id": "77c50158-f09a-4ba6-b287-64e19474c222",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 2,
+      "restored_epoch": 3,
       "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
     },
     {
       "trial": 2,
-      "session_id": "459caddc-18ea-4a55-9bbb-4a66c780fed9",
-      "task_id": "53a59fe0-b14a-4efa-9495-c94bae8a56c0",
+      "session_id": "9be68877-572a-4477-9480-acf25223eb67",
+      "task_id": "214421a3-797c-4aea-aa77-d4da50850592",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -46,8 +46,8 @@
     },
     {
       "trial": 3,
-      "session_id": "1b995243-2fd3-48db-b252-768129095dac",
-      "task_id": "3c94e00f-ef14-4841-a4c6-85394768692b",
+      "session_id": "5ad63ef3-3eb6-4e1c-87a3-0f0d2e380d7b",
+      "task_id": "86abeb50-5707-4a22-88d8-7621c3efaa43",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -67,6 +67,10 @@
   ],
   "minimum_text_size_px": 14,
   "file_editor_save": "passed",
+  "result_shortcut": "passed",
+  "continuity_journey": "passed",
+  "draft_switch_and_refresh": "passed",
+  "keyboard_focus": "passed",
   "restart_preserved_tasks": 3,
   "tenant_isolation": "passed",
   "browser_errors": []

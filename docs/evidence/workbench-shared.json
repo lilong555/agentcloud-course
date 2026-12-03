@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T09:23:32.679Z",
+  "recorded_at": "2026-12-03T09:55:47.182Z",
   "scenario": "browser-three-workstations-two-slots-auto-suspend-return",
   "initial_queue": {
     "pool": {
@@ -9,9 +9,9 @@
       "used": 2,
       "peak": 2,
       "queued": 1,
-      "slot_seconds": 0.154081258,
-      "window_started_at": "2026-12-03T09:23:11.108684322Z",
-      "observed_at": "2026-12-03T09:23:11.591049145Z"
+      "slot_seconds": 0.12147944199999999,
+      "window_started_at": "2026-12-03T09:55:24.786644363Z",
+      "observed_at": "2026-12-03T09:55:25.312177692Z"
     },
     "third_state": "QUEUED",
     "position": 1
@@ -22,11 +22,11 @@
     "used": 1,
     "peak": 2,
     "queued": 0,
-    "slot_seconds": 17.932182277999996,
-    "window_started_at": "2026-12-03T09:23:11.108684322Z",
-    "observed_at": "2026-12-03T09:23:27.855615643Z"
+    "slot_seconds": 22.008066041000003,
+    "window_started_at": "2026-12-03T09:55:24.786644363Z",
+    "observed_at": "2026-12-03T09:55:42.071862715Z"
   },
-  "source_sha256": "4e0cdf7cccb0c2b12531395f7a0c388646944b87442e0607afa4efcc9362b0aa",
+  "source_sha256": "24459271e5fcc0aa3f6616fdd9c4aea7cfb9129fb7d26491ff7075178ededb7c",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
@@ -50,8 +50,8 @@
   "trials": [
     {
       "trial": 3,
-      "session_id": "fd4d20a5-9f41-450d-98c9-3b52c746576b",
-      "task_id": "c71b4790-e38d-43aa-805e-d37b3d5809e6",
+      "session_id": "0e6d17eb-9062-49e9-86b1-10c79bd7f902",
+      "task_id": "3a7bd974-a444-49b4-a39b-f6f166ff2674",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -60,8 +60,8 @@
     },
     {
       "trial": 1,
-      "session_id": "8a0e4c2a-734c-467d-9005-1175f4bff69c",
-      "task_id": "ccb25da7-36eb-4230-beb3-be2067954473",
+      "session_id": "0fdb9583-41ae-480c-8862-03a0cdd9add4",
+      "task_id": "b0e28d5b-5682-4769-95b3-bbd50911ff99",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -70,8 +70,8 @@
     },
     {
       "trial": 2,
-      "session_id": "5ee17c09-91db-430b-a30a-1620e2f0ab2d",
-      "task_id": "fc1cc286-b715-442c-9730-0210663e670b",
+      "session_id": "8bbd7474-ee8f-411f-bb84-63c8dc6d1559",
+      "task_id": "efabc007-9cc4-47f6-8e1a-5238f2e82173",
       "source": "scripted-demo",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
@@ -91,6 +91,10 @@
   ],
   "minimum_text_size_px": 14,
   "file_editor_save": "passed",
+  "result_shortcut": "passed",
+  "continuity_journey": "passed",
+  "draft_switch_and_refresh": "passed",
+  "keyboard_focus": "passed",
   "restart_preserved_tasks": 3,
   "tenant_isolation": "passed",
   "browser_errors": []
