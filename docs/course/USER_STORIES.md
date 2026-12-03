@@ -37,7 +37,7 @@
 
 关联：[US-01 #6](https://github.com/lilong555/agentcloud-course/issues/6)；FR-06；UC-01。负责人：@lilong555。
 
-实现基础：已实现工位名称与 Web 创建入口，浏览器验收创建三个独立工位。
+实现基础：已实现独立工位与三任务批量创建，计费、分页和日志使用各自源码与测试。
 
 证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
@@ -75,7 +75,7 @@
 
 关联：[US-03 #8](https://github.com/lilong555/agentcloud-course/issues/8)；FR-07；UC-03。负责人：@lilong555。
 
-实现基础：已实现后台任务与模型工具循环；固定示例浏览器验收通过，真实模型服务接入待现场记录。
+实现基础：已实现后台任务与模型工具循环；三种任务通过离线预设回复端到端验收，真实模型服务接入待现场记录。
 
 证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
@@ -139,7 +139,7 @@
 
 关联：[US-07 #12](https://github.com/lilong555/agentcloud-course/issues/12)；FR-02；UC-07。负责人：@lilong555。
 
-实现基础：已接入 v2 自动存档与 Web 状态，验证模型等待释放槽位、工具执行期间保持可用；Substrate MEMORY 工作台验收继续采集。
+实现基础：已验证模型等待期间自动存档释放槽位，第三任务在原回复到达前获准执行；手动与成本感知调度入口可用。
 
 证据：[EV-01](EVIDENCE.md)、[EV-04](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -171,7 +171,7 @@
 
 关联：[US-09 #14](https://github.com/lilong555/agentcloud-course/issues/14)；FR-03；UC-09。负责人：@lilong555。
 
-实现基础：已实现服务端执行配额、首次创建与唤醒共用 FIFO 队列、卡片队列位置，以及重启后的等待身份与顺序恢复。
+实现基础：已展示持久任务阶段、排队、等待回复与存档恢复事件；事件按当前租户过滤。
 
 证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -257,7 +257,7 @@
 
 关联：[US-14 #19](https://github.com/lilong555/agentcloud-course/issues/19)；FR-05；UC-14。负责人：@lilong555。
 
-实现基础：已实现执行配额占用、等待数、峰值和本次启动的槽位·秒看板；物理内存积分与费用按实际环境继续采集。
+实现基础：已展示执行配额、峰值、槽位·秒与统计窗口，三项并发任务的服务端事件可核对。
 
 证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -305,7 +305,7 @@
 
 关联：[US-17 #22](https://github.com/lilong555/agentcloud-course/issues/22)；FR-01；UC-17。负责人：@lilong555。
 
-实现基础：已自动验收三个独立工位共享两个服务端执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集。
+实现基础：已自动验收三项后台任务共享两个执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集。
 
 证据：[EV-06](EVIDENCE.md)、[EV-08](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -353,7 +353,7 @@
 
 关联：[US-20 #25](https://github.com/lilong555/agentcloud-course/issues/25)；NFR-03；UC-16、UC-17。负责人：@lilong555。
 
-实现基础：make workbench 默认两槽位与 v2 自动调度；手动和共享槽位浏览器验收、源码摘要、配置、截图由 CI 归档。
+实现基础：make workbench 支持两槽位 v2 调度和显式离线演练；手动与共享流程浏览器验收、事件、源码摘要、配置和截图由 CI 归档。
 
 证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -369,7 +369,7 @@
 
 关联：[US-21 #26](https://github.com/lilong555/agentcloud-course/issues/26)；NFR-04；UC-01、UC-03、UC-05、UC-08、UC-10。负责人：@lilong555。
 
-实现基础：四步引导、成果直达、存档后文件核对、草稿跨工位与刷新保留、桌面与手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录。
+实现基础：并行派单、等待让位、接续执行、验收成果指引与草稿保留、桌面和手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录。
 
 证据：[EV-01](EVIDENCE.md)、[EV-10](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 

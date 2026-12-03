@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -154,6 +155,50 @@ func TestWorkbenchModelToolLoop(t *testing.T) {
 	task := awaitTask(t, c, "model-session", "task")
 	if task.Status != "COMPLETED" || calls.Load() != 2 {
 		t.Fatal(task, calls.Load())
+	}
+}
+
+func TestWorkbenchTemplateBindsTaskIdentity(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.EnableWorkbenchTasks = true
+	c := newTestController(t, cfg)
+	createTestSession(t, c, "tenant-a", "templates")
+	input := StartTask{ID: "billing", Prompt: "修复并测试", Source: "scripted-demo", Template: "billing"}
+	if _, err := c.StartTask("tenant-a", "templates", input); err != nil {
+		t.Fatal(err)
+	}
+	input.Template = "logs"
+	_, err := c.StartTask("tenant-a", "templates", input)
+	assertCode(t, err, "payload_conflict")
+	task := awaitTask(t, c, "templates", "billing")
+	if task.Status != "COMPLETED" || task.Template != "billing" || !strings.Contains(task.Steps[2].Output, "FAILED") || !strings.Contains(task.Steps[len(task.Steps)-1].Output, "OK") {
+		t.Fatal(task)
+	}
+}
+
+func TestWorkbenchRehearsalOptInAndCancellation(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.EnableWorkbenchTasks = true
+	c := newTestController(t, cfg)
+	createTestSession(t, c, "tenant-a", "rehearsal")
+	input := StartTask{ID: "preview", Prompt: "演练", Source: "rehearsal", Template: "billing"}
+	_, err := c.StartTask("tenant-a", "rehearsal", input)
+	assertCode(t, err, "rehearsal_not_enabled")
+	// Confirmed receipts remain readable after starting in a different mode.
+	c.lock()
+	c.state.Sessions[key("tenant-a", "rehearsal")].Tasks = map[string]*WorkbenchTask{
+		input.ID: {ID: input.ID, Prompt: input.Prompt, Source: input.Source, Template: input.Template, Status: "COMPLETED"},
+	}
+	c.mu.Unlock()
+	replay, err := c.StartTask("tenant-a", "rehearsal", input)
+	if err != nil || replay.Status != "COMPLETED" {
+		t.Fatal(replay, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = workbenchRehearsal(ctx, json.RawMessage(`{"agentcloud_rehearsal":{"template":"billing","directory":"tasks/example","turn":0}}`))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal("rehearsal did not stop with the controller", err)
 	}
 }
 

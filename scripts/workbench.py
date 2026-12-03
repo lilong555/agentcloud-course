@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--data-dir', type=Path, default=ROOT / 'artifacts/workbench')
     parser.add_argument('--slots', type=int, default=2, help='共享的执行槽位数，默认 2')
     parser.add_argument('--manual', action='store_true', help='使用手动休眠与唤醒')
+    parser.add_argument('--rehearsal', action='store_true', help='离线演练：预设工具回复，每轮等待 6 秒')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error('端口需要在 1～65535 之间')
@@ -57,6 +58,9 @@ def main():
         '--execution-slots', str(args.slots)]
     if not args.manual:
         command += ['--enable-autonomous-scheduler', '--scheduler-policy', 'agentcloud-v2']
+    if args.rehearsal:
+        command += ['--model-url', 'mock://workbench-rehearsal', '--workbench-model', 'agentcloud-rehearsal-fixture']
+        print('离线演练：预设模型回复，每轮等待 6 秒；文件、测试与调度实际执行。', flush=True)
     os.execv(str(binary), command)
 
 

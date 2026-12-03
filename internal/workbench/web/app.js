@@ -3,6 +3,8 @@
 const $ = (id) => document.getElementById(id);
 let data = { sessions: [] }, selected = sessionStorage.getItem('agentcloud.selected') || '';
 let directory = '.', timer, refreshing = false, busy = false, fileOwner = '', feedSignature = '', stationSignature = '', editorDirty = false;
+let templateSignature = '', timelineSignature = '', sourcesReady = false;
+const sourceLabels = { 'scripted-demo': '固定修复示例', model: '真实模型', rehearsal: '离线演练 · 预设回复' };
 const stateLabels = { QUEUED: '等待执行槽位', RUNNING: '就绪', SUSPENDED: '已休眠', CHECKPOINTED: '已存档', CREATING: '准备中', QUIESCING: '存档中', SUSPENDING: '休眠中', RESUMING: '唤醒中', RECOVERY_REQUIRED: '需要核对' };
 const taskLabels = { RUNNING: '执行中', COMPLETED: '已完成', NEEDS_ATTENTION: '需要查看', INTERRUPTED: '执行已中断' };
 const current = () => data.sessions.find((s) => s.session_id === selected);
@@ -38,6 +40,8 @@ function updateControls() {
   $('lifecycle').disabled = busy || !s || !['RUNNING', 'SUSPENDED', 'CHECKPOINTED'].includes(s.state);
   $('new-workstation').disabled = busy;
   $('shared-example').disabled = busy || !data.scheduler_enabled;
+  $('team-source').disabled = busy;
+  $('task-template').disabled = busy || active;
   $('demo-next').disabled = busy || active;
   $('open-result').disabled = busy || active;
   $('verify-continuity').disabled = busy || active;
@@ -45,6 +49,9 @@ function updateControls() {
   $('file-name').disabled = busy;
   $('file-content').disabled = busy;
   $('task-source').querySelector('[value="model"]').disabled = !data.model_configured;
+  $('task-source').querySelector('[value="rehearsal"]').disabled = !data.rehearsal_enabled;
+  $('team-source').querySelector('[value="model"]').disabled = !data.model_configured;
+  $('team-source').querySelector('[value="rehearsal"]').disabled = !data.rehearsal_enabled;
 }
 
 // Record the identity before sending a mutation. A lost response can then be
@@ -98,12 +105,13 @@ async function refresh() {
       if (operation && data.sessions.some((s) => s.operations[operation] === 'COMPLETED')) sessionStorage.removeItem(key);
     }
     $('login').hidden = true; $('app').hidden = false;
+    renderTaskChoices();
     if (!current() && data.sessions.length) selectStation(data.sessions[0].session_id, false);
     else if (current() && !fileOwner) selectStation(selected, false);
     render();
     $('connection').textContent = `已同步 · ${new Date().toLocaleTimeString('zh-CN')}`;
     $('reconnect').hidden = true;
-    timer = setTimeout(refresh, 2000);
+    timer = setTimeout(refresh, data.sessions.some(s => s.tasks.some(t => t.status === 'RUNNING')) ? 600 : 2000);
   } catch (err) {
     if (err.status !== 401) {
       notice(err.message); $('connection').textContent = '连接已暂停'; $('reconnect').hidden = false;
@@ -114,7 +122,7 @@ async function refresh() {
 
 function rememberEditor() {
   if (!fileOwner) return;
-  sessionStorage.setItem(`agentcloud.editor.${fileOwner}`, JSON.stringify({ directory, name: $('file-name').value, content: $('file-content').value, dirty: editorDirty, prompt: $('task-prompt').value }));
+  sessionStorage.setItem(`agentcloud.editor.${fileOwner}`, JSON.stringify({ directory, name: $('file-name').value, content: $('file-content').value, dirty: editorDirty, prompt: $('task-prompt').value, template: $('task-template').value }));
 }
 
 function selectStation(id, redraw = true) {
@@ -126,7 +134,9 @@ function selectStation(id, redraw = true) {
   directory = saved?.directory || '.'; editorDirty = saved?.dirty || false;
   $('file-name').value = saved?.name || ''; $('file-content').value = saved?.content || '';
   $('file-feedback').textContent = saved ? (editorDirty ? '当前标签页草稿 · 待保存' : '上次查看内容 · 可重新读取') : '';
-  $('task-prompt').value = saved?.prompt || '修复 Python 示例项目中的平均值计算，并运行测试确认结果。';
+  const template = saved?.template || current()?.tasks.at(-1)?.template || 'average';
+  $('task-template').value = template;
+  $('task-prompt').value = saved?.prompt || data.templates?.find(t => t.id === template)?.prompt || '修复 Python 示例项目中的平均值计算，并运行测试确认结果。';
   $('file-browser').open = false;
   $('file-path').textContent = directory === '.' ? '/' : `/${directory}`;
   $('files').replaceChildren(node('p', '任务完成后可直接查看成果，也可以浏览目录。', 'muted'));
@@ -143,32 +153,34 @@ function renderGuide() {
   const s = current(), task = s?.tasks.at(-1), proof = currentProof();
   const completed = task?.status === 'COMPLETED';
   $('demo-guide').hidden = !data.scheduler_enabled;
-  $('shared-example').hidden = !!s;
+  $('shared-example').hidden = !!s && !sessionStorage.getItem('agentcloud.squad');
+  $('team-source-label').hidden = $('shared-example').hidden;
   $('demo-next').hidden = !s;
   $('open-result').hidden = !completed;
   $('verify-continuity').hidden = !completed || !proof;
   $('continuity-result').hidden = !proof?.verified_at;
   $('continuity-result').textContent = proof?.verified_at ? `✓ 现场已找回 · 存档前后的文件内容一致 · ${new Date(proof.verified_at).toLocaleTimeString('zh-CN')} 核对` : '';
-  const saved = completed && (['SUSPENDED', 'CHECKPOINTED'].includes(s?.state) || !!proof?.verified_at);
-  const milestones = [!!s, completed, saved, !!proof?.verified_at];
+  const events = data.events || [];
+  const milestones = [data.sessions.some(item => item.tasks.length), events.some(e => e.kind === 'lifecycle.suspend.completed'), events.some(e => e.kind === 'lifecycle.resume.completed'), !!proof?.verified_at];
   ['create', 'task', 'save', 'return'].forEach((name, i) => {
     const el = $(`journey-${name}`); el.classList.toggle('done', milestones[i]);
     if (!milestones[i] && milestones.slice(0, i).every(Boolean)) el.setAttribute('aria-current', 'step');
     else el.removeAttribute('aria-current');
   });
-  let title = '三个工位，一段随时继续的工作';
-  let description = '从一份 Python 作业开始，看看代码如何留下来。';
-  let action = '开始一个任务 →', status = '固定修复示例 · 实际运行测试';
+  let title = '一个人，三项任务，一支 Agent 小队';
+  let description = '同时派出计费、接口和日志三个任务，观察有限执行槽位如何流转。';
+  let action = '开始一个任务 →', status = sourceHelp($('team-source').value);
   if (s) {
-    title = '工位准备好了，交给它一个小任务';
-    description = '每个工位都有独立的代码、测试与任务记录。';
+    title = '独立任务，共享执行资源';
+    description = '任务各自保留源码和测试，执行时申请共享槽位。';
     if (task?.status === 'RUNNING') {
-      title = '任务正在继续，你可以看看执行过程';
-      description = s.queue_position ? `正在等待共享槽位，当前排在第 ${s.queue_position} 位。` : task.phase;
+      title = '小队正在推进，切换工位查看各自进度';
+      description = s.queue_position ? `当前任务排在第 ${s.queue_position} 位；其他工位等待回复时，调度器可安排存档让位。` : task.waiting_model ? '当前任务等待回复，调度器正在评估驻留与存档成本。' : task.phase;
       action = '任务进行中…';
+      status = sourceHelp(task.source);
     } else if (completed) {
-      title = proof?.verified_at ? '回来时，代码和成果都还在' : proof ? '离开一下，再回来看看' : '任务完成了，打开你的成果';
-      description = proof?.verified_at ? '继续编辑文件，或交给这个工位下一个任务。' : proof ? '保存现场、唤醒工位，再次读取并核对同一份代码。' : '测试已通过。直接打开修复后的代码，接着体验存档与恢复。';
+      title = proof?.verified_at ? '成果已核对，接手下一步工作' : proof ? '核对这个任务的存档成果' : '这个任务已完成，查看交付代码';
+      description = proof?.verified_at ? '各任务保留自己的文件与记录，可继续编辑和验收。' : proof ? '存档、唤醒后重新读取同一份代码，核对文件内容。' : '测试已通过。打开修复代码，也可以切换查看其他任务。';
       action = proof && !proof.verified_at ? '存档并继续 →' : '查看修复成果 →';
       status = proof?.verified_at ? '已完成文件内容核对' : '结果来自实际代码与测试';
     } else if (task) {
@@ -181,15 +193,17 @@ function renderGuide() {
 }
 
 function render() {
+  renderTaskChoices();
   $('stat-total').textContent = data.sessions.length;
   $('stat-running').textContent = data.sessions.filter((s) => s.state === 'RUNNING').length;
   $('stat-sleeping').textContent = data.sessions.filter((s) => s.state === 'SUSPENDED').length;
   $('stat-completed').textContent = data.sessions.reduce((n, s) => n + s.tasks.filter((t) => t.status === 'COMPLETED').length, 0);
   renderPool();
   renderGuide();
+  renderDispatch();
   $('environment').textContent = data.backend === 'local-process' ? '本机演示 · 文件存档' : '云端沙箱 · 实时连接';
   $('empty').hidden = data.sessions.length > 0;
-  const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.tasks.map(t => [t.status, t.phase])]).concat([selected]));
+  const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.active_tools, s.tasks.map(t => [t.status, t.phase, t.waiting_model])]).concat([selected]));
   if (cards !== stationSignature) {
     const focused = document.activeElement?.dataset.session;
     $('stations').replaceChildren(...data.sessions.map((s) => {
@@ -199,7 +213,7 @@ function render() {
       card.setAttribute('aria-pressed', String(s.session_id === selected));
       const top = node('div', '', 'station-top');
       const active = s.tasks.find((t) => t.status === 'RUNNING');
-      top.append(node('span', s.state === 'SUSPENDED' ? '☾' : '⌘', 'station-icon'), node('span', s.queue_position ? `等待槽位 · 第 ${s.queue_position} 位` : s.state === 'RUNNING' && active ? active.phase : stateLabels[s.state] || s.state, `status ${s.state === 'SUSPENDED' ? 'sleep' : s.state === 'RECOVERY_REQUIRED' ? 'error' : active ? 'busy' : ''}`));
+      top.append(node('span', s.state === 'SUSPENDED' ? '☾' : '⌘', 'station-icon'), node('span', s.queue_position ? `等待槽位 · 第 ${s.queue_position} 位` : s.state === 'SUSPENDED' && active?.waiting_model ? '等待回复 · 槽位已释放' : s.state === 'RUNNING' && active ? active.phase : stateLabels[s.state] || s.state, `status ${s.state === 'SUSPENDED' ? 'sleep' : s.state === 'RECOVERY_REQUIRED' ? 'error' : active ? 'busy' : ''}`));
       card.append(top, node('h3', s.display_name || '未命名工位'), node('p', s.tasks.at(-1)?.status === 'COMPLETED' ? '✓ 测试通过 · 成果已保留' : s.tasks.length ? `${s.tasks.length} 个任务 · 进度自动保存` : '独立工作区 · 随时开始'));
       card.addEventListener('click', () => selectStation(s.session_id));
       return card;
@@ -220,7 +234,7 @@ function render() {
       const openSteps = new Set([...feed.querySelectorAll('details[open]')].map((d) => d.dataset.step));
       const entries = s.tasks.map((task) => {
         const article = node('article', '', 'task-entry');
-        article.append(node('span', `${taskLabels[task.status] || task.status} · ${task.source === 'model' ? '真实模型' : '固定修复示例'}`, 'chip'), node('p', task.prompt, 'prompt'), node('p', task.phase, 'caption'));
+        article.append(node('span', `${taskLabels[task.status] || task.status} · ${sourceLabels[task.source] || task.source}`, 'chip'), node('p', task.prompt, 'prompt'), node('p', task.phase, 'caption'));
         task.steps.forEach((step, index) => {
           const details = node('details', ''); details.dataset.step = `${task.task_id}-${index}`;
           details.open = openSteps.has(details.dataset.step) || (!feedSignature && index === task.steps.length - 1 && task.status === 'COMPLETED');
@@ -240,6 +254,43 @@ function render() {
     }
   }
   updateControls();
+}
+
+function sourceHelp(source) {
+  return source === 'model' ? '外部模型自主调用工具 · 按实际请求运行' : source === 'rehearsal' ? '预设模型回复 · 每轮等待 6 秒 · 工具实际执行' : '预设修复方案 · 文件和 Python 测试实际执行';
+}
+
+function renderTaskChoices() {
+  const signature = JSON.stringify(data.templates || []);
+  if (signature !== templateSignature) {
+    const prior = $('task-template').value || current()?.tasks.at(-1)?.template || 'average';
+    $('task-template').replaceChildren(...(data.templates || []).map(t => { const option = node('option', t.title); option.value = t.id; return option; }));
+    $('task-template').value = prior; templateSignature = signature;
+  }
+  if (!sourcesReady) {
+    const source = data.rehearsal_enabled ? 'rehearsal' : data.model_configured ? 'model' : 'scripted-demo';
+    $('team-source').value = source; $('task-source').value = source; sourcesReady = true;
+    $('source-help').textContent = sourceHelp(source);
+  }
+}
+
+function renderDispatch() {
+  const tasks = data.sessions.flatMap(s => s.tasks);
+  $('dispatch-panel').hidden = !data.pool?.limit || !tasks.length;
+  const active = tasks.filter(t => t.status === 'RUNNING').length;
+  const finished = tasks.filter(t => t.status === 'COMPLETED').length;
+  $('team-progress').textContent = `${active} 项进行中 · ${finished} 项已完成`;
+  const labels = { 'session.queued': '进入执行队列', 'session.admitted': '获得执行槽位', 'task.started': '后台任务已登记', 'model.dispatching': data.rehearsal_enabled ? '等待预设回复' : '等待模型回复', 'model.completed': '回复已收到', 'lifecycle.suspend.completed': '现场已存档 · 槽位已释放', 'lifecycle.resume.completed': '现场已恢复 · 继续执行' };
+  const events = data.events || [], signature = JSON.stringify(events);
+  if (signature !== timelineSignature) {
+    $('dispatch-events').replaceChildren(...events.slice(-7).reverse().map(event => {
+      const row = node('li', '', 'dispatch-event'); row.dataset.kind = event.kind;
+      row.append(node('time', new Date(event.at).toLocaleTimeString('zh-CN')), node('strong', data.sessions.find(s => s.session_id === event.session_id)?.display_name || '工位'), node('span', labels[event.kind] || event.kind));
+      return row;
+    }));
+    timelineSignature = signature;
+  }
+  $('dispatch-caption').textContent = data.rehearsal_enabled ? '离线演练：回复与等待时长由演练配置提供；排队、存档、恢复及工具执行来自实际服务记录。' : '时间线来自服务端持久事件。工具执行期间持有槽位，安全等待期间按成本决策安排释放。';
 }
 
 function renderPool() {
@@ -416,22 +467,28 @@ $('login-form').addEventListener('submit', async (e) => {
   try { await api('/auth/login', { token: $('token').value }); $('token').value = ''; await refresh(); }
   catch (err) { $('login-error').textContent = err.message; } finally { button.disabled = false; }
 });
-$('logout').addEventListener('click', () => perform(async () => { await api('/auth/logout', {}); sessionStorage.clear(); data = { sessions: [] }; selected = ''; fileOwner = ''; stationSignature = ''; showLogin(); }));
+$('logout').addEventListener('click', () => perform(async () => { await api('/auth/logout', {}); sessionStorage.clear(); data = { sessions: [] }; selected = ''; fileOwner = ''; stationSignature = ''; sourcesReady = false; showLogin(); }));
 $('reconnect').addEventListener('click', () => { notice(); refresh(); });
 function openCreate() { $('create-error').textContent = ''; $('create-dialog').showModal(); $('station-name').focus(); }
 $('new-workstation').addEventListener('click', openCreate); $('empty-create').addEventListener('click', openCreate);
 $('shared-example').addEventListener('click', () => perform(async () => {
-  const key = 'agentcloud.shared-example';
+  const key = 'agentcloud.squad';
   let group = JSON.parse(sessionStorage.getItem(key) || 'null');
   if (!group) {
-    group = { stations: [1, 2, 3].map(() => crypto.randomUUID()), task: crypto.randomUUID() };
+    group = { stations: [1, 2, 3].map(() => crypto.randomUUID()), tasks: [1, 2, 3].map(() => crypto.randomUUID()), source: $('team-source').value, templates: data.templates.slice(0, 3) };
     sessionStorage.setItem(key, JSON.stringify(group));
   }
   for (const [index, id] of group.stations.entries()) {
-    await api('/v1/sessions', { session_id: id, workspace_id: id, display_name: ['课程作业', '课外练习', '课后复习'][index], mode: 'external' });
+    await api('/v1/sessions', { session_id: id, workspace_id: id, display_name: group.templates[index].title, mode: 'external' });
   }
+  // Registration returns before execution finishes. Keep identities for partial
+  // submissions so reconnecting continues this same batch.
+  for (const [index, id] of group.stations.entries()) {
+    const template = group.templates[index];
+    await api(`/v1/sessions/${id}/tasks`, { task_id: group.tasks[index], prompt: template.prompt, template: template.id, source: group.source });
+  }
+  data = await api('/v1/workbench');
   selectStation(group.stations[2], false);
-  await api(`/v1/sessions/${group.stations[2]}/tasks`, { task_id: group.task, prompt: '修复 Python 示例项目中的平均值计算，并运行测试确认结果。', source: 'scripted-demo' });
   sessionStorage.removeItem(key);
   notice();
 }));
@@ -444,10 +501,12 @@ $('create-form').addEventListener('submit', async (e) => {
   } catch (err) { $('create-error').textContent = err.message; } finally { button.disabled = false; }
 });
 $('task-form').addEventListener('submit', (e) => { e.preventDefault(); perform(async () => {
-  const s = current(); await mutation(`${s.session_id}.task`, `/v1/sessions/${s.session_id}/tasks`, { prompt: $('task-prompt').value, source: $('task-source').value }, 'task_id');
+  const s = current(); await mutation(`${s.session_id}.task`, `/v1/sessions/${s.session_id}/tasks`, { prompt: $('task-prompt').value, source: $('task-source').value, template: $('task-template').value }, 'task_id');
 }); });
+$('task-template').addEventListener('change', () => { $('task-prompt').value = data.templates.find(t => t.id === $('task-template').value)?.prompt || ''; rememberEditor(); });
+$('team-source').addEventListener('change', renderGuide);
 $('task-source').addEventListener('change', () => {
-  $('source-help').textContent = $('task-source').value === 'model' ? '模型读取示例项目、自主调用工具修复；完成后重新运行原始验收测试。' : '按固定方案修复示例，实际写入代码并运行 Python 测试。'; updateControls();
+  $('source-help').textContent = sourceHelp($('task-source').value); updateControls();
 });
 $('lifecycle').addEventListener('click', () => perform(async () => {
   const s = current(); const action = ['SUSPENDED', 'CHECKPOINTED'].includes(s.state) ? 'resume' : 'suspend';

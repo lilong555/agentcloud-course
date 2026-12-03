@@ -1,8 +1,8 @@
 # AgentCloud · 课程交付导航
 
-**给每个任务一个云端 AI 工位，回来接着做。**
+**一个人，一支 Agent 小队。等待时让位，回复后接续。**
 
-面向学生与个人开发者的个人工作台，以高密度复用与成本感知调度支撑多工位、现场存档和按需恢复。
+面向学生与个人开发者的多 Agent 并发工作台，以高密度复用与成本感知调度支撑多任务、现场存档和按需恢复。
 
 [项目首页](../../README.md) · [三分钟演示](DEMO.md) · [运行工作台](WORKBENCH.md)
 
@@ -11,6 +11,7 @@
 | 资料 | 用途 |
 | --- | --- |
 | [三分钟演示与讲稿](DEMO.md) | 操作顺序、开场、收尾与现场准备 |
+| [SuperAgent 参考与接入方案](SUPERAGENT.md) | DeepSeek 官方原型、接入位置与物理资源采集计划 |
 | [产品故事](PRODUCT_STORY.md) | 为谁服务、解决什么问题、用户如何完成任务 |
 | [选题与交付计划](PROJECT.md) | 产品目标、核心技术、课程验收与当前重点 |
 | [第 03 课交付](LESSON03.md) · [汇报材料](LESSON03_BRIEFING.md) | 课堂要求、需求评审与发布入口 |
@@ -28,9 +29,9 @@
 
 ## 当前演示交付
 
-工作台支持三个工位共享两个执行槽位，按页面指引完成“创建工位 → 完成任务 → 保存现场 → 回来继续”。成果文件直达、存档后内容核对、草稿保留与桌面 / 手机布局都有浏览器验收记录。
+工作台支持计费、分页和日志三项后台任务共享两个执行槽位，按页面指引完成“并行派单 → 等待让位 → 接续执行 → 验收成果”。成果文件直达、存档后内容核对、草稿保留与桌面 / 手机布局都有浏览器验收记录。
 
-[桌面实机画面](diagrams/workbench-shared-desktop.png) · [手机实机画面](diagrams/workbench-shared-mobile.png) · [共享槽位验收](../evidence/workbench-shared.json) · [手动流程验收](../evidence/workbench-browser.json)
+[等待让位实机画面](diagrams/workbench-handoff.png) · [桌面实机画面](diagrams/workbench-shared-desktop.png) · [手机实机画面](diagrams/workbench-shared-mobile.png) · [共享槽位验收](../evidence/workbench-shared.json) · [手动流程验收](../evidence/workbench-browser.json)
 
 用户试用和成员认领按真实参与情况登记。当前交付围绕演示可完成性、操作流畅度、文件连续性和材料可追溯性验收。
 

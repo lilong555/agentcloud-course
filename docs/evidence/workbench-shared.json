@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T10:02:37.026Z",
-  "scenario": "browser-three-workstations-two-slots-auto-suspend-return",
+  "recorded_at": "2026-12-03T13:53:29.004Z",
+  "scenario": "browser-three-concurrent-tasks-model-wait-handoff-return",
   "initial_queue": {
     "pool": {
       "source": "coordinator_session_admission",
@@ -9,12 +9,160 @@
       "used": 2,
       "peak": 2,
       "queued": 1,
-      "slot_seconds": 0.18683578200000003,
-      "window_started_at": "2026-12-03T10:02:14.978321818Z",
-      "observed_at": "2026-12-03T10:02:15.546150852Z"
+      "slot_seconds": 0.529458012,
+      "window_started_at": "2026-12-03T13:52:51.139933736Z",
+      "observed_at": "2026-12-03T13:52:51.858968709Z"
     },
     "third_state": "QUEUED",
-    "position": 1
+    "position": 1,
+    "active_tasks": 3
+  },
+  "model_wait_handoff": {
+    "observed_at": "2026-12-03T13:52:55.033Z",
+    "third_session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+    "pool": {
+      "source": "coordinator_session_admission",
+      "limit": 2,
+      "used": 1,
+      "peak": 2,
+      "queued": 0,
+      "slot_seconds": 5.948907425,
+      "window_started_at": "2026-12-03T13:52:51.139933736Z",
+      "observed_at": "2026-12-03T13:52:54.962982742Z"
+    },
+    "sessions": [
+      {
+        "session_id": "4bc4830e-8d7d-4c5d-81ec-90616ad4cfda",
+        "state": "SUSPENDED",
+        "task_status": "RUNNING",
+        "waiting_model": true
+      },
+      {
+        "session_id": "84b94065-a3b2-456d-9ceb-f1ef04e899c4",
+        "state": "SUSPENDED",
+        "task_status": "RUNNING",
+        "waiting_model": true
+      },
+      {
+        "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+        "state": "RUNNING",
+        "task_status": "RUNNING",
+        "waiting_model": true
+      }
+    ],
+    "events": [
+      {
+        "state": "QUEUED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 5,
+        "at": "2026-12-03T13:52:51.622054874Z",
+        "tenant_id": "personal",
+        "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+        "kind": "session.queued"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 6,
+        "at": "2026-12-03T13:52:51.630319887Z",
+        "tenant_id": "personal",
+        "session_id": "4bc4830e-8d7d-4c5d-81ec-90616ad4cfda",
+        "kind": "task.started",
+        "detail": "2bbfde6c-ea51-4369-a288-db01bad46984"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 8,
+        "at": "2026-12-03T13:52:51.644110717Z",
+        "tenant_id": "personal",
+        "session_id": "84b94065-a3b2-456d-9ceb-f1ef04e899c4",
+        "kind": "task.started",
+        "detail": "4dae37da-ad0b-400a-b0b8-94b4c0590323"
+      },
+      {
+        "state": "QUEUED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 10,
+        "at": "2026-12-03T13:52:51.657176279Z",
+        "tenant_id": "personal",
+        "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+        "kind": "task.started",
+        "detail": "193a8e4d-a525-41a1-8515-513b241c71d7"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 38,
+        "at": "2026-12-03T13:52:51.983167982Z",
+        "tenant_id": "personal",
+        "session_id": "4bc4830e-8d7d-4c5d-81ec-90616ad4cfda",
+        "kind": "model.dispatching",
+        "detail": "task-651279d054c4d8b4c716a2981a18c411"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 40,
+        "at": "2026-12-03T13:52:52.019527535Z",
+        "tenant_id": "personal",
+        "session_id": "84b94065-a3b2-456d-9ceb-f1ef04e899c4",
+        "kind": "model.dispatching",
+        "detail": "task-dee05a73cc9e47946b41bb2c7de2b4b4"
+      },
+      {
+        "state": "SUSPENDED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "manifest_id": "dd7ad5e5baa3c4f87f41c0d5f3df9dd7",
+        "sequence": 50,
+        "at": "2026-12-03T13:52:54.263205621Z",
+        "tenant_id": "personal",
+        "session_id": "4bc4830e-8d7d-4c5d-81ec-90616ad4cfda",
+        "kind": "lifecycle.suspend.completed",
+        "detail": "auto-3416b7a2950cb1c30308fb423a0a1ba3"
+      },
+      {
+        "state": "SUSPENDED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "manifest_id": "765e2195e394a5d2bf3255f3587bb2c5",
+        "sequence": 52,
+        "at": "2026-12-03T13:52:54.311330023Z",
+        "tenant_id": "personal",
+        "session_id": "84b94065-a3b2-456d-9ceb-f1ef04e899c4",
+        "kind": "lifecycle.suspend.completed",
+        "detail": "auto-b14e65f8a9f487e66d87cbd4798cf511"
+      },
+      {
+        "state": "CREATING",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 54,
+        "at": "2026-12-03T13:52:54.400147685Z",
+        "tenant_id": "personal",
+        "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+        "kind": "session.admitted",
+        "detail": "coordinator_execution_slots"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 70,
+        "at": "2026-12-03T13:52:54.697445911Z",
+        "tenant_id": "personal",
+        "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+        "kind": "model.dispatching",
+        "detail": "task-d5ef64cfa4bf2c11beaad7de4beee133"
+      }
+    ]
   },
   "execution_pool": {
     "source": "coordinator_session_admission",
@@ -22,21 +170,24 @@
     "used": 1,
     "peak": 2,
     "queued": 0,
-    "slot_seconds": 21.950270714,
-    "window_started_at": "2026-12-03T10:02:14.978321818Z",
-    "observed_at": "2026-12-03T10:02:31.936254444Z"
+    "slot_seconds": 33.252571566000015,
+    "window_started_at": "2026-12-03T13:52:51.139933736Z",
+    "observed_at": "2026-12-03T13:53:23.648778542Z"
   },
-  "source_sha256": "010b6801aadafc650a3887d81ae74975118ab84a4f86ca59c4f2e24d2b066b46",
+  "source_sha256": "b6872c56ee8709061eeb3548b4cb8bb328f9ff8ec3b8ded23bbc956ba29c38a3",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
     "internal/control/controller.go",
     "internal/control/execution_slots.go",
     "internal/control/idle_cost.go",
+    "internal/control/inference.go",
     "internal/control/local.go",
     "internal/control/scheduling.go",
     "internal/control/types.go",
     "internal/control/workbench.go",
+    "internal/control/workbench_fixtures.go",
+    "internal/control/workbench_rehearsal.go",
     "internal/workbench/handler.go",
     "internal/workbench/web/app.js",
     "internal/workbench/web/index.html",
@@ -46,37 +197,41 @@
     "scripts/workbench_browser.mjs"
   ],
   "execution_backend": "local-process",
-  "model_source": "scripted-demo",
+  "model_source": "rehearsal-fixture",
+  "preset_reply_delay_seconds": 6,
   "trials": [
     {
       "trial": 3,
-      "session_id": "1b3581af-be7e-4a6a-a813-379bb6e56215",
-      "task_id": "7c45d1f8-39b4-422d-8330-474f78adf219",
-      "source": "scripted-demo",
+      "session_id": "c9e63117-afe2-4e47-95f1-aab008dcd1a4",
+      "task_id": "193a8e4d-a525-41a1-8515-513b241c71d7",
+      "source": "rehearsal",
+      "template": "logs",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 2,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 5,
+      "restored_source_sha256": "a0ed3fc747144d927dffd3402324230960a10ccb2983f4e6feb6cbe758bae915"
     },
     {
       "trial": 1,
-      "session_id": "0541c1ec-dcde-485e-853f-168a18d7c510",
-      "task_id": "b7ddf980-c43c-4f67-accf-523d8934a2bc",
-      "source": "scripted-demo",
+      "session_id": "4bc4830e-8d7d-4c5d-81ec-90616ad4cfda",
+      "task_id": "2bbfde6c-ea51-4369-a288-db01bad46984",
+      "source": "rehearsal",
+      "template": "billing",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 3,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 6,
+      "restored_source_sha256": "69f8715c4c2e36d438c190f3a6d1ecbda8b75c5319df958fa352079ec110dd35"
     },
     {
       "trial": 2,
-      "session_id": "dcfb8e1b-f082-4c18-bc99-f15c64a88f0b",
-      "task_id": "e1bf7f13-a9bb-4817-9940-b0029ef164c4",
-      "source": "scripted-demo",
+      "session_id": "84b94065-a3b2-456d-9ceb-f1ef04e899c4",
+      "task_id": "4dae37da-ad0b-400a-b0b8-94b4c0590323",
+      "source": "rehearsal",
+      "template": "pagination",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 3,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 6,
+      "restored_source_sha256": "1f0580e0c3c0b7193133326a6b0959a9ebae6b3b4cb68e680064b79e408556a4"
     }
   ],
   "viewports": [

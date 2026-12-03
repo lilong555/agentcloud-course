@@ -238,6 +238,9 @@ func (c *Controller) dispatchOne() {
 func (c *Controller) infer(ctx context.Context, s *Session, r *ModelRequest) (output json.RawMessage, err error) {
 	ctx, span := observability.Start(ctx, "dynamo.inference", trace.SpanKindClient)
 	defer func() { observability.Finish(span, err) }()
+	if c.cfg.ModelURL == rehearsalModelURL {
+		return workbenchRehearsal(ctx, r.Payload)
+	}
 	if c.cfg.ModelURL == "mock://deterministic" {
 		select {
 		case <-ctx.Done():
