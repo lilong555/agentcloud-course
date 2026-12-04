@@ -1,0 +1,24 @@
+%% SD-UC-15 · UC-15 估算使用费用
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 费用视图
+    participant C as 费用估算
+    participant R as 用量记录
+    participant P as 价格依据
+    U->>W: 查看资源节省与费用
+    W->>C: 当前授权范围与窗口
+    C->>R: 读取当前和基线用量及配置
+    R-->>C: 用量、负载、窗口与采集状态
+    C->>P: 查询各项价格与计费单位
+    P-->>C: 适用价格或缺失状态
+    alt 基线大于零且负载、配置、窗口可比
+        C->>C: 计算资源比例，保留增加或减少方向
+    else 适用基线不足
+        C->>C: 记录比例待补条件
+    end
+    alt 成本用量与价格全部齐备
+        C-->>W: 计算、模型、存储、I/O 分项与合计
+    else 部分数据缺测
+        C-->>W: 可用分项与待采集原因
+    end
+    W-->>U: 展示公式、输入来源与估算状态

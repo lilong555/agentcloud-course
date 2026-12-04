@@ -1,0 +1,21 @@
+%% SD-UC-12 · UC-12 复用操作回执
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 操作协调
+    participant J as 状态与回执记录
+    U->>W: 重复提交或查询原操作
+    W->>C: 原操作身份与相同输入
+    C->>J: 读取身份绑定与原回执
+    J-->>C: 原输入绑定、状态与结果
+    alt 输入与原绑定冲突
+        C-->>W: 输入冲突错误
+    else 已确认完成
+        C-->>W: 同一持久回执与原结果
+    else 原操作仍在进行
+        C-->>W: 原进度与查询入口
+    else 原结果未知
+        C-->>W: 原未决身份与 UC-13 核对提示
+    end
+    W-->>U: 明确的原结果或处理状态
+    Note over C,J: 已完成操作复用原结果；新操作登记独立身份并核验当前执行条件

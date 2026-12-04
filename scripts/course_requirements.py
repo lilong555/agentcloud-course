@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+from course_models import load_models, model_link, references, validate_models
+
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = ROOT / "docs/course"
 CATALOG = COURSE / "requirements.json"
@@ -67,6 +69,7 @@ def story_anchor(story):
 
 
 def render_documents(data):
+    models = load_models()
     repository = data["repository"]
     stories = data["stories"]
     story_lines = [
@@ -108,10 +111,13 @@ def render_documents(data):
             ])
     trace_lines = [
         "# 需求追溯矩阵", "",
-        "需求 ID 与用例编号构成初版追溯关系，故事 Issue、证据和验收记录补充完整链条。"
+        "需求 ID、用例编号与模型元素构成双向追溯，故事 Issue、证据和验收记录补充完整链条。"
         "功能实现状态在故事 Issue 维护，SRS 验收目标与历史实验分别引用。", "",
-        "| 需求 ID | 用例编号 | 用户故事 / Issue | 证据 | 验收定位 |",
-        "| --- | --- | --- | --- | --- |",
+        "需求和故事来自 [requirements.json](requirements.json)，模型映射来自 "
+        "[models/catalog.json](../../models/catalog.json)。执行 `python3 scripts/course_requirements.py render` 生成本表。"
+        "下表定位逐用例顺序图，反向追溯进一步列出领域类和状态元素。", "",
+        "| 需求 ID | 用例编号 | 模型元素 | 用户故事 / Issue | 证据 | 验收定位 |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for requirement in data["requirements"]:
         matched = [s for s in stories if requirement["id"] in s["requirement_ids"]]
@@ -119,19 +125,21 @@ def render_documents(data):
         evidence = sorted({e for s in matched for e in s["evidence"]})
         trace_lines.append(
             f"| {requirement['id']} {requirement['title']} | {'、'.join(use_cases)} | "
+            f"{'、'.join(model_link(models, models['use_cases'][u]['sequence']) for u in use_cases)} | "
             f"{'、'.join(story_link(s, repository) for s in matched)} | "
             f"{'、'.join(evidence)} | [SRS](SRS.md)、"
             f"[故事验收](USER_STORIES.md#{story_anchor(matched[0])}) |"
         )
     trace_lines.extend([
         "", "## 反向追溯", "",
-        "| 用例编号 | 对应需求 | 对应故事 |", "| --- | --- | --- |",
+        "| 用例编号 | 对应需求 | 模型元素 | 对应故事 |", "| --- | --- | --- | --- |",
     ])
     for use_case in sorted({u for s in stories for u in s["use_cases"]}):
         matched = [s for s in stories if use_case in s["use_cases"]]
         requirements = sorted({r for s in matched for r in s["requirement_ids"]})
         trace_lines.append(
             f"| {use_case} | {'、'.join(requirements)} | "
+            f"{'、'.join(model_link(models, ref) for ref in references(models, use_case))} | "
             f"{'、'.join(s['id'] for s in matched)} |"
         )
     return {
@@ -150,6 +158,7 @@ def validate(data, published=False):
     assert len(requirements) == len(data["requirements"]), "需求编号重复"
     use_case_doc = (COURSE / "USE_CASES.md").read_text(encoding="utf-8")
     use_cases = set(re.findall(r"^## (UC-\d+) ", use_case_doc, re.M))
+    validate_models(load_models(), use_cases)
     evidence_doc = (COURSE / "EVIDENCE.md").read_text(encoding="utf-8")
     evidence = set(re.findall(r"\| (EV-\d+) \|", evidence_doc))
     referenced_requirements, referenced_use_cases = set(), set()

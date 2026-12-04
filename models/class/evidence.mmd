@@ -1,0 +1,41 @@
+%% CD-EVIDENCE · 用量与验证
+classDiagram
+    direction LR
+    class Identity["Identity · 用户身份"]
+    class ResourceUsage["ResourceUsage · 用量记录"] {
+        授权范围
+        测量窗口
+        单位与覆盖率
+        +聚合资源用量()
+        +定位原始记录()
+    }
+    class PriceSchedule["PriceSchedule · 价格依据"] {
+        分项价格
+        计费单位
+        +核对适用条件()
+    }
+    class CostEstimate["CostEstimate · 费用估算"] {
+        数据齐备状态
+        分项金额
+        +核验可比基线()
+        +计算比例与费用()
+    }
+    class ValidationRun["ValidationRun · 验证运行"] {
+        运行身份
+        源码与环境
+        计划分母
+        +冻结验证条件()
+        +归档成功与失败()
+    }
+    class CleanupRecord["CleanupRecord · 清理记录"] {
+        所属资源
+        处理状态
+        +核验资源归还()
+        +标记后续阻断()
+    }
+    Identity "1" --> "0..*" ResourceUsage : 授权查看
+    Identity "1" --> "0..*" ValidationRun : 授权发起或读取
+    ValidationRun "0..1" --> "0..*" ResourceUsage : 采集
+    ValidationRun "1" --> "0..*" CleanupRecord : 记录清理过程
+    ResourceUsage "0..*" <-- "0..*" CostEstimate : 引用当前及基线用量
+    PriceSchedule "0..1" <-- "0..*" CostEstimate : 引用适用价格

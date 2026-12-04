@@ -1,0 +1,27 @@
+%% SD-UC-04 · UC-04 查看工具结果
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 工具协调
+    participant J as 状态与回执记录
+    participant S as 工具执行服务
+    Note over C,S: 已受理任务产生文件或命令操作
+    C->>C: 核验输入、执行代次与工具准入
+    alt 执行条件待满足
+        C->>J: 记录等待原因与操作身份
+        J-->>C: 记录确认
+    else 允许执行
+        C->>J: 登记工具身份与输入绑定
+        J-->>C: 登记确认
+        C->>S: 执行已登记操作
+        S-->>C: 输出、退出码或错误状态
+        C->>J: 保存成功、受控失败或未知回执
+        J-->>C: 持久确认
+    end
+    U->>W: 查看工具执行记录
+    W->>C: 查询原工具操作
+    C->>J: 读取持久回执
+    J-->>C: 原状态与结果
+    C-->>W: 输出或等待、超时、超限、未知原因
+    W-->>U: 展示工具结果及核对入口
+    Note over U,J: 未知结果衔接 UC-13；同操作重复提交衔接 UC-12

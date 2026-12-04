@@ -1,0 +1,23 @@
+%% SD-UC-14 · UC-14 查看资源用量
+sequenceDiagram
+    actor U as 个人用户或获授权演示者
+    participant W as 资源看板
+    participant C as 用量查询
+    participant J as 用量与运行记录
+    U->>W: 查看指定窗口的资源用量
+    W->>C: 身份范围、运行身份与时间窗口
+    alt 访问范围未获授权
+        C-->>W: 授权原因
+        W-->>U: 身份提示
+    else 范围已授权
+        C->>J: 聚合工位、槽位、资源积分与恢复记录
+        J-->>C: 分项用量、单位、覆盖率或查询故障
+        alt 查询成功
+            C-->>W: 有来源的指标与缺测状态
+            W-->>U: 展示用量、测量窗口与原始记录入口
+        else 查询故障
+            C-->>W: 故障原因
+            W-->>U: 保留上次更新时间并提示
+        end
+    end
+    Note over U,J: 个人数据使用租户范围；全局验证数据使用独立演示授权

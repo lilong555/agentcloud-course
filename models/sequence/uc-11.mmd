@@ -1,0 +1,24 @@
+%% SD-UC-11 · UC-11 查回任务
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 任务查询
+    participant J as 状态与回执记录
+    U->>W: 网络恢复、页面刷新或服务重启后回来
+    W->>C: 凭原会话与请求身份查询
+    alt 身份无效或服务尚未就绪
+        C-->>W: 身份或服务故障原因
+        W-->>U: 保留身份与最后数据时间
+    else 查询条件满足
+        C->>J: 读取原请求、步骤和操作回执
+        J-->>C: 已确认结果、运行记录或未决身份
+        C-->>W: 原状态与认领信息
+        alt 结果已确认
+            W-->>U: 展示原成果并继续工作
+        else 原请求运行中
+            W-->>U: 继续观察原请求
+        else 执行中断或结果未知
+            W-->>U: 展示中断点或 UC-13 核对入口
+        end
+    end
+    Note over C,J: 查询保持原执行计数；重启后的任务按持久记录呈现
