@@ -1,0 +1,26 @@
+%% SM-SUSPEND · 一次休眠操作；关联类 LifecycleOperation
+stateDiagram-v2
+    state "已登记" as Registered
+    state "等待安全点" as Draining
+    state "正在存档" as Saving
+    state "正在释放" as Releasing
+    state "已确认完成" as Completed
+    state "已确认终止" as Stopped
+    state "结果待核对" as Unknown
+    [*] --> Registered : 接受休眠操作 / 登记原身份
+    Registered --> Draining : 准备安全点 / 关闭新工具准入
+    Draining --> Saving : 工具排空 [安全点成立] / 存档
+    Draining --> Stopped : 排空超时 [取消已确认] / 恢复准入并冷却
+    Draining --> Unknown : 取消未知 / 保留屏障
+    Saving --> Releasing : 快照提交 / 绑定恢复点
+    Saving --> Unknown : 快照未知 / 保留原操作
+    Releasing --> Completed : 释放确认 / 记录休眠
+    Releasing --> Unknown : 挂起未知 / 保留资源归属
+    Completed --> [*] : 发布回执 / 本次结束
+    Stopped --> [*] : 发布原因 / 本次结束
+    Unknown --> [*] : 转 UC-13 / 保留未决记录
+    note right of Unknown
+        本次自动推进结束后，
+        会话、快照和未决回执仍保留。
+        人工按明确流程核对处置。
+    end note

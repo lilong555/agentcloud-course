@@ -1,0 +1,21 @@
+%% SM-TASK · 一次任务执行；关联类 AgentTask
+stateDiagram-v2
+    direction LR
+    state "执行中 RUNNING" as Running
+    state "已完成 COMPLETED" as Completed
+    state "需查看 NEEDS_ATTENTION" as Attention
+    state "已中断 INTERRUPTED" as Interrupted
+    [*] --> Running : 任务受理 [身份与输入已登记] / 保存执行起点
+    Running --> Running : 模型或工具进度到达 / 保存确认步骤
+    Running --> Running : 浏览器断网或刷新 / 后台继续执行
+    Running --> Completed : 最终验证完成 [验收通过] / 保存成果
+    Running --> Attention : 错误或验证失败 / 保存原因与原回执
+    Running --> Interrupted : 服务停止或重启发现遗留任务 / 保存中断点
+    Completed --> [*] : 本次执行结束 / 保留成果供 UC-11 查询
+    Attention --> [*] : 本次执行结束 / 保留依据供 UC-13 核对
+    Interrupted --> [*] : 本次执行结束 / 保留原步骤与文件
+    note right of Interrupted
+        终态表示本次任务执行结束。
+        记录与工作区继续保留；
+        后续新任务具有独立身份。
+    end note

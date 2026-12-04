@@ -1,0 +1,28 @@
+%% SD-UC-05 · UC-05 浏览文件
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 文件访问
+    participant S as 工具执行服务
+    U->>W: 打开文件区
+    W->>C: 请求授权工作区目录
+    C->>C: 核验租户、可读状态与允许工具范围
+    alt 当前需要恢复或等待容量
+        C-->>W: UC-08 / UC-09 的状态与继续条件
+        W-->>U: 展示等待与原工位身份
+    else 当前可读
+        C->>S: 列出工作区内文件
+        S-->>C: 相对路径列表或读取错误
+        C-->>W: 目录或错误原因
+        W-->>U: 文件列表
+        U->>W: 选择相对路径
+        W->>C: 读取该文件
+        alt 路径、授权或大小校验失败
+            C-->>W: 受控访问错误
+        else 文件访问合法
+            C->>S: 读取授权文件
+            S-->>C: 内容与大小或 FILE_NOT_FOUND
+            C-->>W: 原文本、空文件或缺失原因
+        end
+        W-->>U: 文件内容与身份或错误提示
+    end

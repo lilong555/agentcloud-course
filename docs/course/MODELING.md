@@ -1,191 +1,71 @@
-# 个人工作台分析模型
+# AgentCloud 分析模型
 
-分析对象为“个人工位执行任务、保存现场并继续工作”。模型依据 [SRS](SRS.md)、UC-03 和 [UC-08](USE_CASES.md#uc-08-唤醒工位)，描述领域关系、任务与会话状态、实际接口和容量恢复目标。Workstation 是工作台展示对象，名称保存在 Session；任务类型见[后台任务](../../internal/control/workbench.go)，生命周期字段见[控制器类型](../../internal/control/types.go)。运行和验收映射见[工作台交付](WORKBENCH.md)。
+**分析对象是个人用户管理多项 AI 任务的完整工作过程：建工位、发任务、读写文件、等待与恢复、查回结果。** [模型目录](../../models/README.md)包含 3 个类图视图、4 张对象状态图和 17 张顺序图，覆盖 [SRS v1.0](SRS.md) 的 16 项需求与 [17 个用例](USE_CASES.md)。
 
-## 类图
+[第 12 周交付](WEEK12.md) · [六分钟讲解稿](WEEK12_BRIEFING.md) · [模型评审](MODEL_REVIEW.md) · [需求追溯](TRACEABILITY.md)
 
-```mermaid
-classDiagram
-    class Tenant {
-        tenantID
-    }
-    class Workstation {
-        displayName
-        workspaceID
-        sessionID
-    }
-    class Session {
-        displayName
-        state
-        gate
-        epoch
-        actorUID
-    }
-    class WorkbenchTask {
-        taskID
-        prompt
-        source
-        status
-        phase
-        directory
-        steps
-    }
-    class ModelRequest {
-        logicalRequestID
-        status
-        claimedEpoch
-    }
-    class ToolReceipt {
-        toolOpID
-        payloadHash
-        status
-        result
-    }
-    class LifecycleReceipt {
-        operationID
-        action
-        status
-        retryAfter
-    }
-    class Manifest {
-        snapshotUUID
-        fidelity
-        receiptWatermark
-        retainedTagUID
-    }
-    class SchedulingDecision {
-        policy
-        observedWaiting
-        switchingCost
-        action
-    }
-    Tenant "1" --> "0..*" Workstation : 拥有
-    Workstation "1" --> "1" Session : 关联
-    Session "1" --> "0..32" WorkbenchTask : 持久保存
-    WorkbenchTask "1" --> "0..*" ModelRequest : 提交并认领
-    WorkbenchTask "1" --> "0..*" ToolReceipt : 关联实际执行
-    Session "1" --> "0..*" ModelRequest : 登记
-    Session "1" --> "0..*" ToolReceipt : 保存
-    Session "1" --> "0..*" LifecycleReceipt : 记录
-    Session "1" --> "0..1" Manifest : 引用当前恢复点
-    Session "1" --> "0..*" SchedulingDecision : 产生
-    LifecycleReceipt "0..*" --> "0..1" Manifest : 关联
-```
+## 类图与职责
 
-领域不变量：一个 workspace 对应一个持久会话；操作 ID 绑定输入；每条请求和回执属于确定租户及会话；恢复基于已提交 manifest 与身份围栏。同一工位同时执行一个任务，任务步骤引用工具回执；完成条件包含最终测试通过。
+领域类通过名词分析和职责划分得到。个人用户、课程演示者与测试成员的访问资格由 Identity 表达；推理服务和沙箱服务作为顺序图中的外部协作者。工作台负责展示，业务协调对象负责组织用例，持久记录保存确认结果。
 
-## 任务状态与执行顺序
+| 领域类 | 责任 | 主要协作者 | 用例依据 |
+| --- | --- | --- | --- |
+| Identity 用户身份 | 确认租户范围与访问角色 | Workstation、ResourceUsage、ValidationRun | UC-01～03、05～06、11、14、16～17 |
+| Workstation 工位 | 为一个工作现场提供稳定入口 | Identity、Session | UC-01～02 |
+| Session 持久会话 | 保存生命周期、请求归属与执行需求 | Workspace、AgentTask、CapacityDemand | UC-01～03、07～10 |
+| Workspace 工作区 | 管理文件归属与相对路径范围 | Session、WorkspaceFile | UC-01、05～06 |
+| WorkspaceFile 文件 | 提供内容读取、保存与摘要核验 | Workspace、ToolOperation | UC-05～06、13 |
+| AgentTask 任务 | 推进任务并保留阶段与成果 | ModelRequest、ToolOperation | UC-03～04、11 |
+| ModelRequest 模型请求 | 以稳定身份登记请求和认领结果 | Session、AgentTask | UC-03、10～11 |
+| ToolOperation 工具操作 | 绑定输入并执行合法文件或命令操作 | Workspace、OperationReceipt | UC-04、06、12 |
+| OperationReceipt 操作回执 | 保留原结果、输入绑定与核对提示 | ToolOperation、LifecycleOperation | UC-04、06、09～13 |
+| ExecutionPool 执行资源池 | 管理部署提供的并发资源预算 | Session、CapacityDemand | UC-01、07、09、14、17 |
+| CapacityDemand 容量需求 | 保留首次或恢复等待身份与计时 | Session、ExecutionPool | UC-08～10 |
+| SchedulingDecision 调度决策 | 依据等待与切换成本选择保留或休眠 | Session、LifecycleOperation | UC-07、16 |
+| LifecycleOperation 存档唤醒操作 | 组织安全点、存档、释放和恢复核验 | Session、RecoveryPoint、OperationReceipt | UC-07～08 |
+| RecoveryPoint 恢复点 | 关联快照身份、保真度和已确认结果 | Session、LifecycleOperation | UC-07～08、13、17 |
+| ResourceUsage 用量记录 | 聚合单位明确、窗口可回查的观测 | Identity、ValidationRun、CostEstimate | UC-14～17 |
+| PriceSchedule 价格依据 | 保存分项价格、单位和适用条件 | CostEstimate | UC-15 |
+| CostEstimate 费用估算 | 核验可比基线并计算已知分项 | ResourceUsage、PriceSchedule | UC-15 |
+| ValidationRun 验证运行 | 固定环境并保存完整成功、失败分母 | ResourceUsage、CleanupRecord | UC-14、16～17 |
+| CleanupRecord 清理记录 | 记录所属资源归还和后续阻断 | ValidationRun | UC-16～17 |
 
-```mermaid
-stateDiagram-v2
-    [*] --> RUNNING : 任务身份与输入持久登记
-    RUNNING --> COMPLETED : 工具结束且最终测试通过
-    RUNNING --> NEEDS_ATTENTION : 模型或工具结果需核对 / 超时 / 测试失败
-    RUNNING --> INTERRUPTED : 服务启动发现遗留执行中任务
-    COMPLETED --> COMPLETED : 原任务身份重复查询或提交
-```
+完整属性、操作和多重性见[类图阅读页](../../models/views/classes.md)。同一用户身份可以访问多个工位，每个工位对应一个持久会话，一个会话保存多条历史任务。模型把“休眠、运行、待核对”作为状态属性，把“文件、请求、回执、恢复点”作为具有独立职责的对象。
 
-任务执行期间依次更新准备项目、原始测试、等待模型、工具执行、最终验证等阶段。浏览器连接中断后，服务端任务继续运行；服务重启保留已确认步骤，遗留执行中任务显示中断记录。NEEDS_ATTENTION 与 INTERRUPTED 通过查看原请求、回执与文件核对实际结果。
+<a id="状态图草稿"></a>
 
-```mermaid
-sequenceDiagram
-    actor U as 学生
-    participant W as Web工作台
-    participant C as 协调器与后台任务
-    participant J as 持久日志
-    participant M as 模型服务
-    participant T as 工具执行环境
-    U->>W: 提交 Python 修复任务
-    W->>C: POST tasks（稳定 task_id、输入、来源）
-    C->>J: 保存 RUNNING 任务
-    C-->>W: 202 与原任务身份
-    C->>T: 写入示例并执行原始测试
-    T-->>C: 文件回执与失败输出
-    C->>J: 保存步骤与回执
-    loop 最多 12 轮真实模型交互
-        C->>M: 持久登记模型请求并派发
-        M-->>C: 助手消息与工具调用
-        C->>T: 使用稳定操作身份执行工具
-        T-->>C: 原始输出与执行回执
-        C->>J: 保存结果与阶段
-    end
-    C->>T: 恢复验收测试并执行最终验证
-    T-->>C: 测试退出码
-    C->>J: COMPLETED 或 NEEDS_ATTENTION
-    W->>C: GET workbench（刷新后仍用原会话）
-    C-->>W: 已确认任务结果和步骤
-    W-->>U: 展示代码、测试与任务状态
-```
+## 对象状态与会话状态
 
-固定修复示例按预设代码执行工具步骤，真实模型任务按上图调用模型。每个步骤的文件与测试均来自实际工具输出。
+本节提供 SRS 的状态索引，正式源文件见[状态图阅读页](../../models/views/states.md)。
 
-## 会话状态图
+| 状态图 | 对象及生命周期范围 | 正常终点 | 异常路径与后续 |
+| --- | --- | --- | --- |
+| SM-TASK | 一次 AgentTask 执行 | 最终验证通过，保留成果 | 模型或工具错误进入需查看；服务停止或遗留执行进入已中断；原步骤供 UC-11 / UC-13 查询 |
+| SM-SUSPEND | 一次休眠 LifecycleOperation | 快照与资源释放均确认 | 排空超时需确认屏障取消；快照或挂起未知转 UC-13 |
+| SM-RESUME | 一次唤醒 LifecycleOperation | 恢复身份与水位核验通过 | 容量不足保留原需求；身份冲突或恢复未知转 UC-13 |
+| SM-TOOL | 一次 ToolOperation 尝试 | 成功或受控错误已确认 | 准入等待、执行超时、执行服务结果未知；原回执由 UC-12 复用、UC-13 核对 |
 
-```mermaid
-stateDiagram-v2
-    [*] --> QUEUED : 持久登记创建身份
-    QUEUED --> CREATING : 获得执行配额
-    CREATING --> RUNNING : 环境准备并持久确认
-    CREATING --> RECOVERY_REQUIRED : 创建结果未知
-    RUNNING --> QUIESCING : 决定存档并关闭新工具准入
-    QUIESCING --> CHECKPOINTED : 工具排空且快照已提交
-    QUIESCING --> SUSPENDED : 存档挂起已确认
-    QUIESCING --> RUNNING : 排空超时后取消屏障已确认
-    CHECKPOINTED --> SUSPENDED : 复用安全点挂起
-    CHECKPOINTED --> RESUMING : 恢复准备
-    SUSPENDED --> SUSPENDED : 持久登记返回需求并等待配额
-    SUSPENDED --> RESUMING : 获得配额且后端容量可用
-    RESUMING --> RUNNING : 身份校验通过并推进 epoch
-    RESUMING --> SUSPENDED : 权威确认容量拒绝且原身份保持
-    RUNNING --> RECOVERY_REQUIRED : 工具结果未知
-    QUIESCING --> RECOVERY_REQUIRED : 取消或快照结果未知
-    RESUMING --> RECOVERY_REQUIRED : 恢复结果未知
-    CHECKPOINTED --> RECOVERY_REQUIRED : 持久状态需核对
-```
+持久会话通过多次生命周期操作持续存在。工作台显示由三个维度组合而成：**会话生命周期、模型请求状态、容量等待**。例如模型等待可发生在 RUNNING 或 SUSPENDED，恢复容量不足时会话保留已确认的 SUSPENDED 状态与原恢复点。
 
-会话生命周期中每条箭头表示一个条件明确的流程。SUSPENDING 等实现中间态可在详细设计继续展开。RECOVERY_REQUIRED 的后续处置依赖核对结果，当前用例保存材料并提示人工处理。
+一次休眠操作经过安全点、快照与释放；对应会话的 QUIESCING、CHECKPOINTED / SUSPENDING、SUSPENDED。一次唤醒操作经过容量等待、恢复、核验；对应 SUSPENDED、RESUMING、RUNNING。结果未知时会话进入 RECOVERY_REQUIRED，工具写入准入保持关闭，恢复材料供核对。
 
-工作台采用三个正交维度组合文字状态：生命周期、模型请求状态、容量等待。模型等待可以发生在 RUNNING 或 SUSPENDED；恢复容量回执可以是 WAITING_CAPACITY，确认容量拒绝后会话保持 SUSPENDED。首次准入采用 QUEUED，和已登记唤醒需求按持久时间共用 FIFO 队列；创建与恢复在同一锁内预留执行槽位。页面据三者展示“工作中”“等待模型”“已休眠”“唤醒中”“等待容量”或“需要核对”。
+四个状态图的终态表示本次自动执行结束。未知结果的终态保留未决状态，人工处置依照明确确认的流程继续。浏览器刷新只改变观察连接，后台任务和持久记录按服务端状态继续。
 
-执行配额占用覆盖 CREATING、RUNNING、QUIESCING、CHECKPOINTED、RESUMING 和 RECOVERY_REQUIRED。SUSPENDED 与 QUEUED 等待配额。工具阶段通过活动工具与任务阶段确认安全点，等待模型时允许调度器存档；未知结果持续保留原配额，供后续核对。
+## 用例与协作
 
-## 容量恢复顺序图
+每个用例使用一张以 `SD-UC-xx` 编号的[顺序图](../../models/views/sequences.md)。分析参与者使用业务职责命名，例如工位管理、任务协调、文件访问、恢复协调；详细设计可以将相关职责放在同一服务中实现。
 
-```mermaid
-sequenceDiagram
-    actor U as 个人用户
-    participant W as Web工作台
-    participant C as 协调器
-    participant J as 持久日志
-    participant S as 沙箱与快照服务
-    U->>W: 继续休眠工位（UC-08）
-    W->>C: 原会话身份与返回需求
-    C->>J: 持久登记需求及操作身份
-    C->>C: 按 FIFO 等待并预留执行槽位
-    C->>S: 查询后端容量并尝试恢复
-    alt 权威确认容量不足且原快照身份保持
-        S-->>C: 容量拒绝及原 SUSPENDED 身份
-        C->>J: WAITING_CAPACITY 和 Retry-After
-        C-->>W: 等待容量
-        W-->>U: 队列位置与状态
-        W->>C: 按约定时间查询或复用原操作
-        C->>S: 继续恢复
-    end
-    alt 恢复明确成功
-        S-->>C: 恢复身份、fidelity 和水位
-        C->>J: 校验并提交新 epoch、RUNNING / OPEN
-        C-->>W: 确认运行及恢复耗时
-        W->>C: 读取原标记文件
-        C->>S: file_read（新 epoch）
-        S-->>C: 内容和工具结果
-        C->>J: 保存工具回执
-        C-->>W: 文件内容和持久结果
-        W-->>U: 原文件与继续任务入口
-    else 恢复或身份结果未知
-        C->>J: 保留原身份和 RECOVERY_REQUIRED
-        C-->>W: 核对提示与允许的后续动作
-        W-->>U: 查看异常详情（UC-13）
-    end
-```
+| 用例组 | 顺序图 | 主要交互 |
+| --- | --- | --- |
+| 工位与任务 | SD-UC-01～04 | 身份校验、持久登记、模型生成、工具执行、结果查询 |
+| 文件与资源流转 | SD-UC-05～09 | 合法路径、文件写入、工具安全点、快照、恢复、容量等待 |
+| 状态与可靠性 | SD-UC-10～13 | 确认状态、刷新查回、复用回执、未知结果只读核对 |
+| 用量与受控验证 | SD-UC-14～17 | 授权数据、采样窗口、费用输入、完整分母、资源清理 |
 
-评审重点：领域对象与需求一致；图中的每条事件有明确来源；容量等待和未知结果均有备选流；Web 状态来自已确认记录。后续设计继续细化接口、并发和恢复围栏，图与需求变更同步进入 PR。
+所有读写与查询继承用例的身份前置条件。文件访问进一步校验路径和大小；副作用操作使用稳定身份绑定输入，复用原回执。状态记录在业务调用后返回确认，图中保留成功、等待、受控失败及未知分支。
+
+## 追溯与核验
+
+[追溯矩阵](TRACEABILITY.md)从需求指向用例和顺序图，再从用例指向领域类、关键状态与故事 Issue。每个模型元素使用稳定标识，例如 `CD-LIFECYCLE.RecoveryPoint`、`SM-RESUME.Unknown`、`SD-UC-08`。
+
+生成与检查命令、固定渲染器和离线页面见[模型目录](../../models/README.md)。模型自查和课堂互查分别记录在[模型评审](MODEL_REVIEW.md)。课程验收目标与实际交付证据按 [SRS](SRS.md)、[证据索引](EVIDENCE.md)和故事 Issue 核对。

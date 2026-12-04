@@ -49,6 +49,15 @@ jobs:
           node-version: '24'
       - name: Verify course requirement traceability
         run: python3 scripts/course_requirements.py check --published
+      - name: Verify analysis models and generated reading views
+        run: python3 scripts/course_models.py check
+      - name: Render analysis models with pinned Mermaid
+        run: |
+          mkdir -p artifacts/course-models
+          curl -fSL --retry 1 --connect-timeout 15 --max-time 90 \
+            https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js \
+            -o artifacts/course-models/mermaid-11.12.2.min.js
+          node scripts/render_course_models.mjs
       - name: Prepare locked Substrate source
         run: python3 scripts/upstream.py --fetch substrate
       - name: Verify contracts and runtime
@@ -70,4 +79,5 @@ jobs:
             docs/evidence/logs/local-*/
             artifacts/workbench-browser/
             artifacts/workbench-shared/
+            artifacts/course-models/
           retention-days: 7

@@ -1,0 +1,24 @@
+%% SM-RESUME · 一次唤醒操作；关联类 LifecycleOperation
+stateDiagram-v2
+    state "已登记" as Registered
+    state "等待容量" as Waiting
+    state "正在恢复" as Restoring
+    state "容量拒绝已确认" as CapacityRejected
+    state "已确认完成" as Completed
+    state "结果待核对" as Unknown
+    [*] --> Registered : 接受唤醒操作 / 登记原身份
+    Registered --> Waiting : 登记返回需求 / 保留恢复点
+    Waiting --> Waiting : 容量不足或依赖故障 / 保留身份
+    Waiting --> Restoring : 容量可用 [恢复点有效] / 恢复
+    Waiting --> Unknown : 原身份未知 / 保留材料
+    Restoring --> CapacityRejected : 容量拒绝 [原身份保持] / 保存证明
+    CapacityRejected --> Waiting : 继续等待 / 沿原操作
+    Restoring --> Completed : 恢复成功 [身份与水位一致] / 开放准入
+    Restoring --> Unknown : 身份冲突或恢复未知 / 关闭写入
+    Completed --> [*] : 发布回执 / 本次结束
+    Unknown --> [*] : 转 UC-13 / 保留未决记录
+    note right of Unknown
+        本次自动推进结束后，
+        会话、恢复点和未决回执仍保留。
+        人工按明确流程核对处置。
+    end note

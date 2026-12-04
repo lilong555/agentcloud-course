@@ -1,0 +1,28 @@
+%% SD-UC-13 · UC-13 核对未知结果
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 恢复核对
+    participant J as 状态与回执记录
+    participant S as 沙箱与快照服务
+    U->>W: 打开异常详情
+    W->>C: 查询原未知操作
+    C->>J: 读取未决身份、恢复提示与材料
+    J-->>C: 原记录或存储故障
+    alt 记录可读
+        C-->>W: 操作身份、原因与允许的只读范围
+        W-->>U: 展示核对依据
+        opt 用户选择允许的只读检查
+            U->>W: 请求核对文件
+            W->>C: 原身份与受限路径
+            C->>S: 执行允许的只读检查
+            S-->>C: 文件证据或检查条件不足
+            C-->>W: 检查结果及原未决状态
+            W-->>U: 可记录的核对依据
+        end
+        Note over U,J: 人工记录依据，后续处置按明确确认的流程继续；原写入准入保持关闭
+    else 存储故障
+        C-->>W: 服务就绪异常与原身份
+        W-->>U: 保留故障提示与已知材料
+    end
+    Note over C,J: 重启后由持久记录重建同一未决身份
