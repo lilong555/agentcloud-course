@@ -24,11 +24,54 @@ import (
 type LocalBackend struct {
 	Root       string
 	AllowShell bool
+	BindRoot   string
 }
 
 func (b *LocalBackend) Name() string { return "local-process" }
 func (b *LocalBackend) workspace(s *Session) string {
+	if s.LocalDirectory != "" {
+		return s.LocalDirectory
+	}
 	return filepath.Join(b.Root, "workspaces", s.TenantID, s.WorkspaceID)
+}
+
+func (b *LocalBackend) bindDirectory(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	if b.BindRoot == "" || !filepath.IsAbs(path) {
+		return "", problem(400, "workspace_binding_disabled", "本地目录绑定需要配置可信工作区根目录和绝对路径")
+	}
+	root, err := filepath.EvalSymlinks(b.BindRoot)
+	if err != nil {
+		return "", err
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", problem(400, "workspace_directory_missing", "待绑定的工作目录需要先创建")
+	}
+	relative, err := filepath.Rel(root, resolved)
+	if err != nil || relative == "." || !filepath.IsLocal(relative) {
+		return "", problem(400, "workspace_outside_root", "工作目录需要位于配置的可信根目录内")
+	}
+	info, err := os.Stat(resolved)
+	if err != nil || !info.IsDir() {
+		return "", problem(400, "workspace_not_directory", "绑定目标需要为目录")
+	}
+	return resolved, nil
+}
+
+func directoriesOverlap(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	for _, pair := range [][2]string{{a, b}, {b, a}} {
+		rel, err := filepath.Rel(pair[0], pair[1])
+		if err == nil && filepath.IsLocal(rel) {
+			return true
+		}
+	}
+	return false
 }
 func (b *LocalBackend) Ensure(ctx context.Context, s *Session) (Actor, error) {
 	if err := ctx.Err(); err != nil {

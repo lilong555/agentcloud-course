@@ -52,6 +52,16 @@
 
 工作台的 `resources` 包含 `config`、`host`、`running`、`queued`、`reserved_bytes`、`jobs`。主机观测与预算统计覆盖当前服务；`jobs` 明细按租户返回，含工位、工具身份、等待原因和采样数据。工具结果的 `usage` 保存 RSS 采样峰值、CPU 时间、线程预算与 `group_drained`。清理未确认时保留预算，资源任务状态为 `CLEANUP_REQUIRED`。指标采集及进程组范围见[资源执行设计](course/RESOURCE_EXECUTION.md)。
 
+## cgroup 执行与外部工作目录
+
+`--tool-cgroup-root` 指定委派的 cgroup v2 根目录，需要 memory/pids 控制器；`--tool-pids` 默认 128。内存硬上限取 `--tool-memory-mb`，工具 swap 设为 0。可选 `--tool-cpu-percent` 设置 CPU 时间配额，100 对应一个核心，需要 cpu 控制器。CLI 通过 `scripts/cgroup_run.py` 或 `make workbench` 的 `--cgroup` 托管启动。
+
+`resources.accounting=linux_cgroup_v2` 时，`usage` 包含 `memory_bytes`、`peak_memory_bytes`、`tasks`、`oom_kills`、`cpu_ms`、`cpu_throttled_us` 和 `group_drained`。`resources.enforcement` 为 `cgroup_v2_memory_pids` 或 `cgroup_v2_memory_pids_cpu`。命令执行前进入内核组，正常结束、取消和重启恢复均清理相应后代。
+
+`--local-workspace-root` 启用外部工作目录绑定，适用于单个可信租户的本地资源模式。创建会话可传 `local_directory`：现有绝对目录，真实路径位于可信根目录下。目录身份参与会话幂等校验，同目录及父子目录重叠绑定返回 `workspace_busy`。
+
+外部目录生命周期由调用方管理，checkpoint/suspend/resume 返回 `409 external_workspace_lifecycle`。工作台会话带 `external_workspace=true`，`external_tools` 按入队时间返回最近 12 条 shell 回执视图，包含操作 ID、状态、退出码、输出与资源统计。视图输出最多 8000 字符，完整结果通过原工具查询接口读取。
+
 ## 持久语义
 
 工具 ID 绑定业务输入，同一输入重试返回原持久回执。恢复后的新 epoch 可读取同一 ID 的原结果。新工具须使用当前 epoch，并通过 OPEN gate。工具执行前记录 RUNNING；完成后发布终态与连续 receipt 水位。

@@ -12,7 +12,7 @@
 | --- | --- |
 | [三分钟演示与讲稿](DEMO.md) | 操作顺序、开场、收尾与现场准备 |
 | [资源执行设计](RESOURCE_EXECUTION.md) | 命令准入、实际资源采样、取消与清理、需求验收映射 |
-| [SuperAgent 参考与接入方案](SUPERAGENT.md) | DeepSeek 官方原型、工具适配位置与接入任务 |
+| [SuperAgent 工具接入](SUPERAGENT.md) | DeepSeek 官方工具管线、共享目录、内核限额与后续 Ticket 接入 |
 | [产品故事](PRODUCT_STORY.md) | 为谁服务、解决什么问题、用户如何完成任务 |
 | [选题与交付计划](PROJECT.md) | 产品目标、核心技术、课程验收与当前重点 |
 | [第 03 课交付](LESSON03.md) · [汇报材料](LESSON03_BRIEFING.md) | 课堂要求、需求评审与发布入口 |
@@ -30,9 +30,11 @@
 
 ## 当前演示交付
 
-默认工作台按“同时派单 → 查看资源 → 有序执行 → 验收成果”完成三批数据处理，每批生成并校验 20 万条样例记录。页面展示 CPU、可用内存、命令进程组 RSS 与等待原因，文件成果和操作回执持续保留。
+默认工作台按“同时派单 → 查看资源 → 有序执行 → 验收成果”完成三批数据处理，每批生成并校验 20 万条样例记录。页面展示 CPU、可用内存、命令资源用量与等待原因，文件成果和操作回执持续保留。
 
 [运行画面](diagrams/workbench-resources-active.png) · [桌面画面](diagrams/workbench-resources-desktop.png) · [手机画面](diagrams/workbench-resources-mobile.png) · [资源验收](../evidence/workbench-resources.json) · [Issue #34](https://github.com/lilong555/agentcloud-course/issues/34)
+
+Harness 演示通过官方工具管线运行三条预设命令，在同一工作台查看内核内存峰值、回执和文件成果。[启动入口](../../adapters/superagent/README.md) · [运行画面](diagrams/workbench-harness-active.png) · [内核与工具验收](../evidence/resource-acceptance.json) · [Issue #35](https://github.com/lilong555/agentcloud-course/issues/35)。
 
 有状态演示通过独立配置验证三项研发任务共享两个执行配额、等待期间存档让位与恢复接续。[共享配额验收](../evidence/workbench-shared.json)与[手动文件连续性验收](../evidence/workbench-browser.json)保存对应记录。
 

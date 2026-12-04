@@ -13,3 +13,7 @@ AI 辅助用于资料整理、文档起草、代码建议与测试设计。提�
 ## 本地资源执行交付
 
 AI 辅助实现工具队列、内存与压力准入、线程配置、资源看板及课程说明。核验入口为 `make check` 和 `node scripts/workbench_browser.mjs --resources`，证据包含真实数据处理、进程清理与浏览器报告。使用范围和后续接入见 [RESOURCE_EXECUTION.md](RESOURCE_EXECUTION.md)。
+
+## 内核限额与 Harness 接入
+
+2026-12-03～04，OpenAI Codex 辅助实现 cgroup v2 托管、单命令内存/进程数/可选 CPU 配额、后代与崩溃清理、可信工作目录绑定、Harness 前台工具插件、三任务演示和资源回执展示。核验使用真实 Linux 内核、锁定版本 Cordis 与 ToolRuntime、Go 竞态检查、浏览器流程与实际文件摘要；本机 CPU 控制器未委派，相关用例记录跳过。完整模型 Ticket、用户试用与成员评审按实际记录补充。[验收入口](RESOURCE_EXECUTION.md) · [Issue #35](https://github.com/lilong555/agentcloud-course/issues/35)。

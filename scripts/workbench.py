@@ -20,9 +20,18 @@ def main():
     parser.add_argument('--tool-threads', type=int, default=min(2, os.cpu_count() or 1), help='每个命令的协作式线程预算')
     parser.add_argument('--tool-memory-mb', type=int, default=512, help='单条 shell 命令内存准入估计 MiB')
     parser.add_argument('--host-reserve-mb', type=int, default=1024, help='主机内存预留 MiB')
+    parser.add_argument('--cgroup', action='store_true', help='通过 systemd 用户服务启用内存和进程数硬限额')
+    parser.add_argument('--tool-pids', type=int, default=128, help='cgroup 单命令进程与线程数上限')
+    parser.add_argument('--tool-cpu-percent', type=int, default=0, help='cgroup CPU 配额，100 为一个核心，0 沿用系统配置')
+    parser.add_argument('--local-workspace-root', type=Path, help='允许 Harness 绑定的本机可信目录根路径')
     parser.add_argument('--manual', action='store_true', help='使用手动休眠与唤醒')
     parser.add_argument('--rehearsal', action='store_true', help='离线演练：预设工具回复，每轮等待 6 秒')
     args = parser.parse_args()
+    if args.cgroup and args.slots is not None:
+        parser.error('cgroup 参数用于本地资源模式')
+    if args.cgroup and not os.environ.get('AGENTCLOUD_CGROUP_ROOT'):
+        os.execv(sys.executable, [sys.executable, str(ROOT / 'scripts/cgroup_run.py'), '--',
+                                 sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
     if not 1 <= args.port <= 65535:
         parser.error('端口需要在 1～65535 之间')
     if args.slots is not None and not 1 <= args.slots <= 256:
@@ -64,6 +73,11 @@ def main():
         command += ['--local-resources', '--tool-concurrency', str(args.tool_concurrency),
                     '--tool-threads', str(args.tool_threads), '--tool-memory-mb', str(args.tool_memory_mb),
                     '--host-reserve-mb', str(args.host_reserve_mb)]
+        if args.cgroup:
+            command += ['--tool-cgroup-root', os.environ['AGENTCLOUD_CGROUP_ROOT'],
+                        '--tool-pids', str(args.tool_pids), '--tool-cpu-percent', str(args.tool_cpu_percent)]
+        if args.local_workspace_root:
+            command += ['--local-workspace-root', str(args.local_workspace_root.resolve())]
     if args.slots is not None and not args.manual:
         command += ['--enable-autonomous-scheduler', '--scheduler-policy', 'agentcloud-v2']
     if args.rehearsal:

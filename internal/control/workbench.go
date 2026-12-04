@@ -87,8 +87,10 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 			}
 			sort.Slice(tasks, func(i, j int) bool { return tasks[i].CreatedAt.Before(tasks[j].CreatedAt) })
 			views = append(views, map[string]any{
-				"operations": operations,
-				"session_id": s.SessionID, "display_name": s.DisplayName, "state": s.State,
+				"external_workspace": s.LocalDirectory != "",
+				"external_tools":     externalToolViews(s),
+				"operations":         operations,
+				"session_id":         s.SessionID, "display_name": s.DisplayName, "state": s.State,
 				"gate": s.Gate, "epoch": s.Epoch, "tasks": tasks, "updated_at": s.UpdatedAt,
 				"actual_fidelity": s.ActualFidelity, "manifest": s.Manifest,
 				"active_tools":   s.ActiveTools,

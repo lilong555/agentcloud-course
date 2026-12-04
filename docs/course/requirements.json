@@ -196,13 +196,14 @@
         "EV-02",
         "EV-03",
         "EV-13",
-        "EV-15"
+        "EV-15",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "用助手调试代码的个人开发者",
       "want": "看到工具输出、退出码及执行状态",
       "benefit": "判断任务是否完成并定位失败步骤",
-      "implementation": "已实现工具回执、全局 shell 队列和取消；任务步骤保留进程组 RSS 采样峰值、CPU 时间与清理结果，详见 RESOURCE_EXECUTION.md 和 Issue #34",
+      "implementation": "已实现 shell 全局队列与持久回执；cgroup 内核资源统计、取消清理和 Harness 前台工具回执可在工作台查看，见 Issue #34、#35",
       "acceptance": [
         {
           "given": "工位已获得执行资源且工具 gate 为 OPEN",
@@ -351,13 +352,14 @@
         "EV-02",
         "EV-05",
         "EV-14",
-        "EV-15"
+        "EV-15",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "在共享环境继续任务的学生",
       "want": "知道工位是否正在等待执行资源",
       "benefit": "能区分容量排队与任务失败",
-      "implementation": "本地资源模式展示并发预算、内存与压力等待原因；有状态模式保留首次准入和恢复排队",
+      "implementation": "本地资源模式展示并发、内存与压力等待；Harness 工具共用同一队列，cgroup 提供单命令硬限额；有状态模式保留首次准入和恢复排队",
       "acceptance": [
         {
           "given": "四个热槽位已占用且另一个工位发起恢复",
@@ -443,13 +445,14 @@
       "evidence": [
         "EV-02",
         "EV-03",
-        "EV-13"
+        "EV-13",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "遇到响应延迟的个人开发者",
       "want": "重复点击时沿用同一操作身份",
       "benefit": "能够确认原操作结果并维持副作用一致性",
-      "implementation": "任务和工具沿用原身份与回执；已验证重复任务提交保持原执行次数",
+      "implementation": "原任务和工具身份复用原回执；官方 Harness 管线已验证同 callId 重放及变更输入冲突",
       "acceptance": [
         {
           "given": "工具操作已有终态回执",
@@ -509,13 +512,14 @@
         "EV-01",
         "EV-07",
         "EV-14",
-        "EV-15"
+        "EV-15",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "关注使用开销的个人用户",
       "want": "分别看到工位总数、热槽位和资源积分",
       "benefit": "理解多个工位怎样共享执行资源",
-      "implementation": "本地资源看板展示 Linux/WSL CPU、可用内存、进程组 RSS、命令预算及等待队列；有状态槽位和费用使用各自口径",
+      "implementation": "资源看板展示 Linux/WSL CPU、可用内存、命令用量、峰值与等待；cgroup 模式展示内核内存和进程/线程数，有状态槽位和费用沿用各自口径",
       "acceptance": [
         {
           "given": "有固定运行身份、测量窗口和后端资源记录",
@@ -694,13 +698,14 @@
         "EV-09",
         "EV-13",
         "EV-14",
-        "EV-15"
+        "EV-15",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "复查交付的测试成员",
       "want": "获得源码、配置、种子、命令和清理记录",
       "benefit": "按同一协议复现结果",
-      "implementation": "make workbench 默认本地资源模式；--slots 2 --rehearsal 启用有状态演练；三条浏览器路径保存实际报告、源码摘要、截图与清理记录",
+      "implementation": "本地资源、有状态演练及 cgroup/Harness 前台工具演示具备启动入口、锁定依赖、源码摘要、实际报告与桌面/手机截图，见 WORKBENCH.md",
       "acceptance": [
         {
           "given": "一份冻结的交付记录",
@@ -796,13 +801,14 @@
         "EV-02",
         "EV-03",
         "EV-11",
-        "EV-13"
+        "EV-13",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "把代码与数据保存在云端的个人用户",
       "want": "工位和文件按身份隔离",
       "benefit": "自己的数据只向授权身份提供",
-      "implementation": "Web 登录、HttpOnly 会话、来源校验、租户与目录隔离有自动验证；完整 SRS 数量指标按实际验收记录",
+      "implementation": "已验证登录、HttpOnly、来源和租户校验；外部目录绑定限定单租户、可信根目录并拒绝重叠，完整 SRS 指标按实际验收记录",
       "acceptance": [
         {
           "given": "两个租户各有独立工位和不同文件标记",
@@ -831,13 +837,14 @@
         "EV-11",
         "EV-13",
         "EV-14",
-        "EV-15"
+        "EV-15",
+        "EV-16"
       ],
       "assignee": "lilong555",
       "role": "经历短暂服务中断的个人用户",
       "want": "恢复服务后查回已确认结果并知道待处理异常",
       "benefit": "继续原任务并判断下一步操作",
-      "implementation": "已验收正常关闭清理运行命令、取消尚未执行的队列并保留回执，服务重启后数据成果可查询；崩溃后运行结果进入核对，完整 SRS 指标按专门验收记录",
+      "implementation": "已验收关闭、取消、cgroup 后代清理、OOM 与协调器崩溃后清理；重启可查询已确认成果，运行中断保留原回执供核对，完整 SRS 指标按实际验收记录",
       "acceptance": [
         {
           "given": "持久存储健康、20 条已确认回执及稳定运行的后端依赖",

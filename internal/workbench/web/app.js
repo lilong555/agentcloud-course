@@ -33,19 +33,19 @@ function updateControls() {
   for (const card of document.querySelectorAll('.station')) card.disabled = busy;
   const s = current();
   const running = s?.state === 'RUNNING' && s?.gate === 'OPEN';
-  const active = s?.tasks.some((t) => t.status === 'RUNNING');
+  const active = s?.tasks.some((t) => t.status === 'RUNNING') || s?.external_tools?.some(t => ['QUEUED', 'RUNNING'].includes(t.status));
   const accessible = running || (data.scheduler_enabled && data.pool?.limit > 0 && s && s.state !== 'RECOVERY_REQUIRED');
   $('submit-task').disabled = busy || !accessible || active || !data.tasks_enabled || ($('task-source').value === 'model' && !data.model_configured);
   $('save-file').disabled = busy || !accessible || active;
   $('refresh-files').disabled = busy || !accessible;
-  $('lifecycle').disabled = busy || !s || !['RUNNING', 'SUSPENDED', 'CHECKPOINTED'].includes(s.state);
+  $('lifecycle').disabled = busy || !s || s.external_workspace || !['RUNNING', 'SUSPENDED', 'CHECKPOINTED'].includes(s.state);
   $('new-workstation').disabled = busy;
   $('shared-example').disabled = busy || !data.scheduler_enabled;
   $('team-source').disabled = busy;
   $('task-template').disabled = busy || active;
   $('demo-next').disabled = busy || active;
   $('open-result').disabled = busy || active;
-  $('verify-continuity').disabled = busy || active;
+  $('verify-continuity').disabled = busy || active || s?.external_workspace;
   $('new-file').disabled = busy;
   $('file-name').disabled = busy;
   $('file-content').disabled = busy;
@@ -112,7 +112,7 @@ async function refresh() {
     render();
     $('connection').textContent = `已同步 · ${new Date().toLocaleTimeString('zh-CN')}`;
     $('reconnect').hidden = true;
-    timer = setTimeout(refresh, data.sessions.some(s => s.tasks.some(t => t.status === 'RUNNING')) ? 600 : 2000);
+    timer = setTimeout(refresh, data.resources || data.sessions.some(s => s.tasks.some(t => t.status === 'RUNNING')) ? 600 : 2000);
   } catch (err) {
     if (err.status !== 401) {
       notice(err.message); $('connection').textContent = '连接已暂停'; $('reconnect').hidden = false;
@@ -198,14 +198,14 @@ function render() {
   $('stat-total').textContent = data.sessions.length;
   $('stat-running').textContent = data.sessions.filter((s) => s.state === 'RUNNING').length;
   $('stat-sleeping').textContent = data.sessions.filter((s) => s.state === 'SUSPENDED').length;
-  $('stat-completed').textContent = data.sessions.reduce((n, s) => n + s.tasks.filter((t) => t.status === 'COMPLETED').length, 0);
+  $('stat-completed').textContent = data.sessions.reduce((n, s) => n + s.tasks.filter((t) => t.status === 'COMPLETED').length + (s.external_tools || []).filter(t => t.status === 'COMPLETED' && t.exit_code === 0).length, 0);
   renderPool();
   renderResources();
   renderGuide();
   renderDispatch();
   $('environment').textContent = data.resources ? '本机资源调度 · 实测占用' : data.backend === 'local-process' ? '本机演示 · 文件存档' : '云端沙箱 · 实时连接';
   $('empty').hidden = data.sessions.length > 0;
-  const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.active_tools, s.tasks.map(t => [t.status, t.phase, t.waiting_model])]).concat([selected]));
+  const cards = JSON.stringify(data.sessions.map(s => [s.session_id, s.display_name, s.state, s.queue_position, s.active_tools, s.tasks.map(t => [t.status, t.phase, t.waiting_model]), s.external_tools?.map(t => [t.status, t.exit_code])]).concat([selected]));
   if (cards !== stationSignature) {
     const focused = document.activeElement?.dataset.session;
     $('stations').replaceChildren(...data.sessions.map((s) => {
@@ -214,9 +214,11 @@ function render() {
       card.dataset.session = s.session_id;
       card.setAttribute('aria-pressed', String(s.session_id === selected));
       const top = node('div', '', 'station-top');
-      const active = s.tasks.find((t) => t.status === 'RUNNING');
+      const external = s.external_tools?.at(-1);
+      const active = s.tasks.find((t) => t.status === 'RUNNING') || (external && ['QUEUED', 'RUNNING'].includes(external.status) ? { phase: external.status === 'QUEUED' ? '等待资源预算' : '工具执行中' } : null);
       top.append(node('span', s.state === 'SUSPENDED' ? '☾' : '⌘', 'station-icon'), node('span', s.queue_position ? `等待槽位 · 第 ${s.queue_position} 位` : s.state === 'SUSPENDED' && active?.waiting_model ? '等待回复 · 槽位已释放' : s.state === 'RUNNING' && active ? active.phase : stateLabels[s.state] || s.state, `status ${s.state === 'SUSPENDED' ? 'sleep' : s.state === 'RECOVERY_REQUIRED' ? 'error' : active ? 'busy' : ''}`));
-      card.append(top, node('h3', s.display_name || '未命名工位'), node('p', s.tasks.at(-1)?.status === 'COMPLETED' ? '✓ 测试通过 · 成果已保留' : s.tasks.length ? `${s.tasks.length} 个任务 · 进度自动保存` : '独立工作区 · 随时开始'));
+      const summary = s.external_workspace ? external?.status === 'COMPLETED' && external.exit_code === 0 ? '✓ 工具完成 · 成果已保留' : external?.status === 'COMPLETED' ? `退出码 ${external.exit_code} · 查看工具输出` : 'Harness 工位 · 工具回执已连接' : s.tasks.at(-1)?.status === 'COMPLETED' ? '✓ 测试通过 · 成果已保留' : s.tasks.length ? `${s.tasks.length} 个任务 · 进度自动保存` : '独立工作区 · 随时开始';
+      card.append(top, node('h3', s.display_name || '未命名工位'), node('p', summary));
       card.addEventListener('click', () => selectStation(s.session_id));
       return card;
     }));
@@ -226,10 +228,12 @@ function render() {
   const s = current(); $('workspace').hidden = !s;
   if (s) {
     $('workspace-title').textContent = s.display_name || '我的工位';
-    $('workspace-state').textContent = `${stateLabels[s.state] || s.state} · ${s.actual_fidelity === 'MEMORY' ? '内存与文件现场' : '文件现场存档'}${s.manifest ? ' · 已有恢复点' : ''}`;
+    $('workspace-state').textContent = s.external_workspace ? 'Harness 共用工作目录 · 命令与文件记录' : `${stateLabels[s.state] || s.state} · ${s.actual_fidelity === 'MEMORY' ? '内存与文件现场' : '文件现场存档'}${s.manifest ? ' · 已有恢复点' : ''}`;
+    $('task-form').hidden = !!s.external_workspace;
+    $('lifecycle').hidden = !!s.external_workspace;
     $('scheduler-reason').textContent = schedulerDescription(s);
     $('lifecycle').textContent = ['SUSPENDED', 'CHECKPOINTED'].includes(s.state) ? '唤醒并继续' : '休眠存档';
-    const signature = JSON.stringify([s.session_id, s.tasks]);
+    const signature = JSON.stringify([s.session_id, s.tasks, s.external_tools]);
     if (signature !== feedSignature) {
       const feed = $('task-feed');
       const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
@@ -241,16 +245,26 @@ function render() {
           const details = node('details', ''); details.dataset.step = `${task.task_id}-${index}`;
           details.open = openSteps.has(details.dataset.step) || (!feedSignature && index === task.steps.length - 1 && task.status === 'COMPLETED');
           details.append(node('summary', step.title), node('pre', step.output));
-          if (step.usage) details.append(node('p', `进程组 RSS 采样峰值 ${bytes(step.usage.sampled_peak_rss_bytes)} · CPU 时间 ${step.usage.cpu_ms} ms · ${step.usage.group_drained ? '进程组已清理' : '清理待核对'}`, 'caption'));
+          if (step.usage) {
+            const usage = step.usage, memory = usage.source === 'linux_cgroup_v2' ? `内核内存峰值 ${bytes(usage.peak_memory_bytes)}` : `进程组 RSS 采样峰值 ${bytes(usage.sampled_peak_rss_bytes)}`;
+            details.append(node('p', `${memory} · CPU 时间 ${usage.cpu_ms} ms · ${usage.group_drained ? '执行范围已清理' : '清理待核对'}${usage.oom_kills ? ` · 内存超限终止 ${usage.oom_kills} 次` : ''}`, 'caption'));
+          }
           article.append(details);
         });
         if (task.summary) article.append(node('p', task.summary, 'result'));
         if (task.error) article.append(node('p', task.error, 'error'));
         return article;
       });
+      for (const tool of s.external_tools || []) {
+        const article = node('article', '', 'task-entry');
+        const status = { QUEUED: '等待资源', RUNNING: '命令执行中', COMPLETED: '执行已完成', CANCELED: '已取消', OUTCOME_UNKNOWN: '请核对执行结果' };
+        article.append(node('span', status[tool.status] || tool.status, 'chip'), node('p', tool.tool_op_id, 'caption'), node('pre', tool.output || tool.error || '工具回执已登记。'));
+        if (tool.status === 'COMPLETED') article.append(node('p', `退出码 ${tool.exit_code}${tool.usage?.peak_memory_bytes ? ` · 内核内存峰值 ${bytes(tool.usage.peak_memory_bytes)}` : ''}`, 'caption'));
+        entries.push(article);
+      }
       if (!entries.length) {
         const welcome = node('div', '', 'welcome');
-        welcome.append(node('strong', '工位准备好了，开始一个小任务吧。'), node('p', '试试修复 Python 项目：先看失败测试，再修改代码，最后确认测试通过。你也可以在右侧保存自己的笔记。'));
+        welcome.append(node('strong', s.external_workspace ? 'Harness 工位已连接。' : '工位准备好了，开始一个小任务吧。'), node('p', s.external_workspace ? '工具命令在此展示进度与结果，右侧可浏览同一工作目录。' : '试试修复 Python 项目：先看失败测试，再修改代码，最后确认测试通过。你也可以在右侧保存自己的笔记。'));
         entries.push(welcome);
       }
       feed.replaceChildren(...entries); feedSignature = signature;
@@ -279,7 +293,7 @@ function renderTaskChoices() {
 }
 
 function renderDispatch() {
-  const tasks = data.sessions.flatMap(s => s.tasks);
+  const tasks = data.sessions.flatMap(s => [...s.tasks, ...(s.external_tools || [])]);
   $('dispatch-panel').hidden = (!data.pool?.limit && !data.resources) || !tasks.length;
   $('dispatch-title').textContent = data.resources ? '命令如何排队与接续' : '槽位正在怎样流转';
   const active = tasks.filter(t => t.status === 'RUNNING').length;
@@ -297,7 +311,7 @@ function renderDispatch() {
     timelineSignature = signature;
   }
   $('dispatch-caption').textContent = data.rehearsal_enabled ? '离线演练：回复与等待时长由演练配置提供；排队、存档、恢复及工具执行来自实际服务记录。' : '时间线来自服务端持久事件。工具执行期间持有槽位，安全等待期间按成本决策安排释放。';
-  if (data.resources) $('dispatch-caption').textContent = '时间线来自持久回执；模型请求与本地工具分别调度。执行命令的资源在进程组清理后释放。';
+  if (data.resources) $('dispatch-caption').textContent = '时间线来自持久回执；模型请求与本地工具分别调度。执行命令的资源在清理确认后释放。';
 }
 
 function bytes(value) { return value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)} GiB` : `${(value / 1024 ** 2).toFixed(1)} MiB`; }
@@ -313,15 +327,18 @@ function renderResources() {
   $('tool-running').textContent = `${r.running} / ${r.config.concurrency}`;
   $('tool-queued').textContent = r.queued;
   $('tool-threads').textContent = `每命令线程预算 ${r.config.threads_per_tool}`;
-  $('tool-reservation').textContent = `单命令估计 ${r.config.memory_per_tool_mb} MiB`;
-  $('resource-help').textContent = `每 250 ms 观察环境，命令进程组每 100 ms 采样 RSS。RSS 合计含共享页，峰值为采样值。内存准入额为启动估计，主机预留 ${r.config.host_reserve_mb} MiB；线程设置由支持的运行库采用。当前模式使用进程组管理，系统硬配额与主动脱离进程组的常驻服务另行接入。`;
+  const cgroup = r.accounting === 'linux_cgroup_v2';
+  $('tool-reservation').textContent = `单命令${cgroup ? '内存上限' : '估计'} ${r.config.memory_per_tool_mb} MiB`;
+  $('resource-help').textContent = cgroup
+    ? `cgroup v2 管理每条命令及其后代，内存上限 ${r.config.memory_per_tool_mb} MiB，进程与线程数上限 ${r.config.pids_per_tool}。${r.config.cpu_quota_percent ? `CPU 配额 ${r.config.cpu_quota_percent}%（100% 为一个核心）。` : 'CPU 使用协作式线程设置。'}内存计数包含该资源组的匿名页与文件缓存，峰值由内核记录。每 100 ms 更新任务用量，每 250 ms 观察环境。`
+    : `每 250 ms 观察环境，命令进程组每 100 ms 采样 RSS。RSS 合计含共享页，峰值为采样值。内存准入额为启动估计，主机预留 ${r.config.host_reserve_mb} MiB；线程设置由支持的运行库采用。`;
   const focused = document.activeElement?.dataset.cancel;
   $('resource-jobs').replaceChildren(...r.jobs.map(job => {
     const row = node('div', '', 'resource-job'); row.dataset.status = job.status;
     const copy = node('div', '', 'resource-job-copy');
     copy.append(node('strong', data.sessions.find(s => s.session_id === job.session_id)?.display_name || '工位'), node('span', job.status === 'QUEUED' ? job.reason : job.reason || '命令执行中', 'caption'));
     const metrics = node('div', '', 'resource-job-metrics');
-    metrics.append(node('span', job.status === 'QUEUED' ? '排队中' : `RSS ${bytes(job.usage.rss_bytes)} · ${job.usage.processes} 个进程`, 'chip'));
+    metrics.append(node('span', job.status === 'QUEUED' ? '排队中' : cgroup ? `内存 ${bytes(job.usage.memory_bytes || 0)} · ${job.usage.tasks || 0} 个进程/线程` : `RSS ${bytes(job.usage.rss_bytes)} · ${job.usage.processes} 个进程`, 'chip'));
     const cancel = node('button', '取消命令', 'quiet'); cancel.dataset.cancel = job.tool_op_id; cancel.disabled = busy;
     cancel.addEventListener('click', () => perform(async () => {
       await api(`/v1/sessions/${job.session_id}/tools/${job.tool_op_id}/cancel`, {});

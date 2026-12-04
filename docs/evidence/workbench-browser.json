@@ -1,17 +1,19 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T15:19:51.246Z",
+  "recorded_at": "2026-12-04T05:01:08.712Z",
   "scenario": "browser-create-run-suspend-resume-files-refresh-restart",
-  "source_sha256": "13e89a6c1fcf27f03f20375674cac4bc78b5f3d63660703307cc1fea8eab339d",
+  "source_sha256": "4aee4d597dc3db8ef9a70e82b155f262d6a160a67600f7af85c9c3a4f559888d",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
+    "internal/control/cgroup.go",
     "internal/control/controller.go",
     "internal/control/execution_slots.go",
     "internal/control/idle_cost.go",
     "internal/control/inference.go",
     "internal/control/local.go",
     "internal/control/local_resources.go",
+    "internal/control/local_tool_views.go",
     "internal/control/resource_demo.go",
     "internal/control/resource_demo.py",
     "internal/control/resources.go",
@@ -25,6 +27,7 @@
     "internal/workbench/web/index.html",
     "internal/workbench/web/style.css",
     "runtime/tools_server.py",
+    "scripts/cgroup_run.py",
     "scripts/workbench.py",
     "scripts/workbench_browser.mjs"
   ],
@@ -33,8 +36,8 @@
   "trials": [
     {
       "trial": 1,
-      "session_id": "c2ab812d-ed4d-4b60-b2ee-bd473309855e",
-      "task_id": "e6ee28b0-dc3a-4106-84e7-bce791b58410",
+      "session_id": "ff9efd58-3d9b-4d99-9740-9ceca6809911",
+      "task_id": "fbf3aced-fedc-412b-a5ce-6340f9c8aa64",
       "source": "scripted-demo",
       "template": "average",
       "status": "COMPLETED",
@@ -44,8 +47,8 @@
     },
     {
       "trial": 2,
-      "session_id": "43a8d8bc-dfee-4c88-bb27-64ad66fef60c",
-      "task_id": "ebdb6b62-2378-42d2-8d5d-b267f9d0673a",
+      "session_id": "5d45c95b-1947-444f-be42-6025730cc2fd",
+      "task_id": "d099adcc-9b76-4843-9bff-0ecf641c8f1e",
       "source": "scripted-demo",
       "template": "average",
       "status": "COMPLETED",
@@ -55,8 +58,8 @@
     },
     {
       "trial": 3,
-      "session_id": "251c7478-7f34-4633-9d1e-0c6358ef02bb",
-      "task_id": "830f560d-da4b-40c5-beef-27c0e595eaf2",
+      "session_id": "a17d84c1-7268-4649-96e6-2cc0881a94d1",
+      "task_id": "87efbe3d-d651-418f-b801-3713724a3a0b",
       "source": "scripted-demo",
       "template": "average",
       "status": "COMPLETED",

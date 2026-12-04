@@ -45,7 +45,7 @@
     ]
   },
   "mode": "external",
-  "run_id": "smoke-9c5bddf2d1a7",
+  "run_id": "smoke-d6c2247647e1",
   "model": "agentcloud-deterministic",
   "actual_fidelity": "VOLUMES",
   "assertions": [
@@ -61,7 +61,7 @@
     {
       "method": "GET",
       "path": "/v1/capabilities",
-      "duration_seconds": 0.004087276000063866,
+      "duration_seconds": 0.0037817950000089695,
       "result": {
         "ablation_controls": {
           "model_boundary_groups": [
@@ -108,15 +108,15 @@
     {
       "method": "POST",
       "path": "/v1/sessions",
-      "duration_seconds": 0.0212277320024441,
+      "duration_seconds": 0.022391995999896608,
       "result": {
         "quiesce_retry_after": "0001-01-01T00:00:00Z",
-        "idle_since": "2026-12-03T15:19:03.241032888Z",
-        "running_since": "2026-12-03T15:19:03.241032938Z",
+        "idle_since": "2026-12-04T05:01:25.857821088Z",
+        "running_since": "2026-12-04T05:01:25.857821128Z",
         "last_resumed_at": "0001-01-01T00:00:00Z",
         "tenant_id": "tenant-a",
-        "workspace_id": "smoke-9c5bddf2d1a7",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "workspace_id": "smoke-d6c2247647e1",
+        "session_id": "smoke-d6c2247647e1",
         "mode": "external",
         "state": "RUNNING",
         "gate": "OPEN",
@@ -126,26 +126,26 @@
         "next_receipt": 0,
         "signal_sequence": 0,
         "actor": {
-          "name": "smoke-9c5bddf2d1a7",
-          "uid": "5332894a28070971acc72498a131e301",
+          "name": "smoke-d6c2247647e1",
+          "uid": "32e53592fcd1a0c481db1bc328972b1f",
           "version": 1,
           "actual_fidelity": "VOLUMES",
-          "boot_id": "11881eb9fbd1a8bf3d0ac2f249811bd8"
+          "boot_id": "4348fdbd899285bd16e4800f832621d8"
         },
-        "actor_uid": "5332894a28070971acc72498a131e301",
+        "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
         "backend": "local-process",
         "actual_fidelity": "VOLUMES",
         "active_tools": 0,
         "tools": {},
         "lifecycle": {},
-        "created_at": "2026-12-03T15:19:03.231076111Z",
-        "updated_at": "2026-12-03T15:19:03.241037487Z"
+        "created_at": "2026-12-04T05:01:25.847931265Z",
+        "updated_at": "2026-12-04T05:01:25.857825096Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/tools",
-      "duration_seconds": 0.03426852299890015,
+      "path": "/v1/sessions/smoke-d6c2247647e1/tools",
+      "duration_seconds": 0.029059392000021944,
       "result": {
         "tool_op_id": "write",
         "epoch": 1,
@@ -156,15 +156,15 @@
           "content": "AgentCloud durable workspace",
           "exit_code": 0
         },
-        "deadline": "2026-12-03T15:19:33.25231758Z",
-        "started_at": "2026-12-03T15:19:03.25231754Z",
-        "finished_at": "2026-12-03T15:19:03.275374318Z"
+        "deadline": "2026-12-04T05:01:55.869942011Z",
+        "started_at": "2026-12-04T05:01:25.869941971Z",
+        "finished_at": "2026-12-04T05:01:25.886916418Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/tools",
-      "duration_seconds": 0.0025448819942539558,
+      "path": "/v1/sessions/smoke-d6c2247647e1/tools",
+      "duration_seconds": 0.0029559099999687533,
       "result": {
         "tool_op_id": "write",
         "epoch": 1,
@@ -175,20 +175,20 @@
           "content": "AgentCloud durable workspace",
           "exit_code": 0
         },
-        "deadline": "2026-12-03T15:19:33.25231758Z",
-        "started_at": "2026-12-03T15:19:03.25231754Z",
-        "finished_at": "2026-12-03T15:19:03.275374318Z"
+        "deadline": "2026-12-04T05:01:55.869942011Z",
+        "started_at": "2026-12-04T05:01:25.869941971Z",
+        "finished_at": "2026-12-04T05:01:25.886916418Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/requests",
-      "duration_seconds": 0.010318954002286773,
+      "path": "/v1/sessions/smoke-d6c2247647e1/requests",
+      "duration_seconds": 0.011775506000049063,
       "result": {
-        "trace_parent": "00-54381493cdc94103adab49f46f8601a1-5fde52ea2a7f9d7d-01",
-        "logical_request_id": "smoke-9c5bddf2d1a7-model",
+        "trace_parent": "00-fa3cfd8eea636de9500dd4828bc15c43-7f9a093edfce9a37-01",
+        "logical_request_id": "smoke-d6c2247647e1-model",
         "tenant_id": "tenant-a",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "session_id": "smoke-d6c2247647e1",
         "payload_hash": "819826e5c462f77a2bc9a3c72e5626bd758fec444ca2d30ae0729cd1d7768372",
         "payload": {
           "max_tokens": 8,
@@ -203,41 +203,41 @@
           "temperature": 0
         },
         "status": "PENDING",
-        "created_at": "2026-12-03T15:19:03.288885911Z",
-        "updated_at": "2026-12-03T15:19:03.288885911Z"
+        "created_at": "2026-12-04T05:01:25.901744953Z",
+        "updated_at": "2026-12-04T05:01:25.901744953Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/checkpoint",
-      "duration_seconds": 0.058775039004103746,
+      "path": "/v1/sessions/smoke-d6c2247647e1/checkpoint",
+      "duration_seconds": 0.04516041799990944,
       "result": {
-        "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+        "manifest_id": "1f8d44ae43d2882a990538c80153995b",
         "state": "COMMITTED",
         "epoch": 1,
         "barrier_generation": 1,
         "receipt_watermark": 1,
-        "actor_uid": "5332894a28070971acc72498a131e301",
-        "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+        "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+        "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
         "snapshot_generation": 1,
         "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
         "fidelity": "VOLUMES",
-        "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-        "created_at": "2026-12-03T15:19:03.331941073Z"
+        "checkpoint_id": "graph-smoke-d6c2247647e1",
+        "created_at": "2026-12-04T05:01:25.946981796Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/suspend",
-      "duration_seconds": 0.07484599600138608,
+      "path": "/v1/sessions/smoke-d6c2247647e1/suspend",
+      "duration_seconds": 0.021227660000022297,
       "result": {
         "quiesce_retry_after": "0001-01-01T00:00:00Z",
-        "idle_since": "2026-12-03T15:19:03.355833776Z",
-        "running_since": "2026-12-03T15:19:03.241032938Z",
+        "idle_since": "2026-12-04T05:01:25.929013717Z",
+        "running_since": "2026-12-04T05:01:25.857821128Z",
         "last_resumed_at": "0001-01-01T00:00:00Z",
         "tenant_id": "tenant-a",
-        "workspace_id": "smoke-9c5bddf2d1a7",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "workspace_id": "smoke-d6c2247647e1",
+        "session_id": "smoke-d6c2247647e1",
         "mode": "external",
         "state": "SUSPENDED",
         "gate": "CLOSED",
@@ -247,15 +247,15 @@
         "next_receipt": 1,
         "signal_sequence": 0,
         "actor": {
-          "name": "smoke-9c5bddf2d1a7",
-          "uid": "5332894a28070971acc72498a131e301",
+          "name": "smoke-d6c2247647e1",
+          "uid": "32e53592fcd1a0c481db1bc328972b1f",
           "version": 3,
-          "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+          "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
           "snapshot_generation": 1,
           "actual_fidelity": "VOLUMES",
-          "boot_id": "11881eb9fbd1a8bf3d0ac2f249811bd8"
+          "boot_id": "4348fdbd899285bd16e4800f832621d8"
         },
-        "actor_uid": "5332894a28070971acc72498a131e301",
+        "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
         "backend": "local-process",
         "actual_fidelity": "VOLUMES",
         "active_tools": 0,
@@ -270,9 +270,9 @@
               "content": "AgentCloud durable workspace",
               "exit_code": 0
             },
-            "deadline": "2026-12-03T15:19:33.25231758Z",
-            "started_at": "2026-12-03T15:19:03.25231754Z",
-            "finished_at": "2026-12-03T15:19:03.275374318Z"
+            "deadline": "2026-12-04T05:01:55.869942011Z",
+            "started_at": "2026-12-04T05:01:25.869941971Z",
+            "finished_at": "2026-12-04T05:01:25.886916418Z"
           }
         },
         "lifecycle": {
@@ -280,24 +280,24 @@
             "operation_id": "checkpoint",
             "action": "checkpoint",
             "epoch": 1,
-            "payload_hash": "53fe5427301b2a9a122ead0dcf55c04072b3c39d09ac84df617b21d9208ffb83",
+            "payload_hash": "a886a848df2b47b3768164cee8cf2ef68d1d5ef4a1957678c6f42fb5cd2d98d5",
             "status": "COMPLETED",
             "attempt_count": 1,
-            "last_attempt_at": "2026-12-03T15:19:03.299704151Z",
+            "last_attempt_at": "2026-12-04T05:01:25.920038993Z",
             "retry_after": "0001-01-01T00:00:00Z",
             "manifest": {
-              "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+              "manifest_id": "1f8d44ae43d2882a990538c80153995b",
               "state": "COMMITTED",
               "epoch": 1,
               "barrier_generation": 1,
               "receipt_watermark": 1,
-              "actor_uid": "5332894a28070971acc72498a131e301",
-              "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+              "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+              "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
               "snapshot_generation": 1,
               "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
               "fidelity": "VOLUMES",
-              "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-              "created_at": "2026-12-03T15:19:03.331941073Z"
+              "checkpoint_id": "graph-smoke-d6c2247647e1",
+              "created_at": "2026-12-04T05:01:25.946981796Z"
             }
           },
           "suspend": {
@@ -307,52 +307,52 @@
             "payload_hash": "a542346b57733f89ee70c58a554494a52d3b7db7aea5b76b44bed8b5df8eac49",
             "status": "COMPLETED",
             "attempt_count": 1,
-            "last_attempt_at": "2026-12-03T15:19:03.374058399Z",
+            "last_attempt_at": "2026-12-04T05:01:25.958979302Z",
             "retry_after": "0001-01-01T00:00:00Z",
             "manifest": {
-              "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+              "manifest_id": "1f8d44ae43d2882a990538c80153995b",
               "state": "COMMITTED",
               "epoch": 1,
               "barrier_generation": 1,
               "receipt_watermark": 1,
-              "actor_uid": "5332894a28070971acc72498a131e301",
-              "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+              "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+              "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
               "snapshot_generation": 1,
               "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
               "fidelity": "VOLUMES",
-              "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-              "created_at": "2026-12-03T15:19:03.331941073Z"
+              "checkpoint_id": "graph-smoke-d6c2247647e1",
+              "created_at": "2026-12-04T05:01:25.946981796Z"
             }
           }
         },
         "manifest": {
-          "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+          "manifest_id": "1f8d44ae43d2882a990538c80153995b",
           "state": "COMMITTED",
           "epoch": 1,
           "barrier_generation": 1,
           "receipt_watermark": 1,
-          "actor_uid": "5332894a28070971acc72498a131e301",
-          "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+          "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+          "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
           "snapshot_generation": 1,
           "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
           "fidelity": "VOLUMES",
-          "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-          "created_at": "2026-12-03T15:19:03.331941073Z"
+          "checkpoint_id": "graph-smoke-d6c2247647e1",
+          "created_at": "2026-12-04T05:01:25.946981796Z"
         },
-        "created_at": "2026-12-03T15:19:03.231076111Z",
-        "updated_at": "2026-12-03T15:19:03.411346043Z"
+        "created_at": "2026-12-04T05:01:25.847931265Z",
+        "updated_at": "2026-12-04T05:01:25.968090739Z"
       }
     },
     {
       "method": "GET",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/requests/smoke-9c5bddf2d1a7-model",
-      "duration_seconds": 0.002631960996950511,
+      "path": "/v1/sessions/smoke-d6c2247647e1/requests/smoke-d6c2247647e1-model",
+      "duration_seconds": 0.002585307999993347,
       "result": {
-        "trace_parent": "00-54381493cdc94103adab49f46f8601a1-5fde52ea2a7f9d7d-01",
-        "dispatched_at": "2026-12-03T15:19:03.310103636Z",
-        "logical_request_id": "smoke-9c5bddf2d1a7-model",
+        "trace_parent": "00-fa3cfd8eea636de9500dd4828bc15c43-7f9a093edfce9a37-01",
+        "dispatched_at": "2026-12-04T05:01:25.911068793Z",
+        "logical_request_id": "smoke-d6c2247647e1-model",
         "tenant_id": "tenant-a",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "session_id": "smoke-d6c2247647e1",
         "payload_hash": "819826e5c462f77a2bc9a3c72e5626bd758fec444ca2d30ae0729cd1d7768372",
         "payload": {
           "max_tokens": 8,
@@ -367,7 +367,7 @@
           "temperature": 0
         },
         "status": "COMPLETED",
-        "attempt_id": "046d5ef79d3c85a26307bbd8f8c44179",
+        "attempt_id": "4e2828feb3ad54527f699e71c297c36e",
         "result": {
           "choices": [
             {
@@ -380,26 +380,26 @@
             }
           ],
           "execution_kind": "deterministic-model",
-          "id": "046d5ef79d3c85a26307bbd8f8c44179",
+          "id": "4e2828feb3ad54527f699e71c297c36e",
           "model": "agentcloud-deterministic",
           "object": "chat.completion"
         },
-        "created_at": "2026-12-03T15:19:03.288885911Z",
-        "updated_at": "2026-12-03T15:19:03.355833656Z"
+        "created_at": "2026-12-04T05:01:25.901744953Z",
+        "updated_at": "2026-12-04T05:01:25.929013546Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/resume",
-      "duration_seconds": 0.048756320000393316,
+      "path": "/v1/sessions/smoke-d6c2247647e1/resume",
+      "duration_seconds": 0.030109190999951352,
       "result": {
         "quiesce_retry_after": "0001-01-01T00:00:00Z",
         "idle_since": "0001-01-01T00:00:00Z",
-        "running_since": "2026-12-03T15:19:03.467974134Z",
-        "last_resumed_at": "2026-12-03T15:19:03.467974134Z",
+        "running_since": "2026-12-04T05:01:26.000951464Z",
+        "last_resumed_at": "2026-12-04T05:01:26.000951464Z",
         "tenant_id": "tenant-a",
-        "workspace_id": "smoke-9c5bddf2d1a7",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "workspace_id": "smoke-d6c2247647e1",
+        "session_id": "smoke-d6c2247647e1",
         "mode": "external",
         "state": "RUNNING",
         "gate": "OPEN",
@@ -409,15 +409,15 @@
         "next_receipt": 1,
         "signal_sequence": 0,
         "actor": {
-          "name": "smoke-9c5bddf2d1a7",
-          "uid": "5332894a28070971acc72498a131e301",
+          "name": "smoke-d6c2247647e1",
+          "uid": "32e53592fcd1a0c481db1bc328972b1f",
           "version": 4,
-          "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+          "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
           "snapshot_generation": 1,
           "actual_fidelity": "VOLUMES",
-          "boot_id": "caac2bc8d3c732d082db1f3acc145bff"
+          "boot_id": "2de41ac8350f471e729a1c418c5dc1d7"
         },
-        "actor_uid": "5332894a28070971acc72498a131e301",
+        "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
         "backend": "local-process",
         "actual_fidelity": "VOLUMES",
         "active_tools": 0,
@@ -432,9 +432,9 @@
               "content": "AgentCloud durable workspace",
               "exit_code": 0
             },
-            "deadline": "2026-12-03T15:19:33.25231758Z",
-            "started_at": "2026-12-03T15:19:03.25231754Z",
-            "finished_at": "2026-12-03T15:19:03.275374318Z"
+            "deadline": "2026-12-04T05:01:55.869942011Z",
+            "started_at": "2026-12-04T05:01:25.869941971Z",
+            "finished_at": "2026-12-04T05:01:25.886916418Z"
           }
         },
         "lifecycle": {
@@ -442,24 +442,24 @@
             "operation_id": "checkpoint",
             "action": "checkpoint",
             "epoch": 1,
-            "payload_hash": "53fe5427301b2a9a122ead0dcf55c04072b3c39d09ac84df617b21d9208ffb83",
+            "payload_hash": "a886a848df2b47b3768164cee8cf2ef68d1d5ef4a1957678c6f42fb5cd2d98d5",
             "status": "COMPLETED",
             "attempt_count": 1,
-            "last_attempt_at": "2026-12-03T15:19:03.299704151Z",
+            "last_attempt_at": "2026-12-04T05:01:25.920038993Z",
             "retry_after": "0001-01-01T00:00:00Z",
             "manifest": {
-              "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+              "manifest_id": "1f8d44ae43d2882a990538c80153995b",
               "state": "COMMITTED",
               "epoch": 1,
               "barrier_generation": 1,
               "receipt_watermark": 1,
-              "actor_uid": "5332894a28070971acc72498a131e301",
-              "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+              "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+              "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
               "snapshot_generation": 1,
               "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
               "fidelity": "VOLUMES",
-              "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-              "created_at": "2026-12-03T15:19:03.331941073Z"
+              "checkpoint_id": "graph-smoke-d6c2247647e1",
+              "created_at": "2026-12-04T05:01:25.946981796Z"
             }
           },
           "resume": {
@@ -469,7 +469,7 @@
             "payload_hash": "09e394f142ddc2005773c6532c6f6c89d5cc51972871adea114728e1261e1d19",
             "status": "COMPLETED",
             "attempt_count": 1,
-            "last_attempt_at": "2026-12-03T15:19:03.436084527Z",
+            "last_attempt_at": "2026-12-04T05:01:25.982800974Z",
             "retry_after": "0001-01-01T00:00:00Z"
           },
           "suspend": {
@@ -479,52 +479,52 @@
             "payload_hash": "a542346b57733f89ee70c58a554494a52d3b7db7aea5b76b44bed8b5df8eac49",
             "status": "COMPLETED",
             "attempt_count": 1,
-            "last_attempt_at": "2026-12-03T15:19:03.374058399Z",
+            "last_attempt_at": "2026-12-04T05:01:25.958979302Z",
             "retry_after": "0001-01-01T00:00:00Z",
             "manifest": {
-              "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+              "manifest_id": "1f8d44ae43d2882a990538c80153995b",
               "state": "COMMITTED",
               "epoch": 1,
               "barrier_generation": 1,
               "receipt_watermark": 1,
-              "actor_uid": "5332894a28070971acc72498a131e301",
-              "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+              "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+              "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
               "snapshot_generation": 1,
               "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
               "fidelity": "VOLUMES",
-              "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-              "created_at": "2026-12-03T15:19:03.331941073Z"
+              "checkpoint_id": "graph-smoke-d6c2247647e1",
+              "created_at": "2026-12-04T05:01:25.946981796Z"
             }
           }
         },
         "manifest": {
-          "manifest_id": "b3ff2da8bc8a7cb479a550c3c2f42271",
+          "manifest_id": "1f8d44ae43d2882a990538c80153995b",
           "state": "COMMITTED",
           "epoch": 1,
           "barrier_generation": 1,
           "receipt_watermark": 1,
-          "actor_uid": "5332894a28070971acc72498a131e301",
-          "snapshot_uuid": "0a1e0cd5ad02b3a1549b4560824cc299",
+          "actor_uid": "32e53592fcd1a0c481db1bc328972b1f",
+          "snapshot_uuid": "aec85c2813d6393d64a091a020a0ad6b",
           "snapshot_generation": 1,
           "workspace_digest": "04886c491c77b975d6ed091cf1ffc6b6d283b3e4ec06b165fa9dadcfe9b3770d",
           "fidelity": "VOLUMES",
-          "checkpoint_id": "graph-smoke-9c5bddf2d1a7",
-          "created_at": "2026-12-03T15:19:03.331941073Z"
+          "checkpoint_id": "graph-smoke-d6c2247647e1",
+          "created_at": "2026-12-04T05:01:25.946981796Z"
         },
-        "created_at": "2026-12-03T15:19:03.231076111Z",
-        "updated_at": "2026-12-03T15:19:03.467979304Z"
+        "created_at": "2026-12-04T05:01:25.847931265Z",
+        "updated_at": "2026-12-04T05:01:26.000959049Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/requests/smoke-9c5bddf2d1a7-model/claim",
-      "duration_seconds": 0.01559142900077859,
+      "path": "/v1/sessions/smoke-d6c2247647e1/requests/smoke-d6c2247647e1-model/claim",
+      "duration_seconds": 0.011410575000013523,
       "result": {
-        "trace_parent": "00-54381493cdc94103adab49f46f8601a1-5fde52ea2a7f9d7d-01",
-        "dispatched_at": "2026-12-03T15:19:03.310103636Z",
-        "logical_request_id": "smoke-9c5bddf2d1a7-model",
+        "trace_parent": "00-fa3cfd8eea636de9500dd4828bc15c43-7f9a093edfce9a37-01",
+        "dispatched_at": "2026-12-04T05:01:25.911068793Z",
+        "logical_request_id": "smoke-d6c2247647e1-model",
         "tenant_id": "tenant-a",
-        "session_id": "smoke-9c5bddf2d1a7",
+        "session_id": "smoke-d6c2247647e1",
         "payload_hash": "819826e5c462f77a2bc9a3c72e5626bd758fec444ca2d30ae0729cd1d7768372",
         "payload": {
           "max_tokens": 8,
@@ -539,7 +539,7 @@
           "temperature": 0
         },
         "status": "COMPLETED",
-        "attempt_id": "046d5ef79d3c85a26307bbd8f8c44179",
+        "attempt_id": "4e2828feb3ad54527f699e71c297c36e",
         "result": {
           "choices": [
             {
@@ -552,19 +552,19 @@
             }
           ],
           "execution_kind": "deterministic-model",
-          "id": "046d5ef79d3c85a26307bbd8f8c44179",
+          "id": "4e2828feb3ad54527f699e71c297c36e",
           "model": "agentcloud-deterministic",
           "object": "chat.completion"
         },
-        "created_at": "2026-12-03T15:19:03.288885911Z",
-        "updated_at": "2026-12-03T15:19:03.355833656Z",
+        "created_at": "2026-12-04T05:01:25.901744953Z",
+        "updated_at": "2026-12-04T05:01:25.929013546Z",
         "claimed_epoch": 2
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/tools",
-      "duration_seconds": 0.031123583001317456,
+      "path": "/v1/sessions/smoke-d6c2247647e1/tools",
+      "duration_seconds": 0.02009408899994014,
       "result": {
         "tool_op_id": "read",
         "epoch": 2,
@@ -575,15 +575,15 @@
           "content": "AgentCloud durable workspace",
           "exit_code": 0
         },
-        "deadline": "2026-12-03T15:19:33.500896406Z",
-        "started_at": "2026-12-03T15:19:03.500896376Z",
-        "finished_at": "2026-12-03T15:19:03.516727528Z"
+        "deadline": "2026-12-04T05:01:56.024636126Z",
+        "started_at": "2026-12-04T05:01:26.024636076Z",
+        "finished_at": "2026-12-04T05:01:26.033061207Z"
       }
     },
     {
       "method": "POST",
-      "path": "/v1/sessions/smoke-9c5bddf2d1a7/tools",
-      "duration_seconds": 0.0026709459998528473,
+      "path": "/v1/sessions/smoke-d6c2247647e1/tools",
+      "duration_seconds": 0.0025380900000300244,
       "result": {
         "tool_op_id": "write",
         "epoch": 1,
@@ -594,9 +594,9 @@
           "content": "AgentCloud durable workspace",
           "exit_code": 0
         },
-        "deadline": "2026-12-03T15:19:33.25231758Z",
-        "started_at": "2026-12-03T15:19:03.25231754Z",
-        "finished_at": "2026-12-03T15:19:03.275374318Z"
+        "deadline": "2026-12-04T05:01:55.869942011Z",
+        "started_at": "2026-12-04T05:01:25.869941971Z",
+        "finished_at": "2026-12-04T05:01:25.886916418Z"
       }
     }
   ]

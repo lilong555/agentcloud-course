@@ -11,6 +11,9 @@ import (
 // ResourceConfig controls admission of local shell commands. Memory is a
 // reservation estimate; Threads configures cooperative runtime thread limits.
 type ResourceConfig struct {
+	CgroupRoot   string        `json:"-"`
+	Pids         int           `json:"pids_per_tool,omitempty"`
+	CPUPercent   int           `json:"cpu_quota_percent,omitempty"`
 	Enabled      bool          `json:"enabled"`
 	Concurrency  int           `json:"concurrency"`
 	Threads      int           `json:"threads_per_tool"`
@@ -21,6 +24,9 @@ type ResourceConfig struct {
 
 func (r *ResourceConfig) validate() error {
 	if !r.Enabled {
+		if r.CgroupRoot != "" {
+			return errors.New("cgroup execution requires local resources")
+		}
 		return nil
 	}
 	if r.Concurrency == 0 {
@@ -37,6 +43,12 @@ func (r *ResourceConfig) validate() error {
 	}
 	if r.QueueTimeout == 0 {
 		r.QueueTimeout = 5 * time.Minute
+	}
+	if r.Pids == 0 {
+		r.Pids = 128
+	}
+	if r.Pids < 4 || r.Pids > 8192 || r.CPUPercent < 0 || r.CPUPercent > 6400 || (r.CPUPercent > 0 && r.CgroupRoot == "") {
+		return errors.New("invalid cgroup budget; CPU quota requires a cgroup root")
 	}
 	if r.Concurrency < 1 || r.Concurrency > 32 || r.Threads < 1 || r.Threads > 64 || r.MemoryMB < 16 || r.MemoryMB > 65536 || r.ReserveMB < 16 || r.ReserveMB > 1048576 || r.QueueTimeout < time.Millisecond || r.QueueTimeout > time.Hour {
 		return errors.New("invalid local resource budget")
@@ -56,6 +68,11 @@ type HostResources struct {
 }
 
 type ToolUsage struct {
+	MemoryBytes     uint64 `json:"memory_bytes,omitempty"`
+	PeakMemoryBytes uint64 `json:"peak_memory_bytes,omitempty"`
+	Tasks           uint64 `json:"tasks,omitempty"`
+	OOMKills        uint64 `json:"oom_kills,omitempty"`
+	CPUThrottledUS  uint64 `json:"cpu_throttled_us,omitempty"`
 	Source          string `json:"source"`
 	RSSBytes        uint64 `json:"rss_bytes"`
 	PeakRSSBytes    uint64 `json:"sampled_peak_rss_bytes"`
@@ -98,6 +115,7 @@ type resourceJob struct {
 }
 
 type resourcePool struct {
+	groups      *cgroupPool
 	mu          sync.Mutex
 	cfg         ResourceConfig
 	jobs        []*resourceJob
@@ -257,6 +275,12 @@ func (p *resourcePool) view(tenant string) ResourceView {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	v := ResourceView{Config: p.cfg, Host: p.host, Jobs: []ResourceJobView{}, Accounting: "linux_proc_process_group_rss", Enforcement: "admission_and_cooperative_threads"}
+	if p.groups != nil {
+		v.Accounting, v.Enforcement = "linux_cgroup_v2", "cgroup_v2_memory_pids"
+		if p.cfg.CPUPercent > 0 {
+			v.Enforcement += "_cpu"
+		}
+	}
 	for _, j := range p.jobs {
 		if j.active {
 			v.Running++

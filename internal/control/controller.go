@@ -94,6 +94,15 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 	if cfg.Backend == nil {
 		return nil, errors.New("execution backend is required")
 	}
+	if local, ok := cfg.Backend.(*LocalBackend); ok && local.BindRoot != "" {
+		tenants := map[string]bool{}
+		for _, tenant := range cfg.Tokens {
+			tenants[tenant] = true
+		}
+		if len(tenants) != 1 || !cfg.Resources.Enabled {
+			return nil, errors.New("bound workspaces require one trusted tenant and local resources")
+		}
+	}
 	if err := cfg.Resources.validate(); err != nil {
 		return nil, err
 	}
@@ -168,6 +177,14 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 		store.Close()
 		return nil, err
 	}
+	if c.resources != nil {
+		c.resources.groups, err = openCgroupPool(cfg.Resources, cfg.DataDir)
+		if err != nil {
+			c.cancel()
+			store.Close()
+			return nil, err
+		}
+	}
 	if c.state.Sessions == nil {
 		c.state.Sessions = map[string]*Session{}
 	}
@@ -176,6 +193,18 @@ func New(ctx context.Context, cfg Config) (*Controller, error) {
 	}
 	c.state.Version = 1
 	for _, s := range c.state.Sessions {
+		if s.LocalDirectory != "" {
+			local, ok := cfg.Backend.(*LocalBackend)
+			if !ok {
+				store.Close()
+				return nil, errors.New("bound workspace requires the local backend")
+			}
+			canonical, bindErr := local.bindDirectory(s.LocalDirectory)
+			if bindErr != nil || canonical != s.LocalDirectory {
+				store.Close()
+				return nil, errors.New("persisted workspace binding requires its original trusted directory")
+			}
+		}
 		if s.Backend != cfg.Backend.Name() {
 			store.Close()
 			return nil, errors.New("journal execution backend differs from configuration")
@@ -468,13 +497,24 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	if input.Mode != "external" && input.Mode != "in-actor" {
 		return nil, problem(400, "invalid_mode", "mode must be external or in-actor")
 	}
+	if input.LocalDirectory != "" {
+		local, ok := c.cfg.Backend.(*LocalBackend)
+		if !ok {
+			return nil, problem(400, "workspace_binding_disabled", "本地目录绑定需要 local-process 后端")
+		}
+		var err error
+		input.LocalDirectory, err = local.bindDirectory(input.LocalDirectory)
+		if err != nil {
+			return nil, err
+		}
+	}
 	c.lock()
 	if err := c.ready(); err != nil {
 		c.mu.Unlock()
 		return nil, err
 	}
 	if existing := c.state.Sessions[key(tenant, input.SessionID)]; existing != nil {
-		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup || existing.DisplayName != input.DisplayName {
+		if existing.WorkspaceID != input.WorkspaceID || existing.Mode != input.Mode || existing.AblationGroup != input.AblationGroup || existing.DisplayName != input.DisplayName || existing.LocalDirectory != input.LocalDirectory {
 			c.mu.Unlock()
 			return nil, problem(409, "identity_conflict", "session is bound to another workspace, mode or ablation group")
 		}
@@ -487,7 +527,7 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 		return nil, problem(429, "session_quota", "session capacity reached")
 	}
 	for _, s := range c.state.Sessions {
-		if s.TenantID == tenant && s.WorkspaceID == input.WorkspaceID {
+		if (s.TenantID == tenant && s.WorkspaceID == input.WorkspaceID) || directoriesOverlap(s.LocalDirectory, input.LocalDirectory) {
 			c.mu.Unlock()
 			return nil, problem(409, "workspace_busy", "workspace already has an execution session")
 		}
@@ -495,6 +535,7 @@ func (c *Controller) Create(ctx context.Context, tenant string, input CreateSess
 	now := time.Now().UTC()
 	s := &Session{TenantID: tenant, WorkspaceID: input.WorkspaceID, SessionID: input.SessionID, Mode: input.Mode, Profile: input.Profile, AblationGroup: input.AblationGroup, State: "CREATING", Gate: "CLOSED", Epoch: 1, Backend: c.cfg.Backend.Name(), Actor: Actor{Name: input.ActorName}, Tools: map[string]*ToolReceipt{}, Lifecycle: map[string]*LifecycleReceipt{}, CreatedAt: now, UpdatedAt: now}
 	s.DisplayName = input.DisplayName
+	s.LocalDirectory = input.LocalDirectory
 	s.State = "QUEUED"
 	c.state.Sessions[key(tenant, input.SessionID)] = s
 	if c.slotAvailableLocked(s) {
@@ -766,6 +807,10 @@ func (c *Controller) lifecycle(ctx context.Context, tenant, id, action string, i
 	if err != nil {
 		c.mu.Unlock()
 		return nil, nil, err
+	}
+	if s.LocalDirectory != "" {
+		c.mu.Unlock()
+		return nil, nil, problem(409, "external_workspace_lifecycle", "外部工作目录由 Harness 管理；请通过工具回执与原目录继续任务")
 	}
 	for operation, decision := range s.Scheduling {
 		if reservedBoundary && operation == input.OperationID && decision.Status == "RUNNING" {

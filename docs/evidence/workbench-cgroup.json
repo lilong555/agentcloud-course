@@ -1,0 +1,365 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-12-04T04:59:58.530Z",
+  "scenario": "browser-resource-admission-real-data-jobs",
+  "resource_observation": {
+    "observed_at": "2026-12-04T04:59:54.366Z",
+    "resources": {
+      "config": {
+        "pids_per_tool": 32,
+        "enabled": true,
+        "concurrency": 2,
+        "threads_per_tool": 1,
+        "memory_per_tool_mb": 128,
+        "host_reserve_mb": 256
+      },
+      "host": {
+        "scope": "Linux / WSL 可见环境",
+        "observed_at": "2026-12-04T04:59:54.189196237Z",
+        "memory_total_bytes": 7891456000,
+        "memory_available_bytes": 5626183680,
+        "memory_available": true,
+        "cpu_percent": 14.532019704433496,
+        "memory_pressure_avg10": 0,
+        "io_pressure_avg10": 6.32
+      },
+      "running": 2,
+      "queued": 1,
+      "reserved_bytes": 268435456,
+      "jobs": [
+        {
+          "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+          "tool_op_id": "task-114af34c3f64ad43670b08f6c1d70d2b",
+          "status": "RUNNING",
+          "reason": "",
+          "queued_at": "2026-12-04T04:59:53.731073187Z",
+          "started_at": "2026-12-04T04:59:53.740028099Z",
+          "usage": {
+            "memory_bytes": 62955520,
+            "peak_memory_bytes": 62955520,
+            "tasks": 2,
+            "source": "linux_cgroup_v2",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 6,
+            "cpu_ms": 499,
+            "thread_budget": 1,
+            "group_drained": false
+          }
+        },
+        {
+          "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+          "tool_op_id": "task-ce8335b0e24c7bcb4374bad64cb292cf",
+          "status": "RUNNING",
+          "reason": "",
+          "queued_at": "2026-12-04T04:59:53.812466598Z",
+          "started_at": "2026-12-04T04:59:53.821090886Z",
+          "usage": {
+            "memory_bytes": 61976576,
+            "peak_memory_bytes": 62816256,
+            "tasks": 2,
+            "source": "linux_cgroup_v2",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 5,
+            "cpu_ms": 399,
+            "thread_budget": 1,
+            "group_drained": false
+          }
+        },
+        {
+          "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+          "tool_op_id": "task-4b3d1280c41bcc49bc0fe0558146a362",
+          "status": "QUEUED",
+          "reason": "等待正在执行的命令释放并发预算",
+          "queued_at": "2026-12-04T04:59:53.839158308Z",
+          "usage": {
+            "source": "",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 0,
+            "cpu_ms": 0,
+            "thread_budget": 0,
+            "group_drained": false
+          }
+        }
+      ],
+      "accounting": "linux_cgroup_v2",
+      "enforcement": "cgroup_v2_memory_pids"
+    },
+    "events": [
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 7,
+        "at": "2026-12-04T04:59:53.62278338Z",
+        "tenant_id": "personal",
+        "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+        "kind": "task.started",
+        "detail": "0eccec01-23b7-4b1e-bbc6-9cc8fec47b06"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 9,
+        "at": "2026-12-04T04:59:53.640128647Z",
+        "tenant_id": "personal",
+        "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+        "kind": "task.started",
+        "detail": "504362e5-b4ce-461f-b0ec-a5f3e14a6546"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 11,
+        "at": "2026-12-04T04:59:53.659155655Z",
+        "tenant_id": "personal",
+        "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+        "kind": "task.started",
+        "detail": "04db5dee-253a-4727-8ed0-cde65a3fa88d"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 12,
+        "at": "2026-12-04T04:59:53.668124136Z",
+        "tenant_id": "personal",
+        "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+        "kind": "tool.started",
+        "detail": "task-ed48b8b3ec83d07f2b6f37be57a97479"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 13,
+        "at": "2026-12-04T04:59:53.676213608Z",
+        "tenant_id": "personal",
+        "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+        "kind": "tool.started",
+        "detail": "task-114bfa9861fcea1fc66c4eee89e67e80"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 15,
+        "at": "2026-12-04T04:59:53.703121646Z",
+        "tenant_id": "personal",
+        "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+        "kind": "tool.completed",
+        "detail": "task-ed48b8b3ec83d07f2b6f37be57a97479"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 18,
+        "at": "2026-12-04T04:59:53.731079669Z",
+        "tenant_id": "personal",
+        "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+        "kind": "tool.queued",
+        "detail": "task-114af34c3f64ad43670b08f6c1d70d2b"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 19,
+        "at": "2026-12-04T04:59:53.740071523Z",
+        "tenant_id": "personal",
+        "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+        "kind": "tool.started",
+        "detail": "task-248b26725b7fb72a836e7c65a047db06"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 20,
+        "at": "2026-12-04T04:59:53.749144648Z",
+        "tenant_id": "personal",
+        "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+        "kind": "tool.started",
+        "detail": "task-114af34c3f64ad43670b08f6c1d70d2b"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 21,
+        "at": "2026-12-04T04:59:53.76219037Z",
+        "tenant_id": "personal",
+        "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+        "kind": "tool.completed",
+        "detail": "task-114bfa9861fcea1fc66c4eee89e67e80"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 23,
+        "at": "2026-12-04T04:59:53.78302604Z",
+        "tenant_id": "personal",
+        "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+        "kind": "tool.completed",
+        "detail": "task-248b26725b7fb72a836e7c65a047db06"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 26,
+        "at": "2026-12-04T04:59:53.812480094Z",
+        "tenant_id": "personal",
+        "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+        "kind": "tool.queued",
+        "detail": "task-ce8335b0e24c7bcb4374bad64cb292cf"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 27,
+        "at": "2026-12-04T04:59:53.821139438Z",
+        "tenant_id": "personal",
+        "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+        "kind": "tool.started",
+        "detail": "task-ce8335b0e24c7bcb4374bad64cb292cf"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 29,
+        "at": "2026-12-04T04:59:53.839165802Z",
+        "tenant_id": "personal",
+        "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+        "kind": "tool.queued",
+        "detail": "task-4b3d1280c41bcc49bc0fe0558146a362"
+      }
+    ]
+  },
+  "source_sha256": "4aee4d597dc3db8ef9a70e82b155f262d6a160a67600f7af85c9c3a4f559888d",
+  "source_files": [
+    "cmd/agentcloud/serve.go",
+    "internal/control/autonomous.go",
+    "internal/control/cgroup.go",
+    "internal/control/controller.go",
+    "internal/control/execution_slots.go",
+    "internal/control/idle_cost.go",
+    "internal/control/inference.go",
+    "internal/control/local.go",
+    "internal/control/local_resources.go",
+    "internal/control/local_tool_views.go",
+    "internal/control/resource_demo.go",
+    "internal/control/resource_demo.py",
+    "internal/control/resources.go",
+    "internal/control/scheduling.go",
+    "internal/control/types.go",
+    "internal/control/workbench.go",
+    "internal/control/workbench_fixtures.go",
+    "internal/control/workbench_rehearsal.go",
+    "internal/workbench/handler.go",
+    "internal/workbench/web/app.js",
+    "internal/workbench/web/index.html",
+    "internal/workbench/web/style.css",
+    "runtime/tools_server.py",
+    "scripts/cgroup_run.py",
+    "scripts/workbench.py",
+    "scripts/workbench_browser.mjs"
+  ],
+  "execution_backend": "local-process",
+  "model_source": "resource-demo-script",
+  "trials": [
+    {
+      "trial": 1,
+      "session_id": "b341444e-f869-4265-93d5-6eb1975d43d8",
+      "task_id": "0eccec01-23b7-4b1e-bbc6-9cc8fec47b06",
+      "source": "resource-demo",
+      "status": "COMPLETED",
+      "usage": {
+        "memory_bytes": 9658368,
+        "peak_memory_bytes": 84938752,
+        "source": "linux_cgroup_v2",
+        "rss_bytes": 0,
+        "sampled_peak_rss_bytes": 0,
+        "processes": 0,
+        "peak_processes": 0,
+        "samples": 18,
+        "cpu_ms": 1635,
+        "thread_budget": 1,
+        "group_drained": true
+      }
+    },
+    {
+      "trial": 2,
+      "session_id": "e3d2ba6e-1f00-4737-9aeb-6c4913e19e4b",
+      "task_id": "504362e5-b4ce-461f-b0ec-a5f3e14a6546",
+      "source": "resource-demo",
+      "status": "COMPLETED",
+      "usage": {
+        "memory_bytes": 9777152,
+        "peak_memory_bytes": 85245952,
+        "source": "linux_cgroup_v2",
+        "rss_bytes": 0,
+        "sampled_peak_rss_bytes": 0,
+        "processes": 0,
+        "peak_processes": 0,
+        "samples": 19,
+        "cpu_ms": 1729,
+        "thread_budget": 1,
+        "group_drained": true
+      }
+    },
+    {
+      "trial": 3,
+      "session_id": "356c827d-5046-4f9e-a325-b9460afdce3d",
+      "task_id": "04db5dee-253a-4727-8ed0-cde65a3fa88d",
+      "source": "resource-demo",
+      "status": "COMPLETED",
+      "usage": {
+        "memory_bytes": 9707520,
+        "peak_memory_bytes": 84992000,
+        "source": "linux_cgroup_v2",
+        "rss_bytes": 0,
+        "sampled_peak_rss_bytes": 0,
+        "processes": 0,
+        "peak_processes": 0,
+        "samples": 19,
+        "cpu_ms": 1720,
+        "thread_budget": 1,
+        "group_drained": true
+      }
+    }
+  ],
+  "viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "minimum_text_size_px": 14,
+  "file_editor_save": "passed",
+  "result_shortcut": "passed",
+  "continuity_journey": "passed",
+  "draft_switch_and_refresh": "passed",
+  "keyboard_focus": "passed",
+  "restart_preserved_tasks": 3,
+  "tenant_isolation": "passed",
+  "browser_errors": []
+}

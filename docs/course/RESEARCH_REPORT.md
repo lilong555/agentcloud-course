@@ -50,14 +50,14 @@ AgentCloud 定位为面向大学生、科研人员和个人开发者的 多 Agen
 | 我的多工位列表 | 卡片、持久会话、元数据、排队与状态映射 | 真实用户试用与任务扩展 | 多任务独立性、刷新后继续查看 |
 | 对话与文件工作区 | 后台任务、模型工具链、目录浏览与文件编辑 | 外部真实模型现场运行记录 | 任务完成、结果可查询、文件归属 |
 | 休眠后继续 | 自动 VOLUMES 存档、唤醒反馈、文件连续性演示 | Substrate MEMORY 工作台验收 | 文件校验、MEMORY 状态、排队和恢复耗时 |
-| 资源与成本看板 | 执行配额、队列、峰值、槽位·秒与窗口 | 真实环境的物理资源采集与价格依据 | 同负载基线、完整成本项和缺测标记 |
+| 资源与成本看板 | 执行配额、队列、cgroup 用量与内核峰值、CPU 时间、槽位·秒与窗口 | 实际任务的资源收益测量与价格依据 | 同负载基线、完整成本项和缺测标记 |
 | 个人用户易用性 | 三任务入口、服务端时间线、成果直达与文件核对 | 学生与个人开发者试用 | 独立完成率、求助点和可接受等待 |
 
 本地 `make demo` 使用确定性模型与 VOLUMES 文件恢复，提供生命周期协议演示。真实 MEMORY 与规模实验需要 Substrate、PostgreSQL 和 Dynamo CPU Mocker 环境，设备条件与预算随实验登记。`make workbench` 提供持续 Web 工作台，已有三并发任务 / 两执行槽位、等待让位和自动恢复验收；后续工作按[选题说明](PROJECT.md)推进。
 
 ## SuperAgent 资料参考
 
-DeepSeek 官方的 `dsh-superagent-prototype` 以 Ticket、Executor Session 和 Worker slot 管理研发任务，包含后台命令、人工交付与重启恢复机制。公开来源和 AgentCloud 工具接入位置见[对接方案](SUPERAGENT.md)。当前演示使用 AgentCloud 自身任务执行器；SuperAgent 集成与物理资源采样待实施。
+DeepSeek 官方的 `dsh-superagent-prototype` 以 Ticket、Executor Session 和 Worker slot 管理研发任务，包含后台命令、人工交付与重启恢复机制。公开来源和 AgentCloud 工具接入位置见[对接方案](SUPERAGENT.md)。当前工作台同时支持内置数据演示与官方 Harness 前台工具管线，共用目录、内核资源观测、取消和清理已有自动验收。完整 SuperAgent Ticket、prepare 与长期 jobs 按后续接入计划交付。
 
 ## 用户研究记录
 

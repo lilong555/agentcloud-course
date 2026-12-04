@@ -117,9 +117,20 @@ func readProcessGroup(group int) (rss uint64, processes int, err error) {
 	return
 }
 
-// runMeasuredShell owns foreground command groups. Tools that deliberately
-// detach into another process group require the managed-service backend.
+// runMeasuredShell owns foreground commands and their configured process range.
 func (b *LocalBackend) runMeasuredShell(ctx context.Context, s *Session, input ToolRequest, execution resourceExecution) (ToolResult, error) {
+	if err := ctx.Err(); err != nil {
+		return ToolResult{}, err
+	}
+	var group *toolCgroup
+	if execution.pool.groups != nil {
+		var err error
+		group, err = execution.pool.groups.create(s.TenantID, s.SessionID, input.ID)
+		if err != nil {
+			return ToolResult{}, err
+		}
+		defer group.remove()
+	}
 	threads := strconv.Itoa(execution.pool.cfg.Threads)
 	command := exec.CommandContext(ctx, "/bin/sh", "-c", input.Command)
 	command.Dir = b.workspace(s)
@@ -127,18 +138,26 @@ func (b *LocalBackend) runMeasuredShell(ctx context.Context, s *Session, input T
 		"OMP_NUM_THREADS=" + threads, "OPENBLAS_NUM_THREADS=" + threads, "MKL_NUM_THREADS=" + threads, "NUMEXPR_NUM_THREADS=" + threads,
 		"GOMAXPROCS=" + threads, "CMAKE_BUILD_PARALLEL_LEVEL=" + threads, "CARGO_BUILD_JOBS=" + threads, "MAKEFLAGS=-j" + threads}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if group != nil {
+		// clone3 places the child in the cgroup before it can execute or fork.
+		command.SysProcAttr.UseCgroupFD = true
+		command.SysProcAttr.CgroupFD = int(group.file.Fd())
+	}
 	stdout, stderr := &boundedBuffer{maximum: 1 << 20}, &boundedBuffer{maximum: 1 << 20}
 	command.Stdout, command.Stderr = stdout, stderr
 	command.Cancel = func() error {
 		if command.Process == nil {
 			return nil
 		}
+		if group != nil {
+			return group.kill()
+		}
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	command.WaitDelay = 2 * time.Second
 	u := ToolUsage{Source: "linux_proc_process_group_rss", Threads: execution.pool.cfg.Threads}
-	if err := ctx.Err(); err != nil {
-		return ToolResult{}, err
+	if group != nil {
+		u.Source = "linux_cgroup_v2"
 	}
 	if err := command.Start(); err != nil {
 		return ToolResult{}, err
@@ -150,6 +169,13 @@ func (b *LocalBackend) runMeasuredShell(ctx context.Context, s *Session, input T
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	sample := func() bool {
+		if group != nil {
+			if err := group.sample(&u); err != nil {
+				return false
+			}
+			execution.pool.usage(execution.job, u)
+			return true
+		}
 		rss, n, err := readProcessGroup(pid)
 		if err != nil {
 			return false
@@ -175,11 +201,21 @@ wait:
 			sample()
 		}
 	}
-	_ = syscall.Kill(-pid, syscall.SIGKILL)
+	if group != nil {
+		_ = group.kill()
+	} else {
+		_ = syscall.Kill(-pid, syscall.SIGKILL)
+	}
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		observed := sample()
-		if observed && u.Processes == 0 {
+		drained := observed && u.Processes == 0
+		if group != nil {
+			var err error
+			drained, err = group.drained()
+			drained = drained && err == nil && observed
+		}
+		if drained {
 			u.GroupDrained = true
 			break
 		}
@@ -188,7 +224,7 @@ wait:
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if command.ProcessState != nil {
+	if command.ProcessState != nil && group == nil {
 		u.CPUMilliseconds = (command.ProcessState.UserTime() + command.ProcessState.SystemTime()).Milliseconds()
 	}
 	execution.pool.usage(execution.job, u)
@@ -197,7 +233,7 @@ wait:
 		result.ExitCode = command.ProcessState.ExitCode()
 	}
 	if !u.GroupDrained {
-		return result, errors.New("命令进程组清理未确认，请核对原操作")
+		return result, errors.New("命令执行范围清理未确认，请核对原操作")
 	}
 	if ctx.Err() != nil {
 		return result, fmt.Errorf("tool deadline, cancellation or shutdown: %w", ctx.Err())

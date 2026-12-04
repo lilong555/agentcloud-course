@@ -24,6 +24,7 @@ type Actor struct {
 	SnapshotFidelity    string `json:"snapshot_fidelity,omitempty"`
 }
 type Session struct {
+	LocalDirectory          string                          `json:"local_directory,omitempty"`
 	DisplayName             string                          `json:"display_name,omitempty"`
 	Tasks                   map[string]*WorkbenchTask       `json:"tasks,omitempty"`
 	QuiesceRetryAfter       time.Time                       `json:"quiesce_retry_after,omitempty"`
@@ -179,13 +180,14 @@ type State struct {
 	EventSequence       uint64                   `json:"event_sequence"`
 }
 type CreateSession struct {
-	DisplayName   string `json:"display_name,omitempty"`
-	SessionID     string `json:"session_id"`
-	WorkspaceID   string `json:"workspace_id"`
-	Mode          string `json:"mode"`
-	Profile       string `json:"profile,omitempty"`
-	AblationGroup string `json:"ablation_group,omitempty"`
-	ActorName     string `json:"actor_name,omitempty"`
+	LocalDirectory string `json:"local_directory,omitempty"`
+	DisplayName    string `json:"display_name,omitempty"`
+	SessionID      string `json:"session_id"`
+	WorkspaceID    string `json:"workspace_id"`
+	Mode           string `json:"mode"`
+	Profile        string `json:"profile,omitempty"`
+	AblationGroup  string `json:"ablation_group,omitempty"`
+	ActorName      string `json:"actor_name,omitempty"`
 }
 type Backend interface {
 	Name() string

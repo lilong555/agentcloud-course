@@ -32,6 +32,10 @@ func serve(args []string, stdout, stderr io.Writer) error {
 	toolThreads := flags.Int("tool-threads", 2, "每个命令的协作式线程预算")
 	toolMemory := flags.Int("tool-memory-mb", 512, "每个 shell 命令的内存准入估计 MiB")
 	hostReserve := flags.Int("host-reserve-mb", 1024, "启动命令后保留的主机可用内存 MiB")
+	cgroupRoot := flags.String("tool-cgroup-root", "", "显式委派的 cgroup v2 根目录；启用命令内存和进程数硬限额")
+	toolPids := flags.Int("tool-pids", 128, "每条 cgroup 命令的进程及线程数上限")
+	toolCPU := flags.Int("tool-cpu-percent", 0, "每条 cgroup 命令的 CPU 配额，100 表示一个核心；0 沿用系统配置")
+	localWorkspaceRoot := flags.String("local-workspace-root", "", "允许绑定外部工作目录的可信根目录，仅用于单租户本地资源模式")
 	workbenchModel := flags.String("workbench-model", os.Getenv("AGENTCLOUD_WORKBENCH_MODEL"), "工作台工具调用模型名称")
 	autonomous := flags.Bool("enable-autonomous-scheduler", false, "启用服务端基于实际队列、Worker容量与历史延迟的自主休眠恢复")
 	schedulerPolicy := flags.String("scheduler-policy", "observed", "生命周期策略：observed、cost-aware 或 agentcloud-v2")
@@ -117,7 +121,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 	var execution control.Backend
 	switch *backend {
 	case "local":
-		execution = &control.LocalBackend{Root: *data, AllowShell: *allowShell}
+		execution = &control.LocalBackend{Root: *data, AllowShell: *allowShell, BindRoot: *localWorkspaceRoot}
 	case "substrate":
 		client, e := substrateapi.New(ctx, substrateapi.Config{Address: *substrateAddress, Atespace: *atespace, CAFile: *ca, ServerName: *apiName, TokenFile: *apiToken})
 		if e != nil {
@@ -184,7 +188,7 @@ func serve(args []string, stdout, stderr io.Writer) error {
 		}
 		sink = bridge
 	}
-	c, err := control.New(ctx, control.Config{Resources: control.ResourceConfig{Enabled: *resources, Concurrency: *toolConcurrency, Threads: *toolThreads, MemoryMB: *toolMemory, ReserveMB: *hostReserve}, ExecutionSlots: *executionSlots, EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
+	c, err := control.New(ctx, control.Config{Resources: control.ResourceConfig{CgroupRoot: *cgroupRoot, Pids: *toolPids, CPUPercent: *toolCPU, Enabled: *resources, Concurrency: *toolConcurrency, Threads: *toolThreads, MemoryMB: *toolMemory, ReserveMB: *hostReserve}, ExecutionSlots: *executionSlots, EnableWorkbenchTasks: *web, WorkbenchModel: *workbenchModel, EnableAutonomousScheduler: *autonomous, SchedulerInterval: *schedulerInterval, SchedulerStableFor: *schedulerStable, SchedulerIdlePrior: *schedulerIdlePrior, SchedulerPolicy: *schedulerPolicy, SchedulerShadow: *schedulerShadow, Observability: telemetry, Signals: sink, DataDir: *data, DatabaseURL: *database, Backend: execution, ModelURL: *modelURL, ModelAPIKey: os.Getenv("AGENTCLOUD_MODEL_API_KEY"), ModelConcurrency: *modelConcurrency, ModelTimeout: *modelTimeout, Tokens: bindings, EnableExperimentControls: *experimentControls, SnapshotGC: control.SnapshotGCConfig{Disabled: *snapshotGCDisabled, Keep: *snapshotKeep, Interval: *snapshotGCInterval, Batch: *snapshotGCBatch, OrphanGrace: *snapshotOrphanGrace}})
 	if err != nil {
 		return err
 	}
