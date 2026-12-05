@@ -1,0 +1,66 @@
+%% CD-WORKSPACE · 工位与任务
+classDiagram
+    direction LR
+    class Identity["Identity · 用户身份"] {
+        租户范围
+        授权角色
+        +核验访问范围()
+    }
+    class Workstation["Workstation · 工位"] {
+        名称
+        工位身份
+        +定位工作现场()
+    }
+    class Session["Session · 持久会话"] {
+        生命周期
+        工具准入状态
+        +登记执行需求()
+        +提供确认状态()
+    }
+    class Workspace["Workspace · 工作区"] {
+        工作区身份
+        +列出文件()
+        +约束访问路径()
+    }
+    class WorkspaceFile["WorkspaceFile · 文件"] {
+        相对路径
+        内容摘要
+        +读取内容()
+        +保存内容()
+    }
+    class AgentTask["AgentTask · 任务"] {
+        任务身份
+        指令
+        执行阶段
+        任务状态
+        +推进任务()
+        +汇总结果()
+    }
+    class ModelRequest["ModelRequest · 模型请求"] {
+        请求身份
+        处理状态
+        +登记请求()
+        +认领结果()
+    }
+    class ToolOperation["ToolOperation · 工具操作"] {
+        操作身份
+        输入绑定
+        +执行受控操作()
+    }
+    class OperationReceipt["OperationReceipt · 操作回执"] {
+        确认状态
+        结果或原因
+        +返回原结果()
+        +提示核对依据()
+    }
+    Identity "1" --> "0..*" Workstation : 按租户授权
+    Workstation "1" --> "1" Session : 定位
+    Session "1" --> "1" Workspace : 保管
+    Workspace "1" --> "0..*" WorkspaceFile : 包含
+    Session "1" --> "0..*" AgentTask : 保存任务记录
+    Session "1" --> "0..*" ModelRequest : 登记
+    AgentTask "0..1" --> "0..*" ModelRequest : 关联
+    Session "1" --> "0..*" ToolOperation : 登记
+    AgentTask "0..1" --> "0..*" ToolOperation : 关联
+    ToolOperation "0..1" --> "0..1" OperationReceipt : 持有
+    ToolOperation "0..*" --> "1" Workspace : 访问授权现场

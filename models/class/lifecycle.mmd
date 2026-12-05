@@ -1,0 +1,47 @@
+%% CD-LIFECYCLE · 调度与恢复
+classDiagram
+    direction LR
+    class Session["Session · 持久会话"]
+    class OperationReceipt["OperationReceipt · 操作回执"]
+    class ExecutionPool["ExecutionPool · 执行资源池"] {
+        容量预算
+        当前占用
+        +确认可用容量()
+        +分配与回收份额()
+    }
+    class CapacityDemand["CapacityDemand · 容量需求"] {
+        首次或恢复类型
+        等待起点
+        +保留排队身份()
+        +计量等待时长()
+    }
+    class SchedulingDecision["SchedulingDecision · 调度决策"] {
+        等待观测
+        切换代价
+        保留或休眠动作
+        +比较执行代价()
+        +说明决策依据()
+    }
+    class LifecycleOperation["LifecycleOperation · 存档唤醒操作"] {
+        操作身份
+        操作类型
+        处理状态
+        +形成安全点()
+        +核验恢复条件()
+    }
+    class RecoveryPoint["RecoveryPoint · 恢复点"] {
+        快照身份
+        恢复保真度
+        已确认结果水位
+        +核对现场连续性()
+    }
+    ExecutionPool "1" --> "0..*" Session : 按时间共享资源
+    Session "1" --> "0..*" CapacityDemand : 登记
+    CapacityDemand "0..*" --> "1" ExecutionPool : 申请容量
+    Session "1" --> "0..*" SchedulingDecision : 产生
+    Session "1" --> "0..*" LifecycleOperation : 保存操作历史
+    Session "1" --> "0..*" RecoveryPoint : 保留恢复材料
+    Session "0..1" --> "0..1" RecoveryPoint : 选定当前恢复点
+    LifecycleOperation "0..1" --> "1" OperationReceipt : 持有
+    LifecycleOperation "0..*" --> "0..1" RecoveryPoint : 形成或使用
+    SchedulingDecision "0..1" --> "0..1" LifecycleOperation : 触发休眠

@@ -1,0 +1,27 @@
+%% SD-UC-01 · UC-01 创建工位
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 工位管理
+    participant J as 状态与回执记录
+    participant S as 沙箱与快照服务
+    U->>W: 输入工位名称并创建
+    W->>C: 提交创建身份、名称与用户凭据
+    alt 身份或输入校验失败
+        C-->>W: 字段或授权原因
+        W-->>U: 保留表单并提示
+    else 校验通过
+        C->>J: 按原创建身份登记租户、工位与工作区
+        J-->>C: 已登记身份或原创建记录
+        alt 已有记录
+            C-->>W: 原会话与创建进度
+        else 本次首次创建
+            C->>S: 准备授权工作区
+            S-->>C: 成功、容量原因或未知结果
+            C->>J: 保存已确认状态与原创建身份
+            J-->>C: 持久保存确认
+            C-->>W: 工位信息或待处理原因
+        end
+        W-->>U: 展示卡片、等待或核对入口
+    end
+    Note over U,J: 响应中断后沿原身份查询；容量等待见 UC-09，未知结果见 UC-13

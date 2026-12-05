@@ -1,0 +1,346 @@
+{
+  "baseline": "SRS v1.0",
+  "diagrams": [
+    {
+      "id": "CD-WORKSPACE",
+      "kind": "class",
+      "path": "class/workspace.mmd",
+      "title": "工位与任务"
+    },
+    {
+      "id": "CD-LIFECYCLE",
+      "kind": "class",
+      "path": "class/lifecycle.mmd",
+      "title": "调度与恢复"
+    },
+    {
+      "id": "CD-EVIDENCE",
+      "kind": "class",
+      "path": "class/evidence.mmd",
+      "title": "用量与验证"
+    },
+    {
+      "id": "SM-TASK",
+      "kind": "state",
+      "path": "state/task.mmd",
+      "title": "一次任务执行",
+      "object": "CD-WORKSPACE.AgentTask"
+    },
+    {
+      "id": "SM-SUSPEND",
+      "kind": "state",
+      "path": "state/suspend.mmd",
+      "title": "一次休眠操作",
+      "object": "CD-LIFECYCLE.LifecycleOperation"
+    },
+    {
+      "id": "SM-RESUME",
+      "kind": "state",
+      "path": "state/resume.mmd",
+      "title": "一次唤醒操作",
+      "object": "CD-LIFECYCLE.LifecycleOperation"
+    },
+    {
+      "id": "SM-TOOL",
+      "kind": "state",
+      "path": "state/tool.mmd",
+      "title": "一次工具操作尝试",
+      "object": "CD-WORKSPACE.ToolOperation"
+    },
+    {
+      "id": "SD-UC-01",
+      "kind": "sequence",
+      "path": "sequence/uc-01.mmd",
+      "title": "创建工位",
+      "use_case": "UC-01"
+    },
+    {
+      "id": "SD-UC-02",
+      "kind": "sequence",
+      "path": "sequence/uc-02.mmd",
+      "title": "浏览工位",
+      "use_case": "UC-02"
+    },
+    {
+      "id": "SD-UC-03",
+      "kind": "sequence",
+      "path": "sequence/uc-03.mmd",
+      "title": "提交任务",
+      "use_case": "UC-03"
+    },
+    {
+      "id": "SD-UC-04",
+      "kind": "sequence",
+      "path": "sequence/uc-04.mmd",
+      "title": "查看工具结果",
+      "use_case": "UC-04"
+    },
+    {
+      "id": "SD-UC-05",
+      "kind": "sequence",
+      "path": "sequence/uc-05.mmd",
+      "title": "浏览文件",
+      "use_case": "UC-05"
+    },
+    {
+      "id": "SD-UC-06",
+      "kind": "sequence",
+      "path": "sequence/uc-06.mmd",
+      "title": "保存文件",
+      "use_case": "UC-06"
+    },
+    {
+      "id": "SD-UC-07",
+      "kind": "sequence",
+      "path": "sequence/uc-07.mmd",
+      "title": "智能休眠",
+      "use_case": "UC-07"
+    },
+    {
+      "id": "SD-UC-08",
+      "kind": "sequence",
+      "path": "sequence/uc-08.mmd",
+      "title": "唤醒工位",
+      "use_case": "UC-08"
+    },
+    {
+      "id": "SD-UC-09",
+      "kind": "sequence",
+      "path": "sequence/uc-09.mmd",
+      "title": "等待容量",
+      "use_case": "UC-09"
+    },
+    {
+      "id": "SD-UC-10",
+      "kind": "sequence",
+      "path": "sequence/uc-10.mmd",
+      "title": "查看运行状态",
+      "use_case": "UC-10"
+    },
+    {
+      "id": "SD-UC-11",
+      "kind": "sequence",
+      "path": "sequence/uc-11.mmd",
+      "title": "查回任务",
+      "use_case": "UC-11"
+    },
+    {
+      "id": "SD-UC-12",
+      "kind": "sequence",
+      "path": "sequence/uc-12.mmd",
+      "title": "复用操作回执",
+      "use_case": "UC-12"
+    },
+    {
+      "id": "SD-UC-13",
+      "kind": "sequence",
+      "path": "sequence/uc-13.mmd",
+      "title": "核对未知结果",
+      "use_case": "UC-13"
+    },
+    {
+      "id": "SD-UC-14",
+      "kind": "sequence",
+      "path": "sequence/uc-14.mmd",
+      "title": "查看资源用量",
+      "use_case": "UC-14"
+    },
+    {
+      "id": "SD-UC-15",
+      "kind": "sequence",
+      "path": "sequence/uc-15.mmd",
+      "title": "估算使用费用",
+      "use_case": "UC-15"
+    },
+    {
+      "id": "SD-UC-16",
+      "kind": "sequence",
+      "path": "sequence/uc-16.mmd",
+      "title": "对照调度策略",
+      "use_case": "UC-16"
+    },
+    {
+      "id": "SD-UC-17",
+      "kind": "sequence",
+      "path": "sequence/uc-17.mmd",
+      "title": "验证共享容量",
+      "use_case": "UC-17"
+    }
+  ],
+  "use_cases": {
+    "UC-01": {
+      "sequence": "SD-UC-01",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.Workstation",
+        "CD-WORKSPACE.Session",
+        "CD-WORKSPACE.Workspace",
+        "CD-LIFECYCLE.ExecutionPool"
+      ]
+    },
+    "UC-02": {
+      "sequence": "SD-UC-02",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.Workstation",
+        "CD-WORKSPACE.Session"
+      ]
+    },
+    "UC-03": {
+      "sequence": "SD-UC-03",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.AgentTask",
+        "CD-WORKSPACE.ModelRequest",
+        "CD-WORKSPACE.Session",
+        "SM-TASK.Running"
+      ]
+    },
+    "UC-04": {
+      "sequence": "SD-UC-04",
+      "elements": [
+        "CD-WORKSPACE.AgentTask",
+        "CD-WORKSPACE.ToolOperation",
+        "CD-WORKSPACE.OperationReceipt",
+        "SM-TOOL.Executing",
+        "SM-TOOL.Confirmed",
+        "SM-TOOL.Unknown"
+      ]
+    },
+    "UC-05": {
+      "sequence": "SD-UC-05",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.Workspace",
+        "CD-WORKSPACE.WorkspaceFile"
+      ]
+    },
+    "UC-06": {
+      "sequence": "SD-UC-06",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.WorkspaceFile",
+        "CD-WORKSPACE.ToolOperation",
+        "CD-WORKSPACE.OperationReceipt",
+        "SM-TOOL.Confirmed"
+      ]
+    },
+    "UC-07": {
+      "sequence": "SD-UC-07",
+      "elements": [
+        "CD-WORKSPACE.Session",
+        "CD-LIFECYCLE.SchedulingDecision",
+        "CD-LIFECYCLE.LifecycleOperation",
+        "CD-LIFECYCLE.RecoveryPoint",
+        "CD-LIFECYCLE.ExecutionPool",
+        "SM-SUSPEND.Draining",
+        "SM-SUSPEND.Saving",
+        "SM-SUSPEND.Releasing",
+        "SM-SUSPEND.Stopped",
+        "SM-SUSPEND.Unknown"
+      ]
+    },
+    "UC-08": {
+      "sequence": "SD-UC-08",
+      "elements": [
+        "CD-WORKSPACE.Session",
+        "CD-LIFECYCLE.LifecycleOperation",
+        "CD-LIFECYCLE.RecoveryPoint",
+        "CD-LIFECYCLE.CapacityDemand",
+        "SM-RESUME.Restoring",
+        "SM-RESUME.Completed",
+        "SM-RESUME.Unknown"
+      ]
+    },
+    "UC-09": {
+      "sequence": "SD-UC-09",
+      "elements": [
+        "CD-LIFECYCLE.CapacityDemand",
+        "CD-LIFECYCLE.ExecutionPool",
+        "CD-WORKSPACE.OperationReceipt",
+        "SM-RESUME.Waiting"
+      ]
+    },
+    "UC-10": {
+      "sequence": "SD-UC-10",
+      "elements": [
+        "CD-WORKSPACE.Session",
+        "CD-WORKSPACE.ModelRequest",
+        "CD-WORKSPACE.OperationReceipt",
+        "CD-LIFECYCLE.CapacityDemand",
+        "SM-TASK.Running",
+        "SM-RESUME.Waiting"
+      ]
+    },
+    "UC-11": {
+      "sequence": "SD-UC-11",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-WORKSPACE.AgentTask",
+        "CD-WORKSPACE.ModelRequest",
+        "CD-WORKSPACE.OperationReceipt",
+        "SM-TASK.Completed",
+        "SM-TASK.Interrupted"
+      ]
+    },
+    "UC-12": {
+      "sequence": "SD-UC-12",
+      "elements": [
+        "CD-WORKSPACE.ToolOperation",
+        "CD-WORKSPACE.OperationReceipt",
+        "SM-TOOL.Confirmed"
+      ]
+    },
+    "UC-13": {
+      "sequence": "SD-UC-13",
+      "elements": [
+        "CD-WORKSPACE.OperationReceipt",
+        "CD-WORKSPACE.WorkspaceFile",
+        "CD-LIFECYCLE.RecoveryPoint",
+        "SM-RESUME.Unknown",
+        "SM-TOOL.Unknown",
+        "SM-TASK.Attention",
+        "SM-TASK.Interrupted",
+        "SM-SUSPEND.Unknown"
+      ]
+    },
+    "UC-14": {
+      "sequence": "SD-UC-14",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-EVIDENCE.ResourceUsage",
+        "CD-EVIDENCE.ValidationRun",
+        "CD-LIFECYCLE.ExecutionPool"
+      ]
+    },
+    "UC-15": {
+      "sequence": "SD-UC-15",
+      "elements": [
+        "CD-EVIDENCE.ResourceUsage",
+        "CD-EVIDENCE.PriceSchedule",
+        "CD-EVIDENCE.CostEstimate"
+      ]
+    },
+    "UC-16": {
+      "sequence": "SD-UC-16",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-LIFECYCLE.SchedulingDecision",
+        "CD-EVIDENCE.ValidationRun",
+        "CD-EVIDENCE.ResourceUsage",
+        "CD-EVIDENCE.CleanupRecord"
+      ]
+    },
+    "UC-17": {
+      "sequence": "SD-UC-17",
+      "elements": [
+        "CD-WORKSPACE.Identity",
+        "CD-LIFECYCLE.ExecutionPool",
+        "CD-LIFECYCLE.RecoveryPoint",
+        "CD-EVIDENCE.ValidationRun",
+        "CD-EVIDENCE.ResourceUsage",
+        "CD-EVIDENCE.CleanupRecord"
+      ]
+    }
+  }
+}

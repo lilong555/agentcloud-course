@@ -1,0 +1,27 @@
+%% SD-UC-03 · UC-03 提交任务
+sequenceDiagram
+    actor U as 个人用户
+    participant W as 工作台
+    participant C as 任务协调
+    participant J as 状态与回执记录
+    participant M as 推理服务
+    U->>W: 发送任务指令
+    W->>C: 提交稳定请求身份与输入
+    alt 授权或输入校验失败
+        C-->>W: 明确原因
+        W-->>U: 保留输入并提示
+    else 请求可受理
+        C->>J: 登记任务与模型请求
+        J-->>C: 原请求身份与登记确认
+        C-->>W: 受理状态与查询入口
+        W-->>U: 展示任务进度
+        Note over C,J: 需要执行环境时衔接 UC-08 / UC-09；模型等待时可触发 UC-07
+        C->>M: 派发原模型请求
+        M-->>C: 首 token、最终结果或模型错误
+        C->>J: 保存请求结果并登记当前执行代次的认领
+        J-->>C: 已确认记录或待核对状态
+        W->>C: 查询原请求进度
+        C-->>W: 已确认结果、工具需求或错误
+        W-->>U: 展示助手结果与下一步
+        Note over W,C: 工具需求衔接 UC-04；刷新后查回见 UC-11；发送未知见 UC-13
+    end

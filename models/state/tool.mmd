@@ -1,0 +1,24 @@
+%% SM-TOOL · 一次工具操作尝试；关联类 ToolOperation
+stateDiagram-v2
+    direction LR
+    state "身份已确定" as Registered
+    state "等待执行条件" as Waiting
+    state "执行中" as Executing
+    state "结果已确认" as Confirmed
+    state "结果未知" as Unknown
+    [*] --> Registered : 接受合法操作 / 保留原身份与输入
+    Registered --> Waiting : 执行条件待满足 / 沿原身份观察
+    Registered --> Executing : 准入通过 [当前执行代次且工具准入开放] / 登记回执
+    Waiting --> Waiting : 重复查询或页面断网 / 保留原状态
+    Waiting --> Executing : 执行条件满足 / 准入原操作并登记回执
+    Waiting --> Confirmed : 确认准入失败 / 保存原因
+    Executing --> Confirmed : 成功或受控失败已确认 / 保存输出与原因
+    Executing --> Confirmed : 超时 [执行终止已确认] / 保存超时结果
+    Executing --> Unknown : 执行服务返回未知或重启后结果待核对 / 保留身份并关闭写入
+    Confirmed --> [*] : 本次操作结束 / 原回执供 UC-12 复用
+    Unknown --> [*] : 转 UC-13 / 保留未决回执
+    note right of Confirmed
+        确认结果包含成功与受控错误。
+        同身份且同输入读取原回执；
+        输入冲突在准入前拒绝。
+    end note

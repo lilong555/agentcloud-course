@@ -84,6 +84,8 @@ node adapters/superagent/demo.mjs
 
 ## 课程交付入口
 
+[第 12 周：分析模型与课堂讲解 →](docs/course/WEEK12.md)
+
 | 了解什么 | 从这里进入 |
 | --- | --- |
 | **产品与需求** | [选题](docs/course/PROJECT.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [SRS v1.0](docs/course/SRS.md) |
