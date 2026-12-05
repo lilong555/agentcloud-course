@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/agentcloud-cover.svg" alt="AgentCloud：今天的任务，回来接着做" width="100%">
+  <img src="docs/assets/agentcloud-cover.svg" alt="AgentCloud：一个人，一支 Agent 小队" width="100%">
 </p>
 
 <p align="center">
@@ -12,21 +12,21 @@
   <a href="#本地体验">开始体验</a> · <a href="docs/course/DEMO.md">三分钟课堂演示</a> · <a href="docs/course/PRODUCT_STORY.md">产品故事</a> · <a href="docs/course/README.md">课程交付</a> · <a href="docs/ARCHITECTURE.md">技术架构</a>
 </p>
 
-**AgentCloud 是面向学生与个人开发者的个人 AI 云端工作台。** 为每个任务留一个独立空间：代码和任务记录留在工位里，空闲时保存现场、让出执行槽位，需要继续时唤醒。**高密度复用与成本感知调度**让有限算力服务更多个人任务。
+**AgentCloud 是面向个人开发者与高校学生的多 Agent 并发工作台。** 为任务保留独立工作区，将本地工具交给统一执行队列，展示实际资源占用、等待原因与交付结果。技术核心是**高密度复用与调度算法**，有状态执行底座提供成本感知的保存与恢复。
 
-> 下课前，把 Python 作业交给工位；回来时，打开修复后的代码，接着完成下一步。
+> 一个人，一支任务小队。工具按预算执行，资源与成果看得见。
 
-[![工作台实机画面：任务结果、修复代码与存档核对](docs/course/diagrams/workbench-demo.png)](docs/course/WORKBENCH.md)
+[![Harness 工具工作台：两条命令执行、一条等待预算，展示内核资源占用](docs/course/diagrams/workbench-harness-active.png)](docs/course/DEMO.md)
 
-*浏览器实际运行画面。示例按固定方案修复平均值计算，实际读写文件、运行 Python 测试，并核对 VOLUMES 存档恢复后的内容。*
+*官方 Harness 工具管线的实机演示。三条预设命令实际完成样例数据排序、压缩与校验；资源占用与内存峰值由 Linux 内核记录。*
 
-## 从一份作业开始
+## 派出你的任务小队
 
-| 留一个工位 | 让任务完成 | 保存工作现场 | 回来接着做 |
+| 01 同时派单 | 02 查看资源 | 03 有序执行 | 04 验收成果 |
 | :--- | :--- | :--- | :--- |
-| 创建“课程作业、课外练习、课后复习”三个空间 | 查看失败测试、修复步骤和通过结果 | 闲置工位自动存档，释放执行槽位 | 一键打开原代码，核对恢复前后的文件 |
+| 三个工位分别处理数据批次 | 查看环境 CPU、可用内存与命令占用 | 重工具按预算排队，文件操作与模型请求独立推进 | 打开 JSON 报告、压缩文件和持久回执 |
 
-工作台会根据真实进度提示下一步。点击 **开始体验 → 查看修复成果 → 存档并继续**，即可完成核心演示。文件可直接编辑，切换工位与刷新页面保留当前标签页草稿，保存后由服务端持久保管。
+点击 **运行三项数据任务**，每项生成并处理 20 万条样例记录。队列按工位轮转并照顾长等待任务，命令清理完成后释放预算。切换工位、刷新页面或正常重启服务后，可以继续查询成果。
 
 ## 本地体验
 
@@ -40,20 +40,38 @@ python3 scripts/upstream.py --fetch substrate
 make workbench
 ```
 
-打开 **<http://localhost:8090>**，输入终端显示的口令。默认提供 **两个共享执行槽位**与自动调度，数据保存在 `artifacts/workbench/`。停止后重新启动可继续查询已有工位、文件和任务记录。
+打开 **<http://localhost:8090>**，输入启动终端中的口令。默认使用本地资源模式，数据保存在 `artifacts/workbench/`。可设置命令并发、协作式线程预算与内存准入估计：
 
-[运行与模型配置](docs/course/WORKBENCH.md) · [课堂讲稿与操作顺序](docs/course/DEMO.md) · [浏览器验收记录](docs/evidence/workbench-shared.json)
+```bash
+make workbench WORKBENCH_ARGS="--tool-concurrency 2 --tool-threads 1 --tool-memory-mb 512 --host-reserve-mb 1024"
+```
 
-## 让工位多一点，让资源用得更充分
+模型任务支持服务端配置 OpenAI 兼容地址、模型名与密钥；数据演示可离线运行。有状态槽位与 v2 保存恢复演示使用 `--slots 2 --rehearsal`，建议指定独立 `--data-dir`。
 
-| 技术核心 | 用户能感受到的体验 |
+在支持 systemd 用户服务与 cgroup v2 的环境，加 `--cgroup` 启用内存、进程数硬限额和完整后代清理。DeepSeek 工具演示提供独立入口：
+
+```bash
+npm ci --prefix adapters/superagent --ignore-scripts --no-audit --no-fund --fetch-retries=1
+mkdir -p artifacts/harness-workspaces
+make workbench WORKBENCH_ARGS="--cgroup --port 8093 --data-dir artifacts/harness-classroom --local-workspace-root artifacts/harness-workspaces --tool-concurrency 2 --tool-threads 1 --tool-memory-mb 128 --host-reserve-mb 256"
+# 在另一个终端提交三项任务
+node adapters/superagent/demo.mjs
+```
+
+[Harness 适配与演示](adapters/superagent/README.md) · [运行与模型配置](docs/course/WORKBENCH.md) · [资源执行设计](docs/course/RESOURCE_EXECUTION.md) · [三分钟讲稿](docs/course/DEMO.md) · [浏览器验收记录](docs/evidence/workbench-resources.json)
+
+## 任务共享执行资源
+
+| 能力 | 可见行为 |
 | --- | --- |
-| **高密度复用**：长期会话与短期执行槽位分离 | 按任务保留多个工位，共享有限算力 |
-| **成本感知调度**：结合等待、存档与恢复代价选择动作 | 空闲时自动存档，需要工作时接续 |
-| **安全点快照与恢复**：确认工具边界后保存现场 | 休眠后找回已有文件，继续编辑与执行 |
-| **持久任务与工具回执**：以稳定身份记录操作 | 刷新后查回进度，重复提交沿用原回执 |
+| **资源准入调度** | shell 命令统一排队；根据并发预算、可用内存和压力观测决定启动 |
+| **内核限额与资源观测** | cgroup 模式设置内存、进程数上限，展示内核用量、峰值及 OOM；支持环境可配置 CPU 时间配额 |
+| **Harness 前台工具接入** | 官方 ToolRuntime 提交 bash，命令与文件共用工作目录，原回执在工作台可查 |
+| **持久操作回执** | 重复请求复用结果；取消排队命令后保留记录；执行中断后核对原操作 |
+| **工作区与文件连续性** | 多任务各自保存文件，成果可以直接查看、编辑与存档 |
+| **有状态高密度底座** | 在 Substrate 环境中，根据等待、保存与恢复成本管理驻留资源 |
 
-当前工作台已验收 **三个工位共享两个执行槽位**、任务完成、文件编辑、存档恢复与服务重启。真实模型可通过服务端配置接入，Substrate MEMORY 工作台验收与目标用户试用见[项目交付计划](docs/course/PROJECT.md)。
+默认模式采用进程组和协作式线程设置，`--cgroup` 启用内核限额。工具结束、取消和协调器重启均有清理验收。Harness 当前接入前台命令，完整 SuperAgent Ticket、长期后台 jobs 和真实模型记录见[接入计划](docs/course/SUPERAGENT.md)。资源节省与吞吐提升按真实任务记录验证。
 
 <details>
 <summary><strong>技术依据与原项目资料</strong></summary>
@@ -71,7 +89,7 @@ make workbench
 | 了解什么 | 从这里进入 |
 | --- | --- |
 | **产品与需求** | [选题](docs/course/PROJECT.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [SRS v1.0](docs/course/SRS.md) |
-| **分析与设计** | [用例](docs/course/USE_CASES.md) · [分析模型](docs/course/MODELING.md) · [系统架构](docs/ARCHITECTURE.md) |
+| **分析与设计** | [SuperAgent 工具接入](docs/course/SUPERAGENT.md) · [用例](docs/course/USE_CASES.md) · [分析模型](docs/course/MODELING.md) · [系统架构](docs/ARCHITECTURE.md) |
 | **实现与验收** | [工作台](docs/course/WORKBENCH.md) · [验收证据](docs/course/EVIDENCE.md) · [需求追溯](docs/course/TRACEABILITY.md) |
 | **协作与交付** | [用户故事 / Issue](docs/course/USER_STORIES.md) · [团队分工](docs/course/TEAM.md) · [评审规范](CONTRIBUTING.md) · [AI 使用记录](docs/course/AI_USAGE.md) |
 

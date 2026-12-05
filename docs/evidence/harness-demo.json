@@ -1,0 +1,159 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-12-04T05:00:02.889Z",
+  "harness_version": "0.2.1-alpha.2",
+  "input_source": "preset-foreground-tool-calls",
+  "source_files": [
+    "adapters/superagent/demo.mjs",
+    "adapters/superagent/index.mjs",
+    "adapters/superagent/package-lock.json",
+    "internal/control/resource_demo.py"
+  ],
+  "source_sha256": "24ce9bfbcb75a90bd940684828271aad084e258ab3beb059d124837739784ac2",
+  "tasks": [
+    {
+      "task": "billing",
+      "title": "计费数据校验",
+      "receipt": {
+        "session_id": "dsh-7e40e9abf2bd341978c5e669c16f14d1",
+        "tool_op_id": "call-cc1d141e9766f998742fd4d9258817ea",
+        "queued_at": "2026-12-04T04:59:59.303286098Z",
+        "epoch": 1,
+        "status": "COMPLETED",
+        "payload_hash": "a231532137062011bc3d591ad8f5afeef51406ba609f53e4d4744569569518e8",
+        "receipt_seq": 1,
+        "result": {
+          "usage": {
+            "memory_bytes": 9756672,
+            "peak_memory_bytes": 84934656,
+            "source": "linux_cgroup_v2",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 20,
+            "cpu_ms": 1811,
+            "thread_budget": 1,
+            "group_drained": true
+          },
+          "stdout": "已生成 200,000 条样例记录，正在归档与独立核验\n{\n  \"dataset\": \"deterministic_sample\",\n  \"task\": \"billing\",\n  \"records\": 200000,\n  \"unique_ids\": 200000,\n  \"total_charge\": 2195312,\n  \"statuses\": {\n    \"ok\": 197938,\n    \"error\": 2062\n  },\n  \"checks_passed\": 3,\n  \"archive\": \"records.csv.gz\",\n  \"archive_bytes\": 8791936,\n  \"sha256\": \"414789bf8e0cc6819f0da195e7f87d0ea57fd77ca3b50b0c8d5fde3fb75be842\"\n}\n",
+          "exit_code": 0
+        },
+        "deadline": "2026-12-04T05:01:59.334788696Z",
+        "started_at": "2026-12-04T04:59:59.334788626Z",
+        "finished_at": "2026-12-04T05:00:01.175365214Z"
+      },
+      "report": {
+        "dataset": "deterministic_sample",
+        "task": "billing",
+        "records": 200000,
+        "unique_ids": 200000,
+        "total_charge": 2195312,
+        "statuses": {
+          "ok": 197938,
+          "error": 2062
+        },
+        "checks_passed": 3,
+        "archive": "records.csv.gz",
+        "archive_bytes": 8791936,
+        "sha256": "414789bf8e0cc6819f0da195e7f87d0ea57fd77ca3b50b0c8d5fde3fb75be842"
+      }
+    },
+    {
+      "task": "pagination",
+      "title": "接口记录归档",
+      "receipt": {
+        "session_id": "dsh-1fc2d1dfb4c20e5a97956037f9a80830",
+        "tool_op_id": "call-40810ed29bcbd523e60e974d76e6005e",
+        "queued_at": "2026-12-04T04:59:59.312306771Z",
+        "epoch": 1,
+        "status": "COMPLETED",
+        "payload_hash": "65d91fcf739eddad97618b533022f656c7fdad7fbdf77ffaf64b14eab2d6b191",
+        "receipt_seq": 1,
+        "result": {
+          "usage": {
+            "memory_bytes": 9654272,
+            "peak_memory_bytes": 84828160,
+            "source": "linux_cgroup_v2",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 18,
+            "cpu_ms": 1689,
+            "thread_budget": 1,
+            "group_drained": true
+          },
+          "stdout": "已生成 200,000 条样例记录，正在归档与独立核验\n{\n  \"dataset\": \"deterministic_sample\",\n  \"task\": \"pagination\",\n  \"records\": 200000,\n  \"unique_ids\": 200000,\n  \"total_charge\": 2195312,\n  \"statuses\": {\n    \"ok\": 197938,\n    \"error\": 2062\n  },\n  \"checks_passed\": 3,\n  \"archive\": \"records.csv.gz\",\n  \"archive_bytes\": 8791187,\n  \"sha256\": \"58f91c5e4403b2c522607be7c318f7d642ca857cfc895183c5214b94adeb9330\"\n}\n",
+          "exit_code": 0
+        },
+        "deadline": "2026-12-04T05:02:01.165444321Z",
+        "started_at": "2026-12-04T05:00:01.165444281Z",
+        "finished_at": "2026-12-04T05:00:02.865877523Z"
+      },
+      "report": {
+        "dataset": "deterministic_sample",
+        "task": "pagination",
+        "records": 200000,
+        "unique_ids": 200000,
+        "total_charge": 2195312,
+        "statuses": {
+          "ok": 197938,
+          "error": 2062
+        },
+        "checks_passed": 3,
+        "archive": "records.csv.gz",
+        "archive_bytes": 8791187,
+        "sha256": "58f91c5e4403b2c522607be7c318f7d642ca857cfc895183c5214b94adeb9330"
+      }
+    },
+    {
+      "task": "logs",
+      "title": "日志质量汇总",
+      "receipt": {
+        "session_id": "dsh-4e096979f7f20c472495bd2459cbb149",
+        "tool_op_id": "call-cbb0e2ab99895910336f3a972fe638d6",
+        "queued_at": "2026-12-04T04:59:59.268227189Z",
+        "epoch": 1,
+        "status": "COMPLETED",
+        "payload_hash": "112be05e7de56c51cd54a274ad616f2369f7416f6689c0ddec7fbd1ad065e61a",
+        "receipt_seq": 1,
+        "result": {
+          "usage": {
+            "memory_bytes": 9691136,
+            "peak_memory_bytes": 84905984,
+            "source": "linux_cgroup_v2",
+            "rss_bytes": 0,
+            "sampled_peak_rss_bytes": 0,
+            "processes": 0,
+            "peak_processes": 0,
+            "samples": 20,
+            "cpu_ms": 1804,
+            "thread_budget": 1,
+            "group_drained": true
+          },
+          "stdout": "已生成 200,000 条样例记录，正在归档与独立核验\n{\n  \"dataset\": \"deterministic_sample\",\n  \"task\": \"logs\",\n  \"records\": 200000,\n  \"unique_ids\": 200000,\n  \"total_charge\": 2195312,\n  \"statuses\": {\n    \"ok\": 197938,\n    \"error\": 2062\n  },\n  \"checks_passed\": 3,\n  \"archive\": \"records.csv.gz\",\n  \"archive_bytes\": 8790630,\n  \"sha256\": \"a82b3676a6bedec48dd4f4ddc01666c0c7313fbe12b0d1f0afd819792adf3ad8\"\n}\n",
+          "exit_code": 0
+        },
+        "deadline": "2026-12-04T05:01:59.321231036Z",
+        "started_at": "2026-12-04T04:59:59.321230995Z",
+        "finished_at": "2026-12-04T05:00:01.140865313Z"
+      },
+      "report": {
+        "dataset": "deterministic_sample",
+        "task": "logs",
+        "records": 200000,
+        "unique_ids": 200000,
+        "total_charge": 2195312,
+        "statuses": {
+          "ok": 197938,
+          "error": 2062
+        },
+        "checks_passed": 3,
+        "archive": "records.csv.gz",
+        "archive_bytes": 8790630,
+        "sha256": "a82b3676a6bedec48dd4f4ddc01666c0c7313fbe12b0d1f0afd819792adf3ad8"
+      }
+    }
+  ]
+}

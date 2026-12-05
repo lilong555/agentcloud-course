@@ -29,7 +29,7 @@ make bootstrap
 python3 scripts/upstream.py --fetch substrate
 ```
 
-提交代码前执行适合该任务的验证。基础检查入口为 `make check`，协议演示入口为 `make demo`；个人工作台通过 `make workbench` 启动，浏览器验收通过 `node scripts/workbench_browser.mjs` 和 `node scripts/workbench_browser.mjs --shared` 执行。PR 的 Course CI 执行基础检查、协议演示和浏览器验收并上传验证记录。PostgreSQL 相关用例在 CI 的数据库服务上执行。
+提交代码前执行适合该任务的验证。基础检查入口为 `make check`，协议演示入口为 `make demo`；个人工作台通过 `make workbench` 启动。浏览器验收 `node scripts/workbench_browser.mjs` 检查文件连续性，`--shared` 检查有状态共享配额，`--resources` 检查本地资源队列与数据成果。`python3 scripts/cgroup_run.py -- python3 scripts/resource_acceptance.py --browser` 验证内核限额、清理和官方 Harness 工具管线，需先安装适配器的锁定依赖。PR 的 Course CI 执行这些检查并上传验证记录。PostgreSQL 相关用例在 CI 的数据库服务上执行。
 
 纯文档提交核对来源、链接、命令和需求编号。测试结果按实际执行范围记录，涉及真实沙箱、模型或 GPU 的结论附对应环境和原始结果。
 
@@ -37,4 +37,4 @@ python3 scripts/upstream.py --fetch substrate
 
 AI 使用记录包括工具名称、辅助任务、采用的内容和核验方法，汇总见 [AI 使用记录](docs/course/AI_USAGE.md)。访谈与问卷保存真实采集记录，引用资料附来源。
 
-复用源码保留许可证和署名。课程功能使用本仓库 Issue、PR 和验收记录追踪，已有实现与实验的来源见 [README](README.md#来源与许可)。
+复用源码保留许可证和署名。课程功能使用本仓库 Issue、PR 和验收记录追踪，已有实现与实验的来源见 [README](README.md)。

@@ -2,49 +2,56 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AgentCloud · 我的云端工位</title>
+  <title>AgentCloud · 我的 Agent 小队</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <section id="login" class="login-screen" hidden>
-    <div class="login-card"><span class="brand-mark">A</span><p class="eyebrow">AGENTCLOUD / PERSONAL WORKSPACE</p>
-      <h1>每个任务，都有自己的工位。</h1><p class="muted">保存工作现场，回来接着做。</p>
+    <div class="login-card"><span class="brand-mark">A</span><p class="eyebrow">AGENTCLOUD / YOUR AGENT TEAM</p>
+      <h1>一个人，指挥一支 Agent 小队。</h1><p class="muted">任务并行推进，执行资源按需共享。</p>
       <form id="login-form"><label for="token">访问口令</label><input id="token" type="password" autocomplete="current-password" required placeholder="输入启动终端中的口令">
         <button class="primary" type="submit">进入工作台 <span aria-hidden="true">→</span></button></form>
       <p id="login-error" class="error" role="alert"></p><p class="caption">工位和任务保存在服务端，登录后可继续上次的工作。</p>
     </div>
   </section>
   <div id="app" class="layout" hidden>
-    <aside class="sidebar"><a class="brand" href="/"><span class="brand-mark">A</span> AgentCloud</a><p class="sidebar-label">个人工作空间</p>
+    <aside class="sidebar"><a class="brand" href="/"><span class="brand-mark">A</span> AgentCloud</a><p class="sidebar-label">个人 Agent 工作台</p>
       <a class="nav-active" href="#stations"><span aria-hidden="true">▦</span> 我的工位</a>
-      <div class="sidebar-note"><span class="live-dot"></span> 工作现场，随时继续<p>给代码、数据和灵感，<br>各自留一张桌子。</p></div>
+      <div class="sidebar-note"><span class="live-dot"></span> 任务各自推进，算力轮流使用<p>工具执行统一安排，<br>查看各项任务的资源与成果。</p></div>
       <button id="logout" class="quiet">退出工作台</button>
     </aside>
     <main>
-      <header><div><p class="eyebrow">A LITTLE SPACE FOR EVERY IDEA</p><h1>今天的任务，回来接着做<span class="title-dot">.</span></h1><p class="muted">独立的工位，共享的算力，留得住的工作现场。</p></div><button id="new-workstation" class="primary">＋ 新建工位</button></header>
+      <header><div><p class="eyebrow">MORE TASKS. SHARED COMPUTE.</p><h1>一个人，一支 Agent 小队<span class="title-dot">.</span></h1><p class="muted">多任务同时推进，工具按预算执行，进度与占用清晰可见。</p></div><button id="new-workstation" class="primary">＋ 新建工位</button></header>
       <div id="notice" class="notice" role="status" hidden></div><button id="reconnect" class="quiet" hidden>重新连接</button>
       <section id="demo-guide" class="demo-guide" aria-label="体验指引" hidden>
-        <div class="guide-copy"><span class="eyebrow">跟着做一次</span><h2 id="guide-title">三个工位，一段随时继续的工作</h2><p id="guide-description">从一份 Python 作业开始，看看代码如何留下来。</p></div>
-        <div class="guide-action"><button id="shared-example" class="primary">开始体验 →</button><button id="demo-next" class="primary" hidden>查看修复成果 →</button><span id="guide-status" class="caption">固定修复示例 · 实际运行测试</span></div>
-        <ol class="journey" aria-label="体验步骤"><li id="journey-create">01 <span>创建工位</span></li><li id="journey-task">02 <span>完成任务</span></li><li id="journey-save">03 <span>保存现场</span></li><li id="journey-return">04 <span>回来继续</span></li></ol>
+        <div class="guide-copy"><span class="eyebrow">看小队如何协作</span><h2 id="guide-title">三项研发任务，共享两个执行槽位</h2><p id="guide-description">计费、接口和日志各自推进，观察排队与资源流转。</p></div>
+        <div class="guide-action"><label id="team-source-label" class="source-label" for="team-source">小队执行方式<select id="team-source"><option value="scripted-demo">固定修复示例</option><option value="rehearsal">离线演练 · 预设回复</option><option value="model">真实模型任务</option></select></label><button id="shared-example" class="primary">一键启动三个任务 →</button><button id="demo-next" class="primary" hidden>查看修复成果 →</button><span id="guide-status" class="caption">固定修复示例 · 实际运行测试</span></div>
+        <ol class="journey" aria-label="体验步骤"><li id="journey-create">01 <span>并行派单</span></li><li id="journey-task">02 <span>等待让位</span></li><li id="journey-save">03 <span>接续执行</span></li><li id="journey-return">04 <span>验收成果</span></li></ol>
       </section>
       <section class="stats overview" aria-label="工位概览">
         <div><span>我的工位</span><strong id="stat-total">0</strong></div>
         <div><span>任务已完成</span><strong id="stat-completed">0</strong></div>
         <div><span>已休眠存档</span><strong id="stat-sleeping">0</strong></div>
-        <div><span>共享执行槽位</span><strong id="pool-used">—</strong></div>
+        <div><span id="execution-label">共享执行槽位</span><strong id="pool-used">—</strong></div>
+      </section>
+      <section id="local-resources" class="local-resources" aria-label="本机资源与工具队列" hidden>
+        <div class="resource-heading"><div><span class="eyebrow">RESOURCE CONTROL</span><h2>任务一起推进，资源有序分配</h2><p class="muted">查看真实占用与等待原因，随时接手执行结果。</p></div><button id="resource-demo" class="primary">运行三项数据任务 →</button></div>
+        <div class="resource-metrics"><div><span>环境 CPU 使用率</span><strong id="host-cpu">—</strong><small>Linux / WSL 可见环境</small></div><div><span>环境可用内存</span><strong id="host-memory">—</strong><small id="host-total">正在采样</small></div><div><span>正在执行 / 并发预算</span><strong id="tool-running">0</strong><small id="tool-threads">协作式线程预算</small></div><div><span>等待执行的命令</span><strong id="tool-queued">0</strong><small id="tool-reservation">内存准入估计</small></div></div>
+        <div id="resource-jobs" class="resource-jobs" aria-live="polite"></div>
+        <details class="resource-notes"><summary>采样范围与执行规则</summary><p id="resource-help" class="caption"></p><p class="caption">数据演示使用预设脚本生成样例记录，实际执行排序、压缩与校验。真实模型可在任务执行方式中选择。</p></details>
       </section>
       <div class="section-heading"><h2>我的工位</h2><span id="environment" class="chip"></span></div>
       <section id="stations" class="stations" aria-label="工位列表"></section>
-      <section id="empty" class="empty" hidden><div class="empty-icon">⌘</div><h2>从第一个小任务开始</h2><p>创建一个工位，让助手修复示例项目。<br>代码、测试输出和任务记录都会留在这里。</p><button id="empty-create" class="primary">创建我的第一个工位</button></section>
+      <section id="empty" class="empty" hidden><div class="empty-icon">⌘</div><h2>组建你的任务小队</h2><p>每个工位负责一项工作。<br>代码、测试和执行记录各自保存。</p><button id="empty-create" class="primary">创建我的第一个工位</button></section>
+      <section id="dispatch-panel" class="dispatch-panel" hidden aria-label="任务调度时间线"><div class="pane-heading"><h3 id="dispatch-title">槽位正在怎样流转</h3><span id="team-progress" class="chip"></span></div><ol id="dispatch-events" class="dispatch-events"></ol><p id="dispatch-caption" class="caption"></p></section>
       <section id="workspace" class="workspace" hidden>
         <div class="workspace-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2 id="workspace-title"></h2><p id="workspace-state" class="muted"></p></div><button id="lifecycle" class="secondary">休眠存档</button></div>
         <div id="continuity-result" class="continuity-result" role="status" hidden></div>
         <div class="workspace-columns"><section class="task-pane"><div class="pane-heading"><h3>任务与进度</h3><span class="caption">任务记录自动保留</span></div>
           <div id="task-feed" class="task-feed" aria-live="polite"></div>
-          <form id="task-form"><label for="task-prompt">交给这个工位的任务</label><textarea id="task-prompt" rows="3" maxlength="2000" required>修复 Python 示例项目中的平均值计算，并运行测试确认结果。</textarea>
-            <div class="composer-footer"><label class="source-label" for="task-source">执行方式<select id="task-source"><option value="scripted-demo">固定修复示例</option><option value="model">真实模型任务</option></select></label><button id="submit-task" type="submit" class="primary">开始任务 ↗</button></div>
+          <form id="task-form"><label for="task-template">任务项目</label><select id="task-template" aria-label="任务项目"></select><label for="task-prompt">交给这个工位的任务</label><textarea id="task-prompt" rows="3" maxlength="2000" required>修复 Python 示例项目中的平均值计算，并运行测试确认结果。</textarea>
+            <div class="composer-footer"><label class="source-label" for="task-source">执行方式<select id="task-source"><option value="scripted-demo">固定修复示例</option><option value="rehearsal">离线演练 · 预设回复</option><option value="model">真实模型任务</option></select></label><button id="submit-task" type="submit" class="primary">开始任务 ↗</button></div>
             <p id="source-help" class="caption">按固定方案修复示例，实际写入代码并运行 Python 测试。</p>
           </form></section>
           <section class="file-pane"><div class="pane-heading"><h3>工作区文件</h3><div class="file-actions"><button id="open-result" class="quiet" hidden>查看成果 ↗</button><button id="refresh-files" class="quiet">浏览目录</button></div></div><details id="file-browser"><summary>项目文件</summary><p id="file-path" class="breadcrumb">/</p><div id="files" class="files"><p class="muted">任务完成后，点击「查看成果」打开代码。</p></div></details>
@@ -56,9 +63,9 @@
       <details id="resource-panel" class="resource-panel" hidden><summary>算力如何共享 <span id="pool-policy" class="chip"></span></summary>
         <div class="stats"><div><span>就绪工位</span><strong id="stat-running">0</strong></div><div><span>我的等待工位</span><strong id="pool-queued">0</strong></div><div><span>工位 / 槽位</span><strong id="pool-ratio">0×</strong></div><div><span>累计槽位占用</span><strong id="pool-seconds">0 s</strong></div></div><p id="pool-help" class="caption"></p><p id="scheduler-reason" class="caption"></p>
       </details>
-      <footer><span>AgentCloud · 给每个任务一个云端 AI 工位</span><span id="connection">正在连接…</span></footer>
+      <footer><span>AgentCloud · 多任务并行，有限算力共享</span><span id="connection">正在连接…</span></footer>
     </main>
   </div>
-  <dialog id="create-dialog"><form id="create-form"><div class="dialog-heading"><h2>创建新的工位</h2><button type="button" id="close-dialog" class="quiet" aria-label="关闭">×</button></div><p class="muted">一个任务，一个独立的工作空间。</p><label for="station-name">工位名称</label><input id="station-name" maxlength="60" required placeholder="例如：Python 作业调试" autocomplete="off"><p id="create-error" class="error" role="alert"></p><button type="submit" class="primary">创建工位</button></form></dialog>
+  <dialog id="create-dialog"><form id="create-form"><div class="dialog-heading"><h2>创建新的工位</h2><button type="button" id="close-dialog" class="quiet" aria-label="关闭">×</button></div><p class="muted">一个任务，一个独立的工作空间。</p><label for="station-name">工位名称</label><input id="station-name" maxlength="60" required placeholder="例如：修复计费边界" autocomplete="off"><p id="create-error" class="error" role="alert"></p><button type="submit" class="primary">创建工位</button></form></dialog>
 </body>
 </html>

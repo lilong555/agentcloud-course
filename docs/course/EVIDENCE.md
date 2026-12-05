@@ -17,7 +17,12 @@
 | EV-11 | [认证入口](../../internal/control/http.go)、[持久化](../../internal/control/persistence.go)与[工作区](../../internal/control/local.go) | 已有源码依据 | 租户身份、readiness、重启与路径访问约束 |
 | EV-12 | 《第03课-教师与学生的对话》，第 1～3 页 | 本课任务来源，用户提供 PDF | 20 条故事、GWT、负责人、用例、SRS、追溯、变更与分析建模 |
 | EV-13 | [工作台运行与验收](WORKBENCH.md)、[浏览器验收报告](../evidence/workbench-browser.json) | 当前实现与自动化验收 | 持续 Web 服务、后台任务、成果直达、文件核对、草稿保留、VOLUMES 恢复、刷新与重启 |
-| EV-14 | [共享槽位报告](../evidence/workbench-shared.json)、[配额与队列实现](../../internal/control/execution_slots.go)、[容量回归](../../internal/control/execution_slots_test.go) | 当前实现与自动化验收 | 三工位 / 两执行槽位、v2 自动存档与唤醒、FIFO、重启续排、槽位看板 |
+| EV-14 | [共享槽位报告](../evidence/workbench-shared.json)、[配额与队列实现](../../internal/control/execution_slots.go)、[容量回归](../../internal/control/execution_slots_test.go) | 当前实现与自动化验收 | 三项并发任务 / 两执行槽位、预设回复前让位、第三任务准入、恢复与文件测试、FIFO、重启续排、槽位看板 |
+| EV-15 | [资源浏览器报告](../evidence/workbench-resources.json)、[资源设计](RESOURCE_EXECUTION.md)与[队列生命周期测试](../../internal/control/resources_test.go) | 当前实现与自动化验收 | 真实样例数据处理、RSS 采样、排队、取消与正常重启；收益另按实际负载测量 |
+
+| EV-16 | [内核与 Harness 报告](../evidence/resource-acceptance.json)、[Harness 浏览器报告](../evidence/workbench-harness.json)、[接入设计](SUPERAGENT.md) | 当前实现与自动验收 | 内存/进程数限额、OOM、取消、后代与崩溃清理、官方工具管线、共用目录、持久回执、桌面/手机展示 |
+
+EV-14 的离线演练每轮等待六秒并返回预设工具调用；文件读写、测试、调度、回执和恢复实际执行，原始报告含 `model_wait_handoff` 事件、模板、槽位峰值和源码摘要。
 
 EV-12 文件作者为户现锋，共三页；文件 SHA-256 为 `d2e68dc7e629f636c44b21ed6d5b8b387c325daac9897420ede07c128c744d58`。课程 PDF 的本地来源由提交人保管。
 
