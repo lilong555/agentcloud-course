@@ -2,7 +2,7 @@
 
 [概要设计](DESIGN.md) · [接口契约](design/openapi.yaml) · [追溯矩阵 v1](TRACEABILITY.md) · [课堂案例](LESSON06.md)
 
-**目标切片**　开发者提交多项代码修复任务，能看懂谁在等待、谁在执行，随后直接打开经过测试的源文件。离开页面后，原任务和已确认的工具结果仍可查询。核心故事为 [US-03](https://github.com/lilong555/agentcloud-course/issues/8)、[US-09](https://github.com/lilong555/agentcloud-course/issues/14)、[US-11](https://github.com/lilong555/agentcloud-course/issues/16)。
+**首个可验收流程**　开发者一次提交计费、分页和日志三项修复。分页等待回复时，排队的日志工位自动运行原始测试。刷新后从三项任务中找出计费代码，核实 61 秒的用量按两分钟计算，并能查回修复前的失败记录。核心故事为 [US-03](https://github.com/lilong555/agentcloud-course/issues/8)、[US-09](https://github.com/lilong555/agentcloud-course/issues/14)、[US-11](https://github.com/lilong555/agentcloud-course/issues/16)。
 
 ## 构件接口与算法
 

@@ -4,7 +4,7 @@
 
 [八分钟讲解](LESSON06.md) · [需求分析规约](ANALYSIS.md) · [OpenAPI 3.1](design/openapi.yaml) · [关系验证 SQL](design/relations.sql) · [构件设计与迭代](COMPONENTS.md) · [评审 #38](https://github.com/lilong555/agentcloud-course/issues/38)
 
-**一名开发者同时提交三个任务，协调器按两份执行配额安排工作。** 工位保留任务和文件，配额只决定工作区何时可以执行。用户从同一页面看排队、等待和恢复，用原任务身份找回成果。设计的关键约束是同一工位的执行权限、恢复点与工具回执始终对应。
+**开发者一次交代三项修复，回来逐项验收。** 校园云实验室的 61 秒错账牵出计费、记录分页和日志清洗三项独立检查。工作台保留三个工位，部署者设定两个工作区同时驻留。分页等待模型期间，日志工位接手并运行原始测试。三份成果都叫 `solution.py`，协调器以会话、任务、执行代次和回执确定各自的归属。[实机事件与测试](LESSON06.md#投屏证据)
 
 接口和日志以 [主分支 900b087](https://github.com/lilong555/agentcloud-course/tree/900b08776ba245b853f1114606d3506e2868349d) 为基线。课堂案例使用 [PR #33 的三任务入口](https://github.com/lilong555/agentcloud-course/pull/33)与本机 GLM-4 适配器。工作台执行后端为 `local-process`，恢复保真度为 `VOLUMES`。本课展示的是有状态工位配额，命令并发预算和模型推理并发各有独立配置。
 
