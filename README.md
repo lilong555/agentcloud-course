@@ -66,7 +66,7 @@ make workbench
 
 ## 课程交付入口
 
-[第 12 周：分析模型与课堂讲解 →](docs/course/WEEK12.md)
+**[第 6 课 · 概要设计与投屏资料](docs/course/LESSON06.md)** · [第 5 课 · 需求分析规约](docs/course/ANALYSIS.md) · [第 12 周 · 分析建模](docs/course/WEEK12.md)
 
 | 了解什么 | 从这里进入 |
 | --- | --- |

@@ -1,0 +1,566 @@
+openapi: 3.1.0
+info:
+  title: AgentCloud 个人工作台 API
+  version: 1.0.0
+  description: |
+    课堂核心接口，与 900b087 的 Go 路由对应。JSON 请求体至多 2 MiB，写操作使用 application/json。
+    浏览器同源访问，登录后用 HttpOnly Cookie。服务客户端用 Bearer，服务端绑定租户。
+    POST 受理后按原身份查询。状态为 OUTCOME_UNKNOWN 时保留原标识并核对回执。
+servers:
+  - url: http://127.0.0.1:8090
+security:
+  - bearer: []
+  - browser: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      summary: 登录浏览器工作台，登录请求至多 4096 字节
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, writeOnly: true}
+      responses:
+        '200':
+          description: 登录有效期 12 小时
+          headers:
+            Set-Cookie: {schema: {type: string}, description: 'agentcloud_session，HttpOnly、SameSite=Strict，TLS 下设置 Secure'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginResult'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '415': {$ref: '#/components/responses/Media'}
+        '429': {$ref: '#/components/responses/Quota'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: 清理当前浏览器登录并使 Cookie 过期
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, example: {}}
+      responses:
+        '200':
+          description: authenticated 为 false
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginResult'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '415': {$ref: '#/components/responses/Media'}
+  /readyz:
+    get:
+      operationId: ready
+      summary: 核对协调器与持久日志就绪状态
+      security: []
+      responses:
+        '200':
+          description: 就绪
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {const: ready}}}
+        '503':
+          description: 关闭中或日志异常
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {const: unavailable}}}
+  /v1/sessions:
+    post:
+      operationId: createSession
+      summary: UC-01 创建工位，容量紧张时先返回 QUEUED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, workspace_id]
+              additionalProperties: false
+              properties:
+                session_id: {$ref: '#/components/schemas/Id'}
+                workspace_id: {$ref: '#/components/schemas/Id'}
+                display_name: {type: string, maxLength: 60}
+                mode: {type: string, enum: [external, in-actor], default: external}
+                profile: {type: string}
+                actor_name: {type: string}
+                ablation_group: {type: string, enum: [A, B, C, D, E], description: 需要实验控制权限}
+            example: {session_id: ws-01, workspace_id: code-01, display_name: 代码检查}
+      responses:
+        '201': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '415': {$ref: '#/components/responses/Media'}
+        '429': {$ref: '#/components/responses/Quota'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '502':
+          description: create_unknown，按原会话查询并核对
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/sessions/{id}/tasks:
+    parameters: [{$ref: '#/components/parameters/SessionId'}]
+    post:
+      operationId: startTask
+      summary: UC-03 提交后台任务
+      description: |
+        每个工位同时推进一项任务，最多保留 32 项。相同 task_id 和输入返回原任务的当前状态。
+        新任务先持久登记再返回 202。此时可处于排队或准备阶段。完成状态见 GET /v1/workbench。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [task_id, prompt, source]
+              properties:
+                task_id: {$ref: '#/components/schemas/Id'}
+                prompt: {type: string, pattern: '\S', maxLength: 8192, description: 至少一个非空白字符，服务端校验 UTF-8 编码至多 8192 字节}
+                source: {$ref: '#/components/schemas/Source'}
+            examples:
+              model:
+                value: {task_id: fix-01, prompt: 修复当前项目并运行测试, source: model}
+              local:
+                value: {task_id: check-01, prompt: 修复当前项目并运行测试, source: scripted-demo}
+      responses:
+        '202':
+          description: 已受理或读回原任务，按会话和任务编号跟踪
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Task'}
+              example:
+                task_id: fix-01
+                prompt: 修复当前项目并运行测试
+                source: model
+                status: RUNNING
+                phase: 准备示例项目
+                directory: tasks/7811e4916b553b51
+                created_at: '2026-12-17T10:00:00Z'
+                updated_at: '2026-12-17T10:00:00Z'
+                steps: []
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409':
+          description: payload_conflict、task_busy、workstation_asleep 或 model_not_configured
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+              example: {error: {code: payload_conflict, message: 原任务 ID 已绑定其他输入}}
+        '415': {$ref: '#/components/responses/Media'}
+        '429': {$ref: '#/components/responses/Quota'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/workbench:
+    get:
+      operationId: getWorkbench
+      summary: UC-02、10、11、14 查询工位、任务进展及配额
+      description: 按创建时间返回当前租户的工位和各自的任务。使用 session_id 和 task_id 定位，按 directory 读取成果。
+      responses:
+        '200':
+          description: 工位与资源池视图。空列表为 []，空闲工位的 tasks 为 []。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [backend, pool, sessions, scheduler_policy, scheduler_enabled, model_configured, tasks_enabled]
+                properties:
+                  backend: {type: string, examples: [local-process, substrate]}
+                  scheduler_policy: {type: string}
+                  scheduler_enabled: {type: boolean}
+                  model_configured: {type: boolean, description: 已配置外部模型地址和名称}
+                  tasks_enabled: {type: boolean}
+                  pool: {$ref: '#/components/schemas/Pool'}
+                  sessions:
+                    type: array
+                    items: {$ref: '#/components/schemas/Station'}
+              example:
+                backend: local-process
+                scheduler_policy: agentcloud-v2
+                scheduler_enabled: true
+                model_configured: true
+                tasks_enabled: true
+                pool: {source: coordinator_session_admission, limit: 2, used: 1, peak: 1, queued: 0, slot_seconds: 4.5, window_started_at: '2026-12-17T10:00:00Z', observed_at: '2026-12-17T10:00:05Z'}
+                sessions:
+                  - session_id: ws-01
+                    display_name: 代码检查
+                    state: RUNNING
+                    gate: OPEN
+                    epoch: 1
+                    active_tools: 0
+                    queue_position: 0
+                    actual_fidelity: VOLUMES
+                    manifest: null
+                    scheduler: null
+                    operations: {task-final: COMPLETED}
+                    updated_at: '2026-12-17T10:00:05Z'
+                    tasks:
+                      - task_id: fix-01
+                        prompt: 修复当前项目并运行测试
+                        source: model
+                        status: COMPLETED
+                        phase: 测试通过
+                        summary: 已修复当前项目
+                        directory: tasks/7811e4916b553b51
+                        created_at: '2026-12-17T10:00:00Z'
+                        updated_at: '2026-12-17T10:00:05Z'
+                        steps: [{title: 独立验证最终测试, tool_op_id: task-final, output: OK}]
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/sessions/{id}/tools:
+    parameters: [{$ref: '#/components/parameters/SessionId'}]
+    post:
+      operationId: runTool
+      summary: UC-04～06、12 读取成果、列目录、写文件或执行命令
+      description: |
+        新操作携带当前 epoch。重放按 tool_op_id 与业务输入核验，epoch 从业务摘要中剔除。
+        结果确认后检查 result.error、exit_code 和输出。未知回执按原身份查询。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tool_op_id, epoch, kind]
+              properties:
+                tool_op_id: {$ref: '#/components/schemas/Id'}
+                epoch: {$ref: '#/components/schemas/Epoch'}
+                kind: {enum: [file_list, file_read, file_write, shell]}
+                path: {type: string, description: 工作区相对路径。根目录列表用点号，保留 .agentcloud 前缀和父目录受限}
+                content: {type: string, description: 以 UTF-8 计最多 1 MiB，空字符串可写空文件}
+                command: {type: string, description: 受信环境的 shell 指令}
+                timeout_ms: {type: integer, minimum: 1, maximum: 300000, default: 30000}
+              if: {properties: {kind: {const: shell}}}
+              then: {required: [command]}
+              else: {required: [path]}
+            example: {tool_op_id: read-01, epoch: 1, kind: file_read, path: tasks/7811e4916b553b51/solution.py}
+      responses:
+        '200': {$ref: '#/components/responses/Receipt'}
+        '202': {$ref: '#/components/responses/Receipt'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413':
+          description: tool_too_large，文件内容超过 1 MiB
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '415': {$ref: '#/components/responses/Media'}
+        '423':
+          description: admission_closed，等待唤醒或按允许范围核对
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '429': {$ref: '#/components/responses/Quota'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/sessions/{id}/tools/{tool}:
+    parameters:
+      - {$ref: '#/components/parameters/SessionId'}
+      - name: tool
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: getReceipt
+      summary: UC-11～13 按原工具身份直接查询持久回执，工位可保持休眠
+      responses:
+        '200': {$ref: '#/components/responses/Receipt'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/sessions/{id}/suspend:
+    parameters: [{$ref: '#/components/parameters/SessionId'}]
+    post:
+      operationId: suspendSession
+      summary: UC-07 关闭准入、排空、保存并释放
+      requestBody: {$ref: '#/components/requestBodies/Lifecycle'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '415': {$ref: '#/components/responses/Media'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504':
+          description: DRAIN_TIMEOUT，查看原回执和冷却时间
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /v1/sessions/{id}/resume:
+    parameters: [{$ref: '#/components/parameters/SessionId'}]
+    post:
+      operationId: resumeSession
+      summary: UC-08、09 显式恢复并核验原快照，成功后使用新代次
+      requestBody: {$ref: '#/components/requestBodies/Lifecycle'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409':
+          description: resume_capacity_wait 时按原身份等待。stale_epoch 重新读取会话。recovery_required 核对原材料。其他冲突见规约。
+          headers:
+            Retry-After: {description: 仅 resume_capacity_wait 时给出，单位秒, schema: {type: integer, example: 1}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+              example: {error: {code: resume_capacity_wait, message: 执行槽位正在使用，请保留操作身份并等待容量}}
+        '415': {$ref: '#/components/responses/Media'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/sessions/{id}/return-demand:
+    parameters: [{$ref: '#/components/parameters/SessionId'}]
+    post:
+      operationId: requestReturn
+      summary: UC-08 自主调度模式登记返回需求
+      requestBody: {$ref: '#/components/requestBodies/Lifecycle'}
+      responses:
+        '200':
+          description: 已登记，按工位状态确认实际就绪
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operation_id, expected_epoch, status, requested_at]
+                properties:
+                  operation_id: {$ref: '#/components/schemas/Id'}
+                  expected_epoch: {$ref: '#/components/schemas/Epoch'}
+                  after_model_request: {type: string}
+                  result_epoch: {$ref: '#/components/schemas/Epoch'}
+                  status: {enum: [PENDING, COMPLETED]}
+                  requested_at: {type: string, format: date-time}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '415': {$ref: '#/components/responses/Media'}
+        '429': {$ref: '#/components/responses/Quota'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+    browser: {type: apiKey, in: cookie, name: agentcloud_session}
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      description: 当前租户下的 session_id
+      schema: {$ref: '#/components/schemas/Id'}
+  requestBodies:
+    Lifecycle:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [operation_id, expected_epoch]
+            properties:
+              operation_id: {$ref: '#/components/schemas/Id'}
+              expected_epoch: {$ref: '#/components/schemas/Epoch'}
+              checkpoint_id: {type: string, description: 存档时可关联外部检查点}
+              after_model_request: {type: string, description: 返回需求可指定已完成的模型请求}
+          example: {operation_id: op-01, expected_epoch: 1}
+  schemas:
+    Id:
+      type: string
+      pattern: '^(?!\.{1,2}$)[A-Za-z0-9_.:-]{1,128}$'
+    Epoch: {type: integer, minimum: 1}
+    LoginResult:
+      type: object
+      required: [authenticated]
+      properties:
+        authenticated: {type: boolean}
+    Source: {type: string, enum: [model, scripted-demo]}
+    Problem:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message]
+          properties:
+            code: {type: string, description: 控制 API 给出业务码，浏览器登录及来源校验仅提供 message}
+            message: {type: string}
+            details: {type: object}
+    Task:
+      type: object
+      required: [task_id, prompt, source, status, phase, directory, steps, created_at, updated_at]
+      properties:
+        task_id: {$ref: '#/components/schemas/Id'}
+        prompt: {type: string}
+        source: {$ref: '#/components/schemas/Source'}
+        status: {enum: [RUNNING, COMPLETED, NEEDS_ATTENTION, INTERRUPTED]}
+        phase: {type: string}
+        waiting_model: {type: boolean, default: false}
+        directory: {type: string, description: 工作区内的相对目录}
+        summary: {type: string}
+        error: {type: string}
+        steps:
+          type: array
+          items:
+            type: object
+            required: [title]
+            properties:
+              title: {type: string}
+              tool_op_id: {$ref: '#/components/schemas/Id'}
+              output: {type: string, description: 步骤展示摘要，完整输出按工具编号查询}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Station:
+      type: object
+      required: [session_id, display_name, state, gate, epoch, active_tools, queue_position, tasks, updated_at, manifest, actual_fidelity, operations, scheduler]
+      properties:
+        session_id: {$ref: '#/components/schemas/Id'}
+        display_name: {type: string}
+        state: {type: string, enum: [QUEUED, CREATING, RUNNING, QUIESCING, CHECKPOINTED, SUSPENDING, SUSPENDED, RESUMING, RECOVERY_REQUIRED]}
+        gate: {enum: [OPEN, CLOSED]}
+        epoch: {$ref: '#/components/schemas/Epoch'}
+        active_tools: {type: integer, minimum: 0}
+        queue_position: {type: integer, minimum: 0, description: 共享队列中从 1 开始的位置，0 表示当前未入队}
+        actual_fidelity: {type: string}
+        operations: {type: object, additionalProperties: {type: string}}
+        scheduler: {type: [object, 'null']}
+        manifest: {type: [object, 'null']}
+        updated_at: {type: string, format: date-time}
+        tasks:
+          type: array
+          items: {$ref: '#/components/schemas/Task'}
+    Pool:
+      type: object
+      required: [source, limit, used, peak, queued, slot_seconds, window_started_at, observed_at]
+      properties:
+        source: {const: coordinator_session_admission}
+        limit: {type: integer, minimum: 0, description: 0 表示沿用后端容量}
+        used: {type: integer, minimum: 0, description: 协调器已占用会话配额}
+        peak: {type: integer, minimum: 0, description: 进程窗口内的占用峰值}
+        queued: {type: integer, minimum: 0, description: 当前租户的等待工位数}
+        slot_seconds: {type: number, minimum: 0, description: 协调器窗口内的累计槽位秒}
+        window_started_at: {type: string, format: date-time}
+        observed_at: {type: string, format: date-time}
+    Session:
+      type: object
+      required: [tenant_id, workspace_id, session_id, state, gate, epoch, actual_fidelity, actor, tools, lifecycle]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/Id'}
+        workspace_id: {$ref: '#/components/schemas/Id'}
+        session_id: {$ref: '#/components/schemas/Id'}
+        state: {type: string}
+        gate: {enum: [OPEN, CLOSED]}
+        epoch: {$ref: '#/components/schemas/Epoch'}
+        actual_fidelity: {type: string}
+        actor: {type: object}
+        tools: {type: object, additionalProperties: {$ref: '#/components/schemas/Receipt'}}
+        lifecycle: {type: object, additionalProperties: {type: object}}
+        manifest: {type: object}
+        tasks: {type: object, additionalProperties: {$ref: '#/components/schemas/Task'}}
+    Receipt:
+      type: object
+      required: [tool_op_id, epoch, status, payload_hash, receipt_seq, result, started_at]
+      properties:
+        tool_op_id: {$ref: '#/components/schemas/Id'}
+        epoch: {$ref: '#/components/schemas/Epoch'}
+        status: {enum: [RUNNING, COMPLETED, OUTCOME_UNKNOWN]}
+        payload_hash: {type: string}
+        receipt_seq: {type: integer, minimum: 1}
+        started_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time}
+        recovery: {type: object}
+        error: {type: string}
+        result:
+          type: object
+          required: [exit_code]
+          properties:
+            content: {type: string, description: 空文件可省略此字段，结合 error 区分缺失文件}
+            stdout: {type: string}
+            stderr: {type: string}
+            exit_code: {type: integer}
+            error:
+              type: object
+              required: [code, message]
+              properties:
+                code: {type: string}
+                message: {type: string}
+                path: {type: string}
+  responses:
+    Session:
+      description: 持久会话，按 state、gate、epoch 判断可执行性
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Session'}
+    Receipt:
+      description: 200 返回当前可查回执，POST 复用运行中的记录时返回 202
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Receipt'}
+    Invalid:
+      description: invalid_json、invalid_task、invalid_task_source、invalid_identity、invalid_operation、invalid_path 等输入错误
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: 登录失败或 unauthorized，需有效凭据
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: 来源校验失败、tasks_disabled 或 experiment_controls_disabled
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Missing:
+      description: session_not_found 或 tool_not_found，核对本租户的标识
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Conflict:
+      description: 输入冲突、工作区已绑定、代次过期、状态冲突、返回条件未满足或结果待核对，按错误码处理
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Media:
+      description: 工作台写操作需 application/json
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Quota:
+      description: 会话、工位任务、工具回执、返回需求或登录配额已满
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Internal:
+      description: 登录临时故障或 internal_error，提交结果需按原身份核对
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unavailable:
+      description: shutting_down 或 journal_unavailable，保留已确认记录并检查 /readyz
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}

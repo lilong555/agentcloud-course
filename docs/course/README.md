@@ -8,6 +8,10 @@
 
 ## 课堂展示
 
+**[第 6 课 · 概要设计与八分钟汇报](LESSON06.md)** · [设计规约](DESIGN.md) · [接口契约](design/openapi.yaml) · [架构决策](../adr/)
+
+[第 5 课 · 需求分析规约](ANALYSIS.md) · [追溯矩阵 v1](TRACEABILITY.md) · [两份评审签字页](deliverables/AgentCloud-review.pdf)
+
 [第 12 周分析建模交付](WEEK12.md) · [24 张模型图](../../models/README.md) · [六分钟讲解](WEEK12_BRIEFING.md) · [组间互查单](MODEL_REVIEW.md)
 
 | 资料 | 用途 |

@@ -110,7 +110,8 @@ def render_documents(data):
                 f"- Then：{acceptance['then']}。",
             ])
     trace_lines = [
-        "# 需求追溯矩阵", "",
+        "# 需求追溯矩阵 v1", "",
+        "[SRS v1.0](SRS.md) · [需求分析规约](ANALYSIS.md) · [概要设计规约](DESIGN.md)", "",
         "需求 ID、用例编号与模型元素构成双向追溯，故事 Issue、证据和验收记录补充完整链条。"
         "功能实现状态在故事 Issue 维护，SRS 验收目标与历史实验分别引用。", "",
         "需求和故事来自 [requirements.json](requirements.json)，模型映射来自 "
