@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/agentcloud-cover.svg" alt="AgentCloud：一个人，一支 Agent 小队" width="100%">
+  <img src="docs/assets/agentcloud-cover.svg" alt="AgentCloud · 一个人，跟进三项 AI 修复" width="100%">
 </p>
 
 <p align="center">
@@ -12,25 +12,31 @@
   <a href="#本地体验">开始体验</a> · <a href="docs/course/DEMO.md">三分钟课堂演示</a> · <a href="docs/course/PRODUCT_STORY.md">产品故事</a> · <a href="docs/course/README.md">课程交付</a> · <a href="docs/ARCHITECTURE.md">技术架构</a>
 </p>
 
-**AgentCloud 是面向个人开发者与高校学生的多 Agent 并发工作台。** 为任务保留独立工作区，将本地工具交给统一执行队列，展示实际资源占用、等待原因与交付结果。技术核心是**高密度复用与调度算法**，有状态执行底座提供成本感知的保存与恢复。
+**AgentCloud 是面向学生和个人开发者的多 Agent 工作台。** 一次提交多项修复，工作台安排工具执行，按任务保存代码和测试。等模型回复时，队列里的下一项可以先开工。你回来时，能逐项审查改动。
 
-> 一个人，一支任务小队。工具按预算执行，资源与成果看得见。
+## 61 秒的实验，为什么只扣了一分钟？
 
-[![Harness 工具工作台：两条命令执行、一条等待预算，展示内核资源占用](docs/course/diagrams/workbench-harness-active.png)](docs/course/DEMO.md)
+校园云实验室上线前，负责开发的同学发现一笔错账。每开始一分钟扣 2 分，运行 61 秒却只扣了 2 分。查账时又发现，明细首页漏掉了前两条记录，导出的日志夹着空行。他把三处问题一次交给了 AgentCloud。
 
-*官方 Harness 工具管线的实机演示。三条预设命令实际完成样例数据排序、压缩与校验；资源占用与内存峰值由 Linux 内核记录。*
+**课堂实机记录**　开发者还要用这台机器做发布检查，给工作台设了两个执行名额。计费和分页先开始，日志排队。分页等待模型时，工作台存档让位。**在分页收到回复前，日志工位已跑完原始测试，复现了两处失败。**
 
-## 派出你的任务小队
+[![计费、分页已存档，日志任务接手执行](docs/course/diagrams/glm4-dispatch.png)](docs/course/DEMO.md)
 
-| 01 同时派单 | 02 查看资源 | 03 有序执行 | 04 验收成果 |
-| :--- | :--- | :--- | :--- |
-| 三个工位分别处理数据批次 | 查看环境 CPU、可用内存与命令占用 | 重工具按预算排队，文件操作与模型请求独立推进 | 打开 JSON 报告、压缩文件和持久回执 |
+| 开发者要核对什么 | 修复前 | 修复后 | 独立复测 |
+| --- | --- | --- | --- |
+| 61 秒该扣多少积分 | 2 分 | 4 分 | 3/3 通过 |
+| 五条记录，每页两条，首页显示什么 | `[3, 4]` | `[1, 2]` | 3/3 通过 |
+| 日志里的空格和空行怎么处理 | 原样保留空白行 | 去空白，保留有效行顺序 | 3/3 通过 |
 
-点击 **运行三项数据任务**，每项生成并处理 20 万条样例记录。队列按工位轮转并照顾长等待任务，命令清理完成后释放预算。切换工位、刷新页面或正常重启服务后，可以继续查询成果。
+**[交互回放 · 下载 HTML 后双击打开](docs/course/deliverables/AgentCloud-replay.html)** · [三分钟讲稿](docs/course/DEMO.md) · [查看修复代码](docs/course/diagrams/glm4-result.png) · [核对测试和时间线](docs/evidence/course-glm4.json)
+
+云实验室是课程情境，三项修复使用独立的 Python 样例。实机运行采用 [PR #33 的三任务入口](https://github.com/lilong555/agentcloud-course/tree/a528b7cad314baa2becf8f01bd89bf697b9b3914)，本机 GLM-4 串行生成三份代码，适配器安排读写，工作台恢复原始测试并独立验收。刷新后可从各自的任务打开同名文件 `solution.py`。
 
 ## 本地体验
 
-在 Linux x86_64 / WSL2 Ubuntu 中准备 Git、Python 3.10+、Make 和 C 编译器：
+三项修复的批量入口在 [PR #33](https://github.com/lilong555/agentcloud-course/pull/33)，[演示指南](docs/course/DEMO.md)列出预设回复与真实模型两种运行方式。基线 `900b087` 的「开始体验」使用固定示例演示文件存档和继续编辑。
+
+在 Linux x86_64 / WSL2 Ubuntu 中准备 Git、Python 3.10+、Make 和 C 编译器。
 
 ```bash
 git clone https://github.com/lilong555/agentcloud-course.git
@@ -40,13 +46,19 @@ python3 scripts/upstream.py --fetch substrate
 make workbench
 ```
 
-打开 **<http://localhost:8090>**，输入启动终端中的口令。默认使用本地资源模式，数据保存在 `artifacts/workbench/`。可设置命令并发、协作式线程预算与内存准入估计：
+**现场演练三项修复**　把上面的 `make workbench` 换成以下命令，打开 <http://localhost:8091>，输入终端口令。选择「离线演练 · 预设回复」，点「一键启动三个任务」。每轮等待六秒，工具、文件和测试实际执行。配置模型服务后可选择「真实模型任务」。
+
+```bash
+make workbench WORKBENCH_ARGS="--slots 2 --rehearsal --port 8091 --data-dir artifacts/stateful-classroom"
+```
+
+**查看本机资源占用**　默认 `make workbench` 打开 <http://localhost:8090>，数据保存在 `artifacts/workbench/`。点击「运行三项数据任务」，三条预设命令分别处理 20 万条样例记录。页面显示排队原因、资源用量和实际生成的报告。命令并发、协作式线程预算与内存准入估计可通过启动参数设置。
 
 ```bash
 make workbench WORKBENCH_ARGS="--tool-concurrency 2 --tool-threads 1 --tool-memory-mb 512 --host-reserve-mb 1024"
 ```
 
-模型任务支持服务端配置 OpenAI 兼容地址、模型名与密钥；数据演示可离线运行。有状态槽位与 v2 保存恢复演示使用 `--slots 2 --rehearsal`，建议指定独立 `--data-dir`。
+[查看本地资源队列](docs/course/diagrams/workbench-resources-active.png) · [查看 Harness 工具用量](docs/course/diagrams/workbench-harness-active.png)
 
 在支持 systemd 用户服务与 cgroup v2 的环境，加 `--cgroup` 启用内存、进程数硬限额和完整后代清理。DeepSeek 工具演示提供独立入口：
 

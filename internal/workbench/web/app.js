@@ -168,8 +168,8 @@ function renderGuide() {
     if (!milestones[i] && milestones.slice(0, i).every(Boolean)) el.setAttribute('aria-current', 'step');
     else el.removeAttribute('aria-current');
   });
-  let title = '一个人，三项任务，一支 Agent 小队';
-  let description = '同时派出计费、接口和日志三个任务，观察有限执行槽位如何流转。';
+  let title = '跑了 61 秒，为什么只扣了一分钟？';
+  let description = '校园云实验室上线前，一次派出三项修复。核对计费、找回首页漏掉的记录、清理日志空行。';
   let action = '开始一个任务 →', status = sourceHelp($('team-source').value);
   if (s) {
     title = '独立任务，共享执行资源';
@@ -275,7 +275,7 @@ function render() {
 }
 
 function sourceHelp(source) {
-  return source === 'model' ? '外部模型自主调用工具 · 按实际请求运行' : source === 'rehearsal' ? '预设模型回复 · 每轮等待 6 秒 · 工具实际执行' : '预设修复方案 · 文件和 Python 测试实际执行';
+  return source === 'model' ? '使用已配置的模型服务 · 按实际请求运行' : source === 'rehearsal' ? '预设模型回复 · 每轮等待 6 秒 · 工具实际执行' : '预设修复方案 · 文件和 Python 测试实际执行';
 }
 
 function renderTaskChoices() {
