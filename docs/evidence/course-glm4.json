@@ -1,0 +1,535 @@
+{
+  "scenario": "three-workstations-local-glm4-code-generation",
+  "source_ref": "a528b7cad314baa2becf8f01bd89bf697b9b3914",
+  "branch": "feat/concurrent-agent-demo",
+  "backend": "local-process",
+  "fidelity": "VOLUMES",
+  "scheduler": "agentcloud-v2",
+  "model": "glm4:9b",
+  "model_digest": "5b699761eca535dc55047ad9d2dbf54e3b8697709419ef78a70503ed4bfbcf44",
+  "ollama": "0.5.11",
+  "generation_parallelism": 1,
+  "adapter": "本地兼容适配器每项任务安排两次文件读取、一次模型生成和一次写入。工作台运行原测试、恢复测试文件并独立验收。事件中 model.* 仅保留实际生成所在的协议轮次。",
+  "adapter_sha256": "3e4ebf60cafefdbf441b4a53d7965e1353bbb0725857f88eb351fa4801b0f76a",
+  "initial_pool": {
+    "source": "coordinator_session_admission",
+    "limit": 2,
+    "used": 2,
+    "peak": 2,
+    "queued": 1,
+    "slot_seconds": 0.54051334,
+    "window_started_at": "2026-12-17T15:15:56.570972806Z",
+    "observed_at": "2026-12-17T15:16:31.253763446Z"
+  },
+  "observed_pool_after_reload": {
+    "source": "coordinator_session_admission",
+    "limit": 2,
+    "used": 2,
+    "peak": 2,
+    "queued": 0,
+    "slot_seconds": 14.338248164000001,
+    "window_started_at": "2026-12-17T15:15:56.570972806Z",
+    "observed_at": "2026-12-17T15:17:00.556268229Z"
+  },
+  "events": [
+    {
+      "sequence": 5,
+      "at": "2026-12-17T15:16:31.012230317Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "session.queued"
+    },
+    {
+      "sequence": 6,
+      "at": "2026-12-17T15:16:31.022396946Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "task.started",
+      "detail": "6d336255-b43c-43ce-9a56-34731c3ed308"
+    },
+    {
+      "sequence": 8,
+      "at": "2026-12-17T15:16:31.039863323Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "task.started",
+      "detail": "f2866fe6-c78a-40eb-9c4c-c6bf70c209e1"
+    },
+    {
+      "sequence": 12,
+      "at": "2026-12-17T15:16:31.080021384Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "task.started",
+      "detail": "6ddc2c1f-b658-4a85-ab68-4152069f7988"
+    },
+    {
+      "sequence": 25,
+      "at": "2026-12-17T15:16:31.215964532Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "tool.started",
+      "detail": "task-9ffb89536dd7c6e0f1060815294de59a"
+    },
+    {
+      "sequence": 29,
+      "at": "2026-12-17T15:16:31.245954173Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "tool.started",
+      "detail": "task-f8c18f2efb57622da480522b9c1dec8b"
+    },
+    {
+      "sequence": 30,
+      "at": "2026-12-17T15:16:31.260252107Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "tool.completed",
+      "detail": "task-9ffb89536dd7c6e0f1060815294de59a"
+    },
+    {
+      "sequence": 34,
+      "at": "2026-12-17T15:16:31.296959753Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "tool.completed",
+      "detail": "task-f8c18f2efb57622da480522b9c1dec8b"
+    },
+    {
+      "sequence": 54,
+      "at": "2026-12-17T15:16:31.495958728Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "model.registered",
+      "detail": "task-e5916a29edccba546d826503cc679a13"
+    },
+    {
+      "sequence": 55,
+      "at": "2026-12-17T15:16:31.504955702Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "model.dispatching",
+      "detail": "task-e5916a29edccba546d826503cc679a13"
+    },
+    {
+      "sequence": 66,
+      "at": "2026-12-17T15:16:31.622829301Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "model.registered",
+      "detail": "task-6d44e993cd284956716bc3b5780a6316"
+    },
+    {
+      "sequence": 67,
+      "at": "2026-12-17T15:16:31.628558363Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "model.dispatching",
+      "detail": "task-6d44e993cd284956716bc3b5780a6316"
+    },
+    {
+      "sequence": 68,
+      "at": "2026-12-17T15:16:32.090076392Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "autonomous.keep",
+      "detail": "v2_unknown_two_second_deadline"
+    },
+    {
+      "sequence": 70,
+      "at": "2026-12-17T15:16:33.58994847Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "autonomous.SUSPEND",
+      "detail": "auto-4f8e13b4d470562c4e25d2ebb4ba66e4"
+    },
+    {
+      "sequence": 73,
+      "at": "2026-12-17T15:16:33.640839785Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "lifecycle.suspend.completed",
+      "detail": "auto-4f8e13b4d470562c4e25d2ebb4ba66e4"
+    },
+    {
+      "sequence": 75,
+      "at": "2026-12-17T15:16:33.830944124Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "session.admitted",
+      "detail": "coordinator_execution_slots"
+    },
+    {
+      "sequence": 80,
+      "at": "2026-12-17T15:16:33.899942405Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "lifecycle.suspend.completed",
+      "detail": "auto-58186c4fd63db648ba9c2845978eeeb4"
+    },
+    {
+      "sequence": 90,
+      "at": "2026-12-17T15:16:34.01903339Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "tool.started",
+      "detail": "task-e8c9847a28afc922703cba7e327e36dc"
+    },
+    {
+      "sequence": 91,
+      "at": "2026-12-17T15:16:34.057804258Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "tool.completed",
+      "detail": "task-e8c9847a28afc922703cba7e327e36dc"
+    },
+    {
+      "sequence": 108,
+      "at": "2026-12-17T15:16:34.308491887Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "model.registered",
+      "detail": "task-77e5ff4ed1969e7e7e700aad6219f7aa"
+    },
+    {
+      "sequence": 109,
+      "at": "2026-12-17T15:16:34.318025423Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "model.dispatching",
+      "detail": "task-77e5ff4ed1969e7e7e700aad6219f7aa"
+    },
+    {
+      "sequence": 114,
+      "at": "2026-12-17T15:16:36.381954107Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "lifecycle.suspend.completed",
+      "detail": "auto-1935468a07f98ca887f0c06cf290d2d0"
+    },
+    {
+      "sequence": 116,
+      "at": "2026-12-17T15:16:56.620205022Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "model.completed",
+      "detail": "task-e5916a29edccba546d826503cc679a13"
+    },
+    {
+      "sequence": 121,
+      "at": "2026-12-17T15:16:56.882975112Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "lifecycle.resume.completed",
+      "detail": "auto-598b913eb282799caa29244a8e95c903"
+    },
+    {
+      "sequence": 141,
+      "at": "2026-12-17T15:16:57.617986871Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "model.completed",
+      "detail": "task-6d44e993cd284956716bc3b5780a6316"
+    },
+    {
+      "sequence": 147,
+      "at": "2026-12-17T15:16:57.899271471Z",
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "kind": "lifecycle.resume.completed",
+      "detail": "auto-0dcfc25a3c5d23f9fae0669861c50a3c"
+    },
+    {
+      "sequence": 167,
+      "at": "2026-12-17T15:16:58.605963833Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "model.completed",
+      "detail": "task-77e5ff4ed1969e7e7e700aad6219f7aa"
+    },
+    {
+      "sequence": 175,
+      "at": "2026-12-17T15:16:59.398206264Z",
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "kind": "lifecycle.suspend.completed",
+      "detail": "auto-32d02763ef22ff414863abead820f7ee"
+    },
+    {
+      "sequence": 179,
+      "at": "2026-12-17T15:16:59.631343508Z",
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "kind": "lifecycle.resume.completed",
+      "detail": "auto-ea0ef2691d0e340c03d490eb420bee43"
+    }
+  ],
+  "tasks": [
+    {
+      "session_id": "485b5757-58cd-4d5b-bdf5-25ed902c3d4a",
+      "task_id": "6d336255-b43c-43ce-9a56-34731c3ed308",
+      "template": "billing",
+      "prompt": "修复按分钟计费逻辑：不足一分钟向上取整，零时长免费；运行测试确认。",
+      "source": "model",
+      "initial_state": "RUNNING",
+      "initial_queue_position": 0,
+      "status_after_browser_reload": "COMPLETED",
+      "started_at": "2026-12-17T15:16:31.022387408Z",
+      "finished_at": "2026-12-17T15:16:58.298210383Z",
+      "generation_round": {
+        "logical_request_id": "task-6d44e993cd284956716bc3b5780a6316",
+        "attempt_id": "6915620682dde7e5e8435345e779d91f",
+        "dispatched_at": "2026-12-17T15:16:31.628552842Z",
+        "updated_at": "2026-12-17T15:16:57.617972894Z",
+        "status": "COMPLETED",
+        "claimed_epoch": 2
+      },
+      "original": "def charge(seconds, rate):\n    return (seconds // 60) * rate\n",
+      "fix": "def charge(seconds, rate):\n    return (seconds + 59) // 60 * rate\n",
+      "result_path": "tasks/23f2a66e5fb41d17/solution.py",
+      "result_sha256": "22a721be0963a97c8f46c755048714b1c0bf5fcf48db7943d1419c0da39fe13e",
+      "tool_steps": [
+        {
+          "tool_op_id": "task-4d0f045168bad11073991682c8c274a0",
+          "title": "准备 solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-683446b4dcf7f63668f76545dc17fa24",
+          "title": "准备 test_solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-f8c18f2efb57622da480522b9c1dec8b",
+          "title": "运行原始测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-8d93507437d7f8395dcb038af800a365",
+          "title": "第 1 轮 · 1 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-4a110438af475cdfe8959afd81c1820d",
+          "title": "第 1 轮 · 2 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-762945ba0e9ac0ccf19e916680613167",
+          "title": "第 2 轮 · 1 · write_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-31bd8e61a0f824fa3ed46765eb578bab",
+          "title": "还原验收测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-55966355b1538db54fc8ede4dc42d484",
+          "title": "独立验证最终测试",
+          "status": "COMPLETED"
+        }
+      ],
+      "initial_tests": "Ran 3 tests in 0.000s\n\nFAILED (failures=1)\n\n退出码：1",
+      "acceptance": "test_exact (test_solution.BillingTests) ... ok\ntest_partial (test_solution.BillingTests) ... ok\ntest_zero (test_solution.BillingTests) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n\n退出码：0",
+      "checks": [
+        {
+          "test": "test_partial",
+          "input": "charge(61, 2)",
+          "expected": 4
+        },
+        {
+          "test": "test_zero",
+          "input": "charge(0, 2)",
+          "expected": 0
+        },
+        {
+          "test": "test_exact",
+          "input": "charge(120, 2)",
+          "expected": 4
+        }
+      ],
+      "initial_run": {
+        "tool_op_id": "task-f8c18f2efb57622da480522b9c1dec8b",
+        "started_at": "2026-12-17T15:16:31.245948993Z",
+        "finished_at": "2026-12-17T15:16:31.296955755Z",
+        "exit_code": 1,
+        "failed_tests": [
+          "test_partial"
+        ]
+      }
+    },
+    {
+      "session_id": "f10c5a3c-b454-4a62-bea6-e5f167db41ae",
+      "task_id": "f2866fe6-c78a-40eb-9c4c-c6bf70c209e1",
+      "template": "pagination",
+      "prompt": "修复分页偏移：页码从 1 开始，尾页和越界页返回正确列表；运行测试确认。",
+      "source": "model",
+      "initial_state": "RUNNING",
+      "initial_queue_position": 0,
+      "status_after_browser_reload": "COMPLETED",
+      "started_at": "2026-12-17T15:16:31.03985681Z",
+      "finished_at": "2026-12-17T15:16:57.300193108Z",
+      "generation_round": {
+        "logical_request_id": "task-e5916a29edccba546d826503cc679a13",
+        "attempt_id": "eb75953b11fa123e3fdc636be3fb9e53",
+        "dispatched_at": "2026-12-17T15:16:31.504951093Z",
+        "updated_at": "2026-12-17T15:16:56.620196916Z",
+        "status": "COMPLETED",
+        "claimed_epoch": 2
+      },
+      "original": "def page(items, number, size):\n    start = number * size\n    return items[start:start + size]\n",
+      "fix": "def page(items, number, size):\n    start = (number - 1) * size\n    end = start + size\n    return items[start:end]\n",
+      "result_path": "tasks/c184b78a6b05d611/solution.py",
+      "result_sha256": "7f8f8b05c527e140ab6be9d801c0f0baf26db089a6ac11a279ba39c0bbd59eea",
+      "tool_steps": [
+        {
+          "tool_op_id": "task-c754b9e7aa1f98ef6bc26b5614c32238",
+          "title": "准备 solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-5b4c7bae22eef47005b7bc68da9ed774",
+          "title": "准备 test_solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-9ffb89536dd7c6e0f1060815294de59a",
+          "title": "运行原始测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-c6c86c9772d46450563ad06b1d59b63e",
+          "title": "第 1 轮 · 1 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-f8d85eb371589c100688623f7da13f06",
+          "title": "第 1 轮 · 2 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-f8e5db4a752e357a80c6ed1544a05ff8",
+          "title": "第 2 轮 · 1 · write_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-c90dd9d0a9f819aff3a78035bef66d4c",
+          "title": "还原验收测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-a413b5d46432f0d622c2fb71f320de2a",
+          "title": "独立验证最终测试",
+          "status": "COMPLETED"
+        }
+      ],
+      "initial_tests": "Ran 3 tests in 0.001s\n\nFAILED (failures=2)\n\n退出码：1",
+      "acceptance": "test_beyond (test_solution.PaginationTests) ... ok\ntest_first (test_solution.PaginationTests) ... ok\ntest_tail (test_solution.PaginationTests) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n\n退出码：0",
+      "checks": [
+        {
+          "test": "test_first",
+          "input": "page([1, 2, 3, 4, 5], 1, 2)",
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "test": "test_tail",
+          "input": "page([1, 2, 3, 4, 5], 3, 2)",
+          "expected": [
+            5
+          ]
+        },
+        {
+          "test": "test_beyond",
+          "input": "page([1, 2], 3, 2)",
+          "expected": []
+        }
+      ],
+      "initial_run": {
+        "tool_op_id": "task-9ffb89536dd7c6e0f1060815294de59a",
+        "started_at": "2026-12-17T15:16:31.21595823Z",
+        "finished_at": "2026-12-17T15:16:31.260240595Z",
+        "exit_code": 1,
+        "failed_tests": [
+          "test_first",
+          "test_tail"
+        ]
+      }
+    },
+    {
+      "session_id": "8c3c88d2-48f7-4997-8ca0-94fdd55639f9",
+      "task_id": "6ddc2c1f-b658-4a85-ab68-4152069f7988",
+      "template": "logs",
+      "prompt": "修复日志清洗：去掉首尾空白、过滤空行，并保留有效行顺序；运行测试确认。",
+      "source": "model",
+      "initial_state": "QUEUED",
+      "initial_queue_position": 1,
+      "status_after_browser_reload": "COMPLETED",
+      "started_at": "2026-12-17T15:16:31.079999222Z",
+      "finished_at": "2026-12-17T15:16:59.984196648Z",
+      "generation_round": {
+        "logical_request_id": "task-77e5ff4ed1969e7e7e700aad6219f7aa",
+        "attempt_id": "610c686c3f9196e72f51f3a7961c9d4a",
+        "dispatched_at": "2026-12-17T15:16:34.318018139Z",
+        "updated_at": "2026-12-17T15:16:58.605956229Z",
+        "status": "COMPLETED",
+        "claimed_epoch": 2
+      },
+      "original": "def clean_lines(lines):\n    return [line for line in lines if line]\n",
+      "fix": "def clean_lines(lines):\n    return [line.strip() for line in lines if line.strip()]\n",
+      "result_path": "tasks/e1592a0d2bf1c2b5/solution.py",
+      "result_sha256": "a0ed3fc747144d927dffd3402324230960a10ccb2983f4e6feb6cbe758bae915",
+      "tool_steps": [
+        {
+          "tool_op_id": "task-4ba6554773391f7fe3d7afbbd13fb67b",
+          "title": "准备 solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-033adb1307f3b456073e322dd7dadcd1",
+          "title": "准备 test_solution.py",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-e8c9847a28afc922703cba7e327e36dc",
+          "title": "运行原始测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-31a27ec8b56f5fcce12b9549a6505c2f",
+          "title": "第 1 轮 · 1 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-b2196ba29fe6f688af79e41facccd6ba",
+          "title": "第 1 轮 · 2 · read_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-dc8b14187be14568161217d3a8a30a78",
+          "title": "第 2 轮 · 1 · write_file",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-522a7ab85dbe9f9a8fa44143949766b4",
+          "title": "还原验收测试",
+          "status": "COMPLETED"
+        },
+        {
+          "tool_op_id": "task-b0d2ce8cffef4a517cfbe8d97ba203ea",
+          "title": "独立验证最终测试",
+          "status": "COMPLETED"
+        }
+      ],
+      "initial_tests": "Ran 3 tests in 0.000s\n\nFAILED (failures=2)\n\n退出码：1",
+      "acceptance": "test_empty (test_solution.LogTests) ... ok\ntest_order (test_solution.LogTests) ... ok\ntest_whitespace (test_solution.LogTests) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n\n退出码：0",
+      "checks": [
+        {
+          "test": "test_whitespace",
+          "input": "clean_lines(['  ok  ', '  ', '\\n'])",
+          "expected": [
+            "ok"
+          ]
+        },
+        {
+          "test": "test_order",
+          "input": "clean_lines([' first ', 'second'])",
+          "expected": [
+            "first",
+            "second"
+          ]
+        },
+        {
+          "test": "test_empty",
+          "input": "clean_lines([])",
+          "expected": []
+        }
+      ],
+      "initial_run": {
+        "tool_op_id": "task-e8c9847a28afc922703cba7e327e36dc",
+        "started_at": "2026-12-17T15:16:34.019025154Z",
+        "finished_at": "2026-12-17T15:16:34.057794128Z",
+        "exit_code": 1,
+        "failed_tests": [
+          "test_order",
+          "test_whitespace"
+        ]
+      }
+    }
+  ],
+  "browser_errors": []
+}

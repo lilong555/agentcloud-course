@@ -1,12 +1,18 @@
 # AgentCloud · 课程交付导航
 
-**给每个任务一个云端 AI 工位，回来接着做。**
+**一次派出三项修复，回来逐项验收代码。**
 
-面向学生与个人开发者的个人工作台，以高密度复用与成本感知调度支撑多工位、现场存档和按需恢复。
+校园云实验室的 61 秒账单只扣了一分钟。学生开发者把计费、记录分页和日志清洗交给三个工位。分页还在等模型，排队的日志工位已经跑完首轮测试。高密度复用与成本感知调度让三项任务共享两份执行配额。
 
-[项目首页](../../README.md) · [三分钟演示](DEMO.md) · [运行工作台](WORKBENCH.md)
+[三任务实录](../evidence/course-glm4.json)覆盖三个独立工位、两份执行配额和九项测试。[交接画面](diagrams/glm4-dispatch.png)显示谁在等待，[成果画面](diagrams/glm4-result.png)展示刷新后打开的源码与测试。
+
+[项目首页](../../README.md) · [产品故事](PRODUCT_STORY.md) · [三分钟演示](DEMO.md) · [实机回放 HTML](deliverables/AgentCloud-replay.html) · [运行工作台](WORKBENCH.md)
 
 ## 课堂展示
+
+**[第 6 课 · 概要设计与八分钟汇报](LESSON06.md)** · [设计规约](DESIGN.md) · [接口契约](design/openapi.yaml) · [架构决策](../adr/)
+
+[第 5 课 · 需求分析规约](ANALYSIS.md) · [追溯矩阵 v1](TRACEABILITY.md) · [两份评审签字页](deliverables/AgentCloud-review.pdf)
 
 [第 12 周分析建模交付](WEEK12.md) · [24 张模型图](../../models/README.md) · [六分钟讲解](WEEK12_BRIEFING.md) · [组间互查单](MODEL_REVIEW.md)
 
