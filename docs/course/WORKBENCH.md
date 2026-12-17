@@ -1,117 +1,66 @@
-# 个人工作台运行与验收
+# 工作台运行与验收
 
-AgentCloud 工作台提供独立工位、后台 Python 修复任务、工具输出、文件浏览与编辑、休眠存档和唤醒入口。任务结果保存在协调器日志中，浏览器刷新后查询原记录。桌面与手机使用同一套界面。默认由 AgentCloud v2 调度两个执行槽位，三个及更多工位通过排队、自动存档与按需唤醒共享配额。
-
-[三分钟演示与讲稿](DEMO.md) · [课程导航](README.md)
-
-![个人工作台](diagrams/workbench-demo.png)
-
-## 启动与数据
-
-Linux / WSL2 使用项目既有 Go 工具链与锁定的 Substrate 源码。首次准备：
+## 本地资源模式
 
 ```bash
-make bootstrap
-python3 scripts/upstream.py --fetch substrate
 make workbench
 ```
 
-已有开发环境直接运行 `make workbench`。浏览器打开 <http://localhost:8090>，输入启动终端显示的访问口令。构建后的静态资源嵌入 Go 二进制，运行入口由同一服务提供。`--slots 2` 设置执行配额，`--manual` 使用手动休眠与唤醒；默认启用自动调度。
+默认地址为 `http://localhost:8090`，口令显示在启动终端，数据保存在 `artifacts/workbench/`。本地模式执行可信命令，工位按任务保留文件。shell 命令经过统一队列，模型请求独立调度。
 
-默认数据目录为 `artifacts/workbench/`，包含访问口令、持久日志、工作区和文件快照。`Ctrl+C` 停止服务，再次执行相同命令保留已有工位、文件和已确认结果。服务重启后重新登录；执行中任务显示“执行已中断”及原步骤，结果未知的工具按既有协议进入核对流程。
+| 参数 | 默认值 | 用途 |
+| --- | --- | --- |
+| --tool-concurrency | 至多 2，按 CPU 数取初值 | 同时执行的 shell 命令上限 |
+| --tool-threads | 至多 2，按 CPU 数取初值 | 支持运行库的线程预算 |
+| --tool-memory-mb | 512 | 单命令内存准入估计 MiB；cgroup 模式同时作为硬上限 |
+| --cgroup | 关闭 | systemd 用户服务与 cgroup v2 托管 |
+| --tool-pids | 128 | cgroup 单命令进程与线程总数上限 |
+| --tool-cpu-percent | 0 | CPU 时间配额，100 为一个核心；需要 cpu 委派 |
+| --local-workspace-root | 空 | Harness 共用目录的可信根路径，单租户本地模式 |
+| --host-reserve-mb | 1024 | 主机可用内存预留 MiB |
+| --port | 8090 | 工作台端口 |
+| --data-dir | artifacts/workbench | 持久数据目录 |
 
-```bash
-make workbench WORKBENCH_ARGS="--port 8091 --slots 2 --data-dir artifacts/classroom"
-```
+点击“运行三项数据任务”生成三个独立批次，每项处理 20 万条确定性样例记录。页面显示真实 CPU、可用内存、运行/等待数、进程组 RSS 与排队原因。完成后打开 JSON 报告、浏览归档与脚本，也可编辑文件。
 
-指定新的数据目录可以准备独立课堂环境。结束演示时停止对应服务；清理前确认并备份需要保留的目录。已有数据的占用高于新配置时，启动器提示提高配额或先按原配置休眠工位。复现验证脚本使用独立临时目录，在结束时关闭服务、浏览器并清理测试数据。
+排队取消保留 `CANCELED` 回执；执行中取消会清理进程组并保留结果未知提示，便于核对已发生的文件修改。退出服务使用 Ctrl+C，正常关闭会等待工具清理。指标范围、线程设置与崩溃处理见[资源执行设计](RESOURCE_EXECUTION.md)。
 
-启动器绑定本机回环地址，采用可信单机运行方式，shell 使用当前操作系统账号的权限。多人云端试用采用隔离的 Substrate 环境、HTTPS 入口及按租户分配的访问凭据，部署约定见[Substrate 说明](../../deploy/substrate/README.md)。
-
-## 顺着页面完成演示
-
-1. 在空白课堂环境点击“开始体验”。系统登记“课程作业、课外练习、课后复习”三个工位，并向第三个提交 Python 修复任务。
-2. 观察工位卡片与共享槽位。闲置工位自动存档，等待中的任务接续执行；任务区保留失败测试、修复步骤与最终测试结果。
-3. 点击“查看修复成果”。界面直接打开本次任务的 `solution.py` 与项目目录，并把视图带到工作区。
-4. 点击“存档并继续 · 核对文件是否保留”。界面等待实际存档完成，唤醒后重新读取同一文件，通过 SHA-256 核对内容，显示“现场已找回”。
-5. 新建 `notes.md`，编辑并保存；刷新页面，继续查看原任务与文件。切换工位和刷新时，编辑草稿保留在当前标签页，提示“待保存”；保存操作写入服务端。
-
-页面指引根据当前工位、任务与核对记录更新。目录和算力细节按需展开，任务完成后的下一步始终可见。正式讲解可直接使用[三分钟操作表与讲稿](DEMO.md)。
-
-固定修复示例采用预设修复方案，文件读写、Python 测试、持久回执和 VOLUMES 恢复实际执行。文件核对记录包含任务、路径、摘要、恢复 epoch 与核对时间，在当前标签页中保留；保存修改后的成果文件会清除旧核对记录。
-
-## 执行配额与看板
-
-执行槽位由协调器在创建和恢复前预留；创建中、就绪、工具执行中、存档中、恢复中及待核对工位持续持有配额，确认休眠后释放。首次创建进入 `QUEUED`，按创建时间与已登记的唤醒需求共同排序。排队身份和时间写入持久日志，服务重启后继续准入。工具执行及模型结果处理期间保持工位可用，模型等待阶段可按成本感知策略存档。
-
-首页保留工位、完成任务、休眠与共享槽位四项概览。展开“算力如何共享”查看队列、倍率、槽位·秒、策略与统计窗口，数据来自 `GET /v1/workbench` 的同一状态快照：
-
-| 指标 | 来源与范围 |
-| --- | --- |
-| 执行槽位配额 | 当前协调器全部租户的已预留槽位 / 启动配置上限 |
-| 我的等待工位 | 当前租户首次创建及唤醒需求的等待数；卡片显示共享队列中的位置 |
-| 工位 / 槽位 | 当前租户工位数 / 共享执行配额；三工位、两槽位为 1.5× |
-| 累计槽位占用 | 本次服务启动以来对预留槽位数做时间积分，单位槽位·秒 |
-| 峰值与统计窗口 | 同一服务进程内的占用峰值、启动时间与观测时间；重启后开始新窗口 |
-
-本机 `local-process` 使用执行准入配额与 VOLUMES 文件恢复。物理内存 GB·s、Substrate MEMORY 和费用测量按各自环境采集。新快照提交后默认保留最近两个本地恢复点及当前引用，临时快照在退出时清理；回收异常记录事件，并在下一次存档继续回收。
-
-## 模型接入
-
-真实模型任务使用兼容 OpenAI 工具调用的服务。启动前设置 `AGENTCLOUD_MODEL_URL`、`AGENTCLOUD_WORKBENCH_MODEL`，通过服务端环境配置 `AGENTCLOUD_MODEL_API_KEY`。示例配置中的值替换为实际服务：
+## 内核托管与 Harness 演示
 
 ```bash
-export AGENTCLOUD_MODEL_URL='https://your-model-service.example/v1'
-export AGENTCLOUD_WORKBENCH_MODEL='your-tool-capable-model'
-read -rsp '模型密钥: ' AGENTCLOUD_MODEL_API_KEY
-export AGENTCLOUD_MODEL_API_KEY
-make workbench
+mkdir -p artifacts/harness-workspaces
+make workbench WORKBENCH_ARGS="--cgroup --port 8093 --data-dir artifacts/harness-classroom --local-workspace-root artifacts/harness-workspaces --tool-concurrency 2 --tool-threads 1 --tool-memory-mb 128 --host-reserve-mb 256"
 ```
 
-页面选择“真实模型任务”后，模型获得示例项目路径与失败测试输出，使用 `read_file`、`write_file`、`shell` 自主检查和修复。最终验证先恢复原始测试，再执行真实测试命令。每个工位同时执行一项任务，每项任务最多 12 轮、10 分钟，单次工具最多 30 秒。
+打开 <http://localhost:8093>，在另一个终端运行 `node adapters/superagent/demo.mjs`，首次使用先按[适配说明](../../adapters/superagent/README.md)安装锁定依赖。三个 Harness 工位通过官方工具管线提交预设数据任务，页面显示执行与等待、内核内存和进程/线程数、工具输出及退出码。点击“浏览目录”打开 `report.json`。
 
-模型请求结果未知时，任务保留原请求身份并显示核对提示。已确认工具操作由持久回执追踪。浏览器会在发送创建、任务、文件和生命周期操作前记录操作身份，刷新后从服务器核对完成情况。
+本机 WSL 用户服务已委派 memory/pids。服务通过 `clone3` 在命令执行前应用内核限额，并清理退出或取消命令的全部后代。CPU 配额需要 cpu 控制器委派；默认值 0 沿用系统配置。外部工作目录由 Harness 保管，工作台提供共用文件访问与回执展示。
 
-## 设计与生命周期
+## 模型任务
 
-Web 工作台与协调器同源。访问口令通过登录接口换取 12 小时有效的 HttpOnly、SameSite=Strict 会话；模型密钥留在服务端。页面使用文本节点呈现任务输出与文件内容，写操作校验来源与 JSON 内容类型。
+服务端环境变量为 `AGENTCLOUD_MODEL_URL`、`AGENTCLOUD_WORKBENCH_MODEL` 和 `AGENTCLOUD_MODEL_API_KEY`。使用提供工具调用能力的 OpenAI 兼容接口，模型地址按已有接口路径配置。凭据通过服务端环境注入。
 
-工位名称及 `WorkbenchTask` 随 `Session` 写入既有 JSON / PostgreSQL 日志。任务执行先持久登记，再由服务端后台工作循环执行，任务生命周期独立于浏览器连接。模型请求与工具操作继续采用协调器原有身份、epoch 和回执协议。具体类图、任务状态图和交互顺序见[分析模型](MODELING.md)。
+登录后新建工位、选择代码任务模板，并将执行方式设为“真实模型”。工具循环支持文件读写与 shell，保留模型请求、工具身份与任务结果。`--rehearsal` 使用预设回复，每轮六秒，用于离线验证模型等待与工具阶段。
 
-文件列表通过 `file_list` 工具完成，在工作区约束内枚举目录，每次最多 512 项，隐藏运行时私有文件与符号链接。读取缺失文件返回已知的 `FILE_NOT_FOUND` 结果，工位继续保持可用。Local 与 Actor runtime 共用相同工具契约。
+## 有状态槽位模式
 
-## 自动验收与追溯
+```bash
+make workbench WORKBENCH_ARGS="--slots 2 --rehearsal --port 8093 --data-dir artifacts/stateful-classroom"
+```
+
+此模式验证工位准入、v2 自动存档、恢复和文件连续性，使用独立数据目录。`--manual` 配合 `--slots` 可演示手动休眠与恢复。本地后端的快照保真度为 VOLUMES；Substrate MEMORY 进程恢复使用对应后端验收。
+
+## 自动验收
 
 ```bash
 make check
 make demo
 node scripts/workbench_browser.mjs
 node scripts/workbench_browser.mjs --shared
-python3 scripts/course_requirements.py check --published
+node scripts/workbench_browser.mjs --resources
+python3 scripts/cgroup_run.py -- python3 scripts/resource_acceptance.py --browser
 ```
 
-浏览器验收使用 Node 22+ 与 Chromium，无 npm 依赖；`CHROME_BIN` 可指定浏览器路径。手动流程输出保存在 `artifacts/workbench-browser/`，共享槽位流程输出保存在 `artifacts/workbench-shared/`，包括原始 JSON 报告及桌面、手机截图。Course CI 执行相同命令并上传产物。
+基础三条浏览器路径分别覆盖文件连续性、有状态共享配额和本地资源队列；各自产生报告与桌面/手机截图。资源验收还检查真实数据报告、队列等待和进程组清理。cgroup 验收覆盖内核清理、官方 Harness 工具管线和两条资源浏览器路径。Course CI 保存原始产物。
 
-| 需求 / 故事 | 实现入口 | 自动验证 |
-| --- | --- | --- |
-| FR-01 / FR-02 / FR-03 / FR-05；US-07 / US-09 / US-14 / US-17（#12 / #14 / #19 / #22） | 共享配额、FIFO 等待、v2 自动调度、资源看板 | 三工位 / 两槽位；并发创建与唤醒上限、队列跨重启、长工具执行保护、模型等待释放与自动接续 |
-| FR-06；US-01 / US-02（#6 / #7） | 工位名称、独立卡片、持久会话 | 三个工位创建、刷新后定位原工位 |
-| FR-07；US-03 / US-04 / US-11（#8 / #9 / #16） | 后台任务、执行步骤、原任务查询 | 真实 Python 失败与成功测试；受控模型服务验证工具调用与结果认领 |
-| FR-08；US-05 / US-06 / US-08（#10 / #11 / #13） | 文件列表、编辑、休眠和唤醒 | 成果直达、存档前后源码 SHA-256；草稿跨工位与刷新；编辑保存；跨租户与路径访问检查 |
-| NFR-01；US-12 / US-18（#17 / #23） | 稳定任务身份、持久工具回执 | 重放原任务保持原执行次数；模型失败保留身份并停止执行 |
-| NFR-03 / NFR-04；US-20 / US-21（#25 / #26） | 启动入口、响应式界面、验收脚本 | 四步引导、键盘焦点保留、1440×900 与 390×844；可读文本至少 14px；浏览器异常检查 |
-| NFR-06 / NFR-07；US-23 / US-24（#28 / #29） | 登录、来源校验、租户身份与重启处理 | 未登录拒绝、跨源拒绝、租户隔离；服务重启保留三个已完成任务；执行中任务保留中断记录 |
-
-实际运行结果见[浏览器验收报告](../evidence/workbench-browser.json)、[共享槽位报告](../evidence/workbench-shared.json)与[基础检查](../evidence/local-contract.json)。自动化验收支撑上述具体场景；SRS 的完整数量、性能和故障指标按各自要求继续采集。
-
-## 课程交付与后续验收
-
-本实现关联现有故事 Issue，经功能分支、PR、Course CI 和成员评审进入主分支。SRS v1.0 保持需求基线；实现进度见[故事目录](USER_STORIES.md)和[追溯矩阵](TRACEABILITY.md)。发布产品版本时附构建提交、配置、验收报告与运行说明。
-
-下一轮围绕实际使用完成交付：
-
-- 邀请至少五位目标用户试用，记录完成率、耗时与求助点，调整文字、按钮与操作顺序。
-- 采集一次真实模型任务的完整现场记录，沿用工位、文件、测试与恢复的同一演示路线。
-- 在 Substrate 环境验收 MEMORY 进程连续性，整理运行条件、部署和资源清理记录。
-
-高密度复用与成本感知调度继续使用[既有协议及实验口径](PROJECT.md#调度研究与实验证据)。真实模型端到端运行、MEMORY 进程连续性和用户试用各自归档现场记录。
+[三分钟演示](DEMO.md) · [资源验收记录](../evidence/workbench-resources.json) · [课程证据索引](EVIDENCE.md)

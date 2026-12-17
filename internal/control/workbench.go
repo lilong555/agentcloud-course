@@ -17,6 +17,7 @@ type WorkbenchTask struct {
 	ID           string     `json:"task_id"`
 	Prompt       string     `json:"prompt"`
 	Source       string     `json:"source"`
+	Template     string     `json:"template,omitempty"`
 	Status       string     `json:"status"`
 	Phase        string     `json:"phase"`
 	Directory    string     `json:"directory"`
@@ -29,15 +30,17 @@ type WorkbenchTask struct {
 }
 
 type TaskStep struct {
-	Title  string `json:"title"`
-	ToolID string `json:"tool_op_id,omitempty"`
-	Output string `json:"output,omitempty"`
+	Usage  *ToolUsage `json:"usage,omitempty"`
+	Title  string     `json:"title"`
+	ToolID string     `json:"tool_op_id,omitempty"`
+	Output string     `json:"output,omitempty"`
 }
 
 type StartTask struct {
-	ID     string `json:"task_id"`
-	Prompt string `json:"prompt"`
-	Source string `json:"source"`
+	ID       string `json:"task_id"`
+	Prompt   string `json:"prompt"`
+	Source   string `json:"source"`
+	Template string `json:"template,omitempty"`
 }
 
 func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
@@ -49,6 +52,15 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 			return err
 		}
 		pool, positions := c.executionPoolLocked(tenant, time.Now().UTC())
+		events := []Event{}
+		for _, event := range c.state.Events {
+			if event.TenantID == tenant && workbenchEvent(event.Kind) && (c.resources != nil || !strings.HasPrefix(event.Kind, "tool.")) {
+				events = append(events, event)
+			}
+		}
+		if len(events) > 80 {
+			events = events[len(events)-80:]
+		}
 		sessions := []*Session{}
 		for _, s := range c.state.Sessions {
 			if s.TenantID == tenant {
@@ -75,15 +87,22 @@ func (c *Controller) workbenchRoutes(mux *http.ServeMux) {
 			}
 			sort.Slice(tasks, func(i, j int) bool { return tasks[i].CreatedAt.Before(tasks[j].CreatedAt) })
 			views = append(views, map[string]any{
-				"operations": operations,
-				"session_id": s.SessionID, "display_name": s.DisplayName, "state": s.State,
+				"external_workspace": s.LocalDirectory != "",
+				"external_tools":     externalToolViews(s),
+				"operations":         operations,
+				"session_id":         s.SessionID, "display_name": s.DisplayName, "state": s.State,
 				"gate": s.Gate, "epoch": s.Epoch, "tasks": tasks, "updated_at": s.UpdatedAt,
 				"actual_fidelity": s.ActualFidelity, "manifest": s.Manifest,
 				"active_tools":   s.ActiveTools,
 				"queue_position": positions[s.SessionID], "scheduler": s.Autonomous,
 			})
 		}
-		respond(w, 200, map[string]any{"sessions": views, "backend": c.cfg.Backend.Name(), "pool": pool, "scheduler_policy": c.schedulerPolicy(),
+		var resources *ResourceView
+		if c.resources != nil {
+			view := c.resources.view(tenant)
+			resources = &view
+		}
+		respond(w, 200, map[string]any{"resources": resources, "sessions": views, "events": events, "templates": workbenchTemplates(), "rehearsal_enabled": c.cfg.ModelURL == rehearsalModelURL, "backend": c.cfg.Backend.Name(), "pool": pool, "scheduler_policy": c.schedulerPolicy(),
 			"tasks_enabled":     c.cfg.EnableWorkbenchTasks,
 			"model_configured":  c.cfg.WorkbenchModel != "" && c.cfg.ModelURL != "" && !strings.HasPrefix(c.cfg.ModelURL, "mock://"),
 			"scheduler_enabled": c.cfg.EnableAutonomousScheduler})
@@ -110,8 +129,14 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 	if !validID(input.ID) || strings.TrimSpace(input.Prompt) == "" || len(input.Prompt) > 8192 {
 		return nil, problem(400, "invalid_task", "任务需要稳定 ID 和 1～8192 字节的说明")
 	}
-	if input.Source != "scripted-demo" && input.Source != "model" {
-		return nil, problem(400, "invalid_task_source", "请选择修复示例或真实模型任务")
+	if input.Source != "scripted-demo" && input.Source != "model" && input.Source != "rehearsal" && input.Source != "resource-demo" {
+		return nil, problem(400, "invalid_task_source", "请选择固定修复、离线演练或真实模型任务")
+	}
+	if _, ok := taskFixture(input.Template); !ok {
+		return nil, problem(400, "invalid_task_template", "请选择已有任务模板")
+	}
+	if input.Source == "resource-demo" && (c.resources == nil || input.Template == "") {
+		return nil, problem(409, "resource_mode_required", "数据任务演示需要本地资源模式和任务模板")
 	}
 	c.lock()
 	defer c.mu.Unlock()
@@ -123,10 +148,13 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 		return nil, err
 	}
 	if prior := s.Tasks[input.ID]; prior != nil {
-		if prior.Prompt != input.Prompt || prior.Source != input.Source {
+		if prior.Prompt != input.Prompt || prior.Source != input.Source || prior.Template != input.Template {
 			return nil, problem(409, "payload_conflict", "原任务 ID 已绑定其他输入")
 		}
 		return copyValue(prior), nil
+	}
+	if input.Source == "rehearsal" && c.cfg.ModelURL != rehearsalModelURL {
+		return nil, problem(409, "rehearsal_not_enabled", "请通过 --rehearsal 启动离线演练")
 	}
 	if input.Source == "model" && (c.cfg.WorkbenchModel == "" || c.cfg.ModelURL == "" || strings.HasPrefix(c.cfg.ModelURL, "mock://")) {
 		return nil, problem(409, "model_not_configured", "请在服务端配置模型地址与名称")
@@ -147,7 +175,7 @@ func (c *Controller) StartTask(tenant, sid string, input StartTask) (*WorkbenchT
 		s.Tasks = map[string]*WorkbenchTask{}
 	}
 	now := time.Now().UTC()
-	task := &WorkbenchTask{ID: input.ID, Prompt: input.Prompt, Source: input.Source, Status: "RUNNING", Phase: "准备示例项目", Directory: "tasks/" + payloadHash([]string{tenant, sid, input.ID})[:16], Steps: []TaskStep{}, CreatedAt: now, UpdatedAt: now}
+	task := &WorkbenchTask{ID: input.ID, Prompt: input.Prompt, Source: input.Source, Template: input.Template, Status: "RUNNING", Phase: "准备任务项目", Directory: "tasks/" + payloadHash([]string{tenant, sid, input.ID})[:16], Steps: []TaskStep{}, CreatedAt: now, UpdatedAt: now}
 	s.Tasks[task.ID] = task
 	c.event(s, "task.started", task.ID)
 	if err = c.persistContext(c.ctx); err != nil {
@@ -248,6 +276,20 @@ func (c *Controller) taskTool(ctx context.Context, tenant, sid string, task *Wor
 	if err != nil {
 		return ToolResult{}, err
 	}
+	for r.Status == "QUEUED" || r.Status == "RUNNING" {
+		select {
+		case <-ctx.Done():
+			if c.resources != nil {
+				_, _ = c.CancelTool(tenant, sid, tool.ID)
+			}
+			return ToolResult{}, ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+		r, err = c.ToolStatus(tenant, sid, tool.ID)
+		if err != nil {
+			return ToolResult{}, err
+		}
+	}
 	if r.Status != "COMPLETED" {
 		return ToolResult{}, fmt.Errorf("工具 %s 状态为 %s，请核对原回执", r.ID, r.Status)
 	}
@@ -262,7 +304,9 @@ func (c *Controller) taskTool(ctx context.Context, tenant, sid string, task *Wor
 	if len(runes) > 8000 {
 		output = string(runes[:8000]) + "\n完整输出保存在工具回执中。"
 	}
-	err = c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) { t.Steps = append(t.Steps, TaskStep{Title: step, ToolID: r.ID, Output: output}) })
+	err = c.editTask(tenant, sid, task.ID, func(t *WorkbenchTask) {
+		t.Steps = append(t.Steps, TaskStep{Title: step, ToolID: r.ID, Output: output, Usage: r.Result.Usage})
+	})
 	return r.Result, err
 }
 
@@ -271,7 +315,14 @@ const demoFixed = "def average(values):\n    if not values:\n        return 0\n 
 const demoTests = "import unittest\nfrom solution import average\n\nclass AverageTests(unittest.TestCase):\n    def test_average(self):\n        self.assertEqual(average([2, 4, 6]), 4)\n    def test_empty(self):\n        self.assertEqual(average([]), 0)\n    def test_single(self):\n        self.assertEqual(average([5]), 5)\n"
 
 func (c *Controller) runWorkbenchTask(ctx context.Context, tenant, sid string, task *WorkbenchTask) (string, error) {
-	for _, file := range []struct{ name, content string }{{"solution.py", demoBroken}, {"test_solution.py", demoTests}} {
+	if task.Source == "resource-demo" {
+		return c.runResourceTask(ctx, tenant, sid, task)
+	}
+	fixture, ok := taskFixture(task.Template)
+	if !ok {
+		return "", errors.New("任务模板不存在")
+	}
+	for _, file := range []struct{ name, content string }{{"solution.py", fixture.broken}, {"test_solution.py", fixture.tests}} {
 		if _, err := c.taskTool(ctx, tenant, sid, task, "准备 "+file.name, ToolRequest{Kind: "file_write", Path: task.Directory + "/" + file.name, Content: file.content}); err != nil {
 			return "", err
 		}
@@ -284,9 +335,9 @@ func (c *Controller) runWorkbenchTask(ctx context.Context, tenant, sid string, t
 	if baseline.ExitCode == 0 {
 		return "", errors.New("示例原始测试应呈现待修复缺陷，请检查执行环境")
 	}
-	summary := "已完成固定示例：修复平均值计算，三项 Python 单元测试通过。"
+	summary := "已完成固定示例：" + fixture.Title + "，三项 Python 单元测试通过。"
 	if task.Source == "scripted-demo" {
-		if _, err = c.taskTool(ctx, tenant, sid, task, "按示例方案修复 solution.py", ToolRequest{Kind: "file_write", Path: task.Directory + "/solution.py", Content: demoFixed}); err != nil {
+		if _, err = c.taskTool(ctx, tenant, sid, task, "按示例方案修复 solution.py", ToolRequest{Kind: "file_write", Path: task.Directory + "/solution.py", Content: fixture.fixed}); err != nil {
 			return "", err
 		}
 	} else {
@@ -295,7 +346,7 @@ func (c *Controller) runWorkbenchTask(ctx context.Context, tenant, sid string, t
 			return "", err
 		}
 	}
-	if _, err = c.taskTool(ctx, tenant, sid, task, "还原验收测试", ToolRequest{Kind: "file_write", Path: task.Directory + "/test_solution.py", Content: demoTests}); err != nil {
+	if _, err = c.taskTool(ctx, tenant, sid, task, "还原验收测试", ToolRequest{Kind: "file_write", Path: task.Directory + "/test_solution.py", Content: fixture.tests}); err != nil {
 		return "", err
 	}
 	result, err := c.taskTool(ctx, tenant, sid, task, "独立验证最终测试", ToolRequest{Kind: "shell", Command: command})
@@ -325,14 +376,18 @@ func workbenchModelTools() []any {
 
 func (c *Controller) taskModelLoop(ctx context.Context, tenant, sid string, task *WorkbenchTask, testCommand string, baseline ToolResult) (string, error) {
 	messages := []any{
-		map[string]any{"role": "system", "content": "你帮助学生修复 Python 项目。使用 read_file、write_file、shell 工具读取并修改实际源码，保留测试的断言。工具路径相对工作区。先检查源码和测试，修改后运行测试，测试通过后用中文简述结果。项目目录：" + task.Directory + "；测试命令：" + testCommand},
+		map[string]any{"role": "system", "content": "你负责一个独立研发任务。使用 read_file、write_file、shell 工具读取并修改实际源码，保留测试的断言。工具路径相对工作区。先检查源码和测试，修改后运行测试，测试通过后用中文简述结果。项目目录：" + task.Directory + "；测试命令：" + testCommand},
 		map[string]any{"role": "user", "content": task.Prompt + "\n原始测试输出：\n" + baseline.Stdout + baseline.Stderr},
 	}
 	for turn := 0; turn < 12; turn++ {
 		if _, err := c.taskSession(ctx, tenant, sid); err != nil {
 			return "", err
 		}
-		payload, err := json.Marshal(map[string]any{"model": c.cfg.WorkbenchModel, "messages": messages, "tools": workbenchModelTools(), "tool_choice": "auto", "max_tokens": 4096})
+		body := map[string]any{"model": c.cfg.WorkbenchModel, "messages": messages, "tools": workbenchModelTools(), "tool_choice": "auto", "max_tokens": 4096}
+		if task.Source == "rehearsal" {
+			body["agentcloud_rehearsal"] = map[string]any{"template": task.Template, "directory": task.Directory, "test_command": testCommand, "turn": turn}
+		}
+		payload, err := json.Marshal(body)
 		if err != nil {
 			return "", err
 		}

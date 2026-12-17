@@ -11,6 +11,7 @@ __pycache__/
 /.venv-*/
 /adapters/deerflow/.venv/
 /adapters/deerflow/checkpoints/
+/adapters/superagent/node_modules/
 *.sqlite3
 *.sqlite3-*
 /小修正.txt

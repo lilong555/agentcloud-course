@@ -37,7 +37,7 @@
 
 关联：[US-01 #6](https://github.com/lilong555/agentcloud-course/issues/6)；FR-06；UC-01。负责人：@lilong555。
 
-实现基础：已实现工位名称与 Web 创建入口，浏览器验收创建三个独立工位。
+实现基础：已实现独立工位与三任务批量创建，计费、分页和日志使用各自源码与测试。
 
 证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
@@ -75,7 +75,7 @@
 
 关联：[US-03 #8](https://github.com/lilong555/agentcloud-course/issues/8)；FR-07；UC-03。负责人：@lilong555。
 
-实现基础：已实现后台任务与模型工具循环；固定示例浏览器验收通过，真实模型服务接入待现场记录。
+实现基础：已实现后台任务与模型工具循环；三种任务通过离线预设回复端到端验收，真实模型服务接入待现场记录。
 
 证据：[EV-01](EVIDENCE.md)、[EV-02](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
@@ -91,9 +91,9 @@
 
 关联：[US-04 #9](https://github.com/lilong555/agentcloud-course/issues/9)；FR-07；UC-04。负责人：@lilong555。
 
-实现基础：已实现任务步骤、工具输出与异常提示，实际运行失败和成功的 Python 测试。
+实现基础：已实现 shell 全局队列与持久回执；cgroup 内核资源统计、取消清理和 Harness 前台工具回执可在工作台查看，见 Issue #34、#35。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-15](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -139,7 +139,7 @@
 
 关联：[US-07 #12](https://github.com/lilong555/agentcloud-course/issues/12)；FR-02；UC-07。负责人：@lilong555。
 
-实现基础：已接入 v2 自动存档与 Web 状态，验证模型等待释放槽位、工具执行期间保持可用；Substrate MEMORY 工作台验收继续采集。
+实现基础：已验证模型等待期间自动存档释放槽位，第三任务在原回复到达前获准执行；手动与成本感知调度入口可用。
 
 证据：[EV-01](EVIDENCE.md)、[EV-04](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -171,9 +171,9 @@
 
 关联：[US-09 #14](https://github.com/lilong555/agentcloud-course/issues/14)；FR-03；UC-09。负责人：@lilong555。
 
-实现基础：已实现服务端执行配额、首次创建与唤醒共用 FIFO 队列、卡片队列位置，以及重启后的等待身份与顺序恢复。
+实现基础：本地资源模式展示并发、内存与压力等待；Harness 工具共用同一队列，cgroup 提供单命令硬限额；有状态模式保留首次准入和恢复排队。
 
-证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-05](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -219,9 +219,9 @@
 
 关联：[US-12 #17](https://github.com/lilong555/agentcloud-course/issues/17)；FR-07、NFR-01；UC-12。负责人：@lilong555。
 
-实现基础：任务和工具沿用原身份与回执；已验证重复任务提交保持原执行次数。
+实现基础：原任务和工具身份复用原回执；官方 Harness 管线已验证同 callId 重放及变更输入冲突。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -257,9 +257,9 @@
 
 关联：[US-14 #19](https://github.com/lilong555/agentcloud-course/issues/19)；FR-05；UC-14。负责人：@lilong555。
 
-实现基础：已实现执行配额占用、等待数、峰值和本次启动的槽位·秒看板；物理内存积分与费用按实际环境继续采集。
+实现基础：资源看板展示 Linux/WSL CPU、可用内存、命令用量、峰值与等待；cgroup 模式展示内核内存和进程/线程数，有状态槽位和费用沿用各自口径。
 
-证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-01](EVIDENCE.md)、[EV-07](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -305,7 +305,7 @@
 
 关联：[US-17 #22](https://github.com/lilong555/agentcloud-course/issues/22)；FR-01；UC-17。负责人：@lilong555。
 
-实现基础：已自动验收三个独立工位共享两个服务端执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集。
+实现基础：已自动验收三项后台任务共享两个执行槽位，峰值为 2；64 Agent / 4 gVisor 槽位沿用历史来源，课程 MEMORY 规模复现继续采集。
 
 证据：[EV-06](EVIDENCE.md)、[EV-08](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
 
@@ -353,9 +353,9 @@
 
 关联：[US-20 #25](https://github.com/lilong555/agentcloud-course/issues/25)；NFR-03；UC-16、UC-17。负责人：@lilong555。
 
-实现基础：make workbench 默认两槽位与 v2 自动调度；手动和共享槽位浏览器验收、源码摘要、配置、截图由 CI 归档。
+实现基础：本地资源、有状态演练及 cgroup/Harness 前台工具演示具备启动入口、锁定依赖、源码摘要、实际报告与桌面/手机截图，见 WORKBENCH.md。
 
-证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-05](EVIDENCE.md)、[EV-09](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -369,7 +369,7 @@
 
 关联：[US-21 #26](https://github.com/lilong555/agentcloud-course/issues/26)；NFR-04；UC-01、UC-03、UC-05、UC-08、UC-10。负责人：@lilong555。
 
-实现基础：四步引导、成果直达、存档后文件核对、草稿跨工位与刷新保留、桌面与手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录。
+实现基础：并行派单、等待让位、接续执行、验收成果指引与草稿保留、桌面和手机布局已通过浏览器验收；至少五位目标用户试用待实际招募记录。
 
 证据：[EV-01](EVIDENCE.md)、[EV-10](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
 
@@ -401,9 +401,9 @@
 
 关联：[US-23 #28](https://github.com/lilong555/agentcloud-course/issues/28)；NFR-06；UC-01、UC-02、UC-03、UC-05、UC-06、UC-11、UC-14。负责人：@lilong555。
 
-实现基础：Web 登录、HttpOnly 会话、来源校验、租户与目录隔离有自动验证；完整 SRS 数量指标按实际验收记录。
+实现基础：已验证登录、HttpOnly、来源和租户校验；外部目录绑定限定单租户、可信根目录并拒绝重叠，完整 SRS 指标按实际验收记录。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 
@@ -417,9 +417,9 @@
 
 关联：[US-24 #29](https://github.com/lilong555/agentcloud-course/issues/29)；NFR-07；UC-10、UC-11、UC-13。负责人：@lilong555。
 
-实现基础：已验证三个已完成任务跨服务重启保留、等待队列继续准入及执行中任务保留中断记录；SRS 的完整数量与时延指标继续测量。
+实现基础：已验收关闭、取消、cgroup 后代清理、OOM 与协调器崩溃后清理；重启可查询已确认成果，运行中断保留原回执供核对，完整 SRS 指标按实际验收记录。
 
-证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)。
+证据：[EV-02](EVIDENCE.md)、[EV-03](EVIDENCE.md)、[EV-11](EVIDENCE.md)、[EV-13](EVIDENCE.md)、[EV-14](EVIDENCE.md)、[EV-15](EVIDENCE.md)、[EV-16](EVIDENCE.md)。
 
 验收场景 1：
 

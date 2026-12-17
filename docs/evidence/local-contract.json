@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-03T09:23:54.623769+00:00",
+  "recorded_at": "2026-12-04T05:01:05.525362+00:00",
   "execution_kind": "contract-tests",
   "upstream_execution": false,
-  "source_sha256": "6eace0adb2e2c140861ab0bf54da347c87859c936fc0dd624c17f0b53a059ea4",
+  "source_sha256": "c34b8210b5021e410d0f7a092df1e1985546f21100693e9982d3b44727a30922",
   "commands": [
     {
       "name": "race-tests",
@@ -19,9 +19,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 43.872,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/race-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/race-tests.stderr.log"
+      "duration_seconds": 45.458,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/race-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/race-tests.stderr.log"
     },
     {
       "name": "vet",
@@ -32,9 +32,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.497,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/vet.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/vet.stderr.log"
+      "duration_seconds": 0.725,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/vet.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/vet.stderr.log"
     },
     {
       "name": "tooling-tests",
@@ -49,9 +49,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 2.403,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/tooling-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/tooling-tests.stderr.log"
+      "duration_seconds": 2.877,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/tooling-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/tooling-tests.stderr.log"
     },
     {
       "name": "runtime-tests",
@@ -66,9 +66,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 6.883,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/runtime-tests.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/runtime-tests.stderr.log"
+      "duration_seconds": 6.964,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/runtime-tests.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/runtime-tests.stderr.log"
     },
     {
       "name": "python-syntax",
@@ -88,9 +88,9 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.026,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/python-syntax.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/python-syntax.stderr.log"
+      "duration_seconds": 0.056,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/python-syntax.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/python-syntax.stderr.log"
     },
     {
       "name": "replay",
@@ -106,12 +106,12 @@
       ],
       "exit_code": 0,
       "status": "passed",
-      "duration_seconds": 0.743,
-      "stdout": "docs/evidence/logs/local-20261203T092300195925Z/replay.stdout.log",
-      "stderr": "docs/evidence/logs/local-20261203T092300195925Z/replay.stderr.log"
+      "duration_seconds": 0.793,
+      "stdout": "docs/evidence/logs/local-20261204T050008645085Z/replay.stdout.log",
+      "stderr": "docs/evidence/logs/local-20261204T050008645085Z/replay.stderr.log"
     }
   ],
-  "top_level_tests_passed": 146,
+  "top_level_tests_passed": 154,
   "test_cases": [
     "github.com/lilong555/agentcloud/cmd/agentcloud:TestStatusAndWorkspaceTraceCLI",
     "github.com/lilong555/agentcloud/cmd/agentcloud:TestReplayDemo",
@@ -121,32 +121,32 @@
     "github.com/lilong555/agentcloud/cmd/agentcloud:TestServeHelpAdvertisesV2AndShadow",
     "github.com/lilong555/agentcloud/internal/adapters/dynamo:TestClientTransportsTrustedBindingsAndReceipts",
     "github.com/lilong555/agentcloud/internal/adapters/dynamo:TestGenerationsAreBoundedAcrossEpochsAndFreshRegistrationIsExplicit",
-    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestCoordinatorEgressWire",
     "github.com/lilong555/agentcloud/internal/adapters/dynamo:TestClientDoesNotForwardTokenAcrossRedirects",
-    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestPublicLifecycleWire",
     "github.com/lilong555/agentcloud/internal/adapters/dynamo:TestClientRejectsMismatchedReceiptIdentity",
+    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestCoordinatorEgressWire",
+    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestPublicLifecycleWire",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestRetainReconcilesUnknownCreate",
+    "github.com/lilong555/agentcloud/internal/control:TestActorLocalComputationKeepsResourcesUntilAnObservedWait",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestLifecycleLeaseContentionPreservesWireIdentityAndFencing",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestActorLeaseRetryRequiresGuardedPreAdmissionRejection",
-    "github.com/lilong555/agentcloud/internal/control:TestActorLocalComputationKeepsResourcesUntilAnObservedWait",
     "github.com/lilong555/agentcloud/internal/control:TestAutonomousObservedWaitSafeSuspendReturnDemandAndCooldown",
     "github.com/lilong555/agentcloud/internal/control:TestIdleWindowClosesAcrossResumeWithOriginEpoch",
-    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestActorLeaseRetryHasAttemptAndContextBounds",
     "github.com/lilong555/agentcloud/internal/control:TestTenantGlobalLogicalRequestIdentityAndClaim",
     "github.com/lilong555/agentcloud/internal/control:TestGateDrainAndDuplicateInFlightTool",
     "github.com/lilong555/agentcloud/internal/control:TestApplicationSnapshotRestoreAndOldEpoch",
     "github.com/lilong555/agentcloud/internal/control:TestSnapshotDigestCorruptionFailsClosed",
+    "github.com/lilong555/agentcloud/internal/control:TestHTTPIdentityStrictDecodeAndEndToEnd",
+    "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsConcurrentAdmissionAndRestart",
+    "github.com/lilong555/agentcloud/internal/adapters/substrate:TestActorLeaseRetryHasAttemptAndContextBounds",
+    "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsResumeCannotOverbook",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestSnapshotLeaseContentionRetainsImmutableSourceAndTag",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestNativeGRPCTraceMetadataAndSeparateDurabilityTimings",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestWorkerPoolFitUsesActiveWorkersAndPreservesFragmentation",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestSnapshotGCAdapterFencesUIDVersionAndResumesStorageDeletion",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestSnapshotGCAdapterPreservesForeignIdentityAndBorrowedTags",
-    "github.com/lilong555/agentcloud/internal/control:TestHTTPIdentityStrictDecodeAndEndToEnd",
     "github.com/lilong555/agentcloud/internal/adapters/substrate:TestSnapshotGCAdapterRequiresExactAtespace",
-    "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsConcurrentAdmissionAndRestart",
     "github.com/lilong555/agentcloud/internal/journal:TestFileJournalDurabilityAndSingleWriter",
     "github.com/lilong555/agentcloud/internal/journal:TestInvalidFileJournalFailsClosed",
-    "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsResumeCannotOverbook",
     "github.com/lilong555/agentcloud/internal/policy:TestLifecycleThresholdAndPressure",
     "github.com/lilong555/agentcloud/internal/policy:TestLifecycleSafetyCooldownAndEstimateValidation",
     "github.com/lilong555/agentcloud/internal/policy:TestSurvivalConditionalLongTail",
@@ -168,8 +168,8 @@
     "github.com/lilong555/agentcloud/tests/contract:TestHeartbeatKeepsStateResidence",
     "github.com/lilong555/agentcloud/tests/contract:TestCachedViewExpiresBeforeDecision",
     "github.com/lilong555/agentcloud/tests/contract:TestPolicyNumericValidation",
-    "github.com/lilong555/agentcloud/tests/faults/probe:TestPendingSnapshotRequiresIdentityMemoryAndRecordedUpload",
     "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsThreeWorkstationsTwoSlots",
+    "github.com/lilong555/agentcloud/tests/faults/probe:TestPendingSnapshotRequiresIdentityMemoryAndRecordedUpload",
     "github.com/lilong555/agentcloud/internal/control:TestExecutionSlotsActiveToolHoldsSlot",
     "github.com/lilong555/agentcloud/internal/control:TestLocalSnapshotRetentionPreservesRestore",
     "github.com/lilong555/agentcloud/internal/control:TestCostReleasePlanUsesConditionalCostAndBoundedFallback",
@@ -189,6 +189,7 @@
     "github.com/lilong555/agentcloud/internal/control:TestSSEToolCallsAccumulateAndClaim",
     "github.com/lilong555/agentcloud/internal/control:TestExperimentGroupsIdentityHeadersAndFeedback",
     "github.com/lilong555/agentcloud/internal/control:TestExperimentDefaultDisabledCapabilitiesAndTerminalIdentity",
+    "github.com/lilong555/agentcloud/internal/control:TestLocalBindingScopeAndLifecycle",
     "github.com/lilong555/agentcloud/internal/control:TestHTTPDispatchTraceCorrelationNativeAdmissionAndPrivacy",
     "github.com/lilong555/agentcloud/internal/control:TestDiagnosticsSurviveRestartAndIsolateTenants",
     "github.com/lilong555/agentcloud/internal/control:TestStrandedIntegralUnionToolSubtractionAndSamplingGap",
@@ -202,6 +203,11 @@
     "github.com/lilong555/agentcloud/internal/control:TestQuiesceRPCAttemptAllowsRuntimeDrainReply",
     "github.com/lilong555/agentcloud/internal/control:TestUnknownBoundaryReplayPreservesRecoveryIdentity",
     "github.com/lilong555/agentcloud/internal/control:TestReadOnlyInspectionPreservesMissingFileResult",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceQueueIdentityLightToolsAndModelProgress",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceRunningCancellationCleansChildGroup",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceQueueRechecksGateAndRestartPreservesReceipts",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceAdmissionPressureAndSessionFairness",
+    "github.com/lilong555/agentcloud/internal/control:TestResourceShutdownCancelsQueuedAndDrainsRunning",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitPreservesSnapshotAndRetriesAcrossRestart",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitPreservesIdempotencyAndEpochFences",
     "github.com/lilong555/agentcloud/internal/control:TestCapacityWaitSerializesConcurrentResumeAttempts",
@@ -253,6 +259,8 @@
     "github.com/lilong555/agentcloud/internal/control:TestDurableToolReadKeepsSuspendedActorAndTenantIsolation",
     "github.com/lilong555/agentcloud/internal/control:TestWorkbenchTaskDurableRoundTrip",
     "github.com/lilong555/agentcloud/internal/control:TestWorkbenchModelToolLoop",
+    "github.com/lilong555/agentcloud/internal/control:TestWorkbenchTemplateBindsTaskIdentity",
+    "github.com/lilong555/agentcloud/internal/control:TestWorkbenchRehearsalOptInAndCancellation",
     "github.com/lilong555/agentcloud/internal/control:TestWorkbenchUnknownModelStopsWithoutRetry",
     "github.com/lilong555/agentcloud/internal/control:TestWorkbenchFileListingConfined",
     "github.com/lilong555/agentcloud/internal/control:TestWorkbenchReadMissingFileKeepsWorkstationUsable",

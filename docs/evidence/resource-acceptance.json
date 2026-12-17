@@ -1,0 +1,189 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-12-04T05:00:04.044973+00:00",
+  "controllers": [
+    "memory",
+    "pids"
+  ],
+  "commands": [
+    {
+      "name": "cgroup",
+      "command": [
+        "/home/li/.local/share/agentcloud/go/bin/go",
+        "test",
+        "-race",
+        "-count=1",
+        "-json",
+        "./internal/control",
+        "-run",
+        "^(TestCgroup|TestLocalBinding)"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "harness",
+      "command": [
+        "node",
+        "--test",
+        "adapters/superagent/adapter.test.mjs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "browser-cgroup",
+      "command": [
+        "node",
+        "scripts/workbench_browser.mjs",
+        "--resources",
+        "--cgroup"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "browser-harness",
+      "command": [
+        "node",
+        "scripts/workbench_browser.mjs",
+        "--harness",
+        "--cgroup"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "source_files": [
+    "adapters/superagent/adapter.test.mjs",
+    "adapters/superagent/index.mjs",
+    "adapters/superagent/package-lock.json",
+    "cmd/agentcloud/serve.go",
+    "internal/control/actor_wait_test.go",
+    "internal/control/autonomous.go",
+    "internal/control/autonomous_test.go",
+    "internal/control/cgroup.go",
+    "internal/control/cgroup_test.go",
+    "internal/control/controller.go",
+    "internal/control/controller_test.go",
+    "internal/control/diagnostics.go",
+    "internal/control/dynamo.go",
+    "internal/control/execution_slots.go",
+    "internal/control/execution_slots_test.go",
+    "internal/control/finalize.go",
+    "internal/control/http.go",
+    "internal/control/idle_cost.go",
+    "internal/control/idle_cost_postgres_test.go",
+    "internal/control/idle_cost_test.go",
+    "internal/control/inference.go",
+    "internal/control/inference_stream_test.go",
+    "internal/control/local.go",
+    "internal/control/local_binding_test.go",
+    "internal/control/local_resources.go",
+    "internal/control/local_tool_views.go",
+    "internal/control/locks.go",
+    "internal/control/observability_test.go",
+    "internal/control/persistence.go",
+    "internal/control/persistence_test.go",
+    "internal/control/quiesce.go",
+    "internal/control/quiesce_test.go",
+    "internal/control/resource_demo.go",
+    "internal/control/resources.go",
+    "internal/control/resources_test.go",
+    "internal/control/resume_capacity.go",
+    "internal/control/resume_capacity_test.go",
+    "internal/control/return_condition_test.go",
+    "internal/control/runtime_rpc.go",
+    "internal/control/runtime_rpc_test.go",
+    "internal/control/scheduler_v2.go",
+    "internal/control/scheduler_v2_test.go",
+    "internal/control/scheduling.go",
+    "internal/control/scheduling_test.go",
+    "internal/control/snapshot_gc.go",
+    "internal/control/snapshot_gc_test.go",
+    "internal/control/stranding.go",
+    "internal/control/substrate.go",
+    "internal/control/substrate_quiesce.go",
+    "internal/control/substrate_resume_test.go",
+    "internal/control/tool_status.go",
+    "internal/control/tool_status_test.go",
+    "internal/control/types.go",
+    "internal/control/waiting.go",
+    "internal/control/workbench.go",
+    "internal/control/workbench_fixtures.go",
+    "internal/control/workbench_rehearsal.go",
+    "internal/control/workbench_test.go",
+    "scripts/cgroup_run.py",
+    "scripts/resource_acceptance.py"
+  ],
+  "source_sha256": "64861963cc07d4a2b2585bd90639d9fc1d6d959b93ade1d45a73d28af9ceb927",
+  "passed_tests": [
+    "TestCgroupLimitsAndDetachedCleanup",
+    "TestCgroupOOMReleasesBudget",
+    "TestCgroupRecoveryAndRequiredController",
+    "TestCgroupPidsAndCancellation",
+    "TestCgroupCoordinatorCrash",
+    "TestLocalBindingScopeAndLifecycle"
+  ],
+  "skipped_tests": [
+    "TestCgroupCPUQuotaWhenDelegated"
+  ],
+  "harness": {
+    "status": "passed",
+    "recorded_at": "2026-12-04T04:59:53.103Z",
+    "harness_version": "0.2.1-alpha.2",
+    "checks": [
+      "official-tool-pipeline",
+      "shared-workspace",
+      "global-queue",
+      "queued-cancellation",
+      "idempotent-replay",
+      "input-conflict",
+      "plugin-disposal-cleanup"
+    ],
+    "enforcement": "cgroup_v2_memory_pids",
+    "usage": {
+      "memory_bytes": 356352,
+      "peak_memory_bytes": 684032,
+      "source": "linux_cgroup_v2",
+      "rss_bytes": 0,
+      "sampled_peak_rss_bytes": 0,
+      "processes": 0,
+      "peak_processes": 0,
+      "samples": 2,
+      "cpu_ms": 2,
+      "thread_budget": 2,
+      "group_drained": true
+    }
+  },
+  "logs": {
+    "browser-cgroup.stderr.log": {
+      "path": "docs/evidence/logs/resource-20261204/browser-cgroup.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browser-cgroup.stdout.log": {
+      "path": "docs/evidence/logs/resource-20261204/browser-cgroup.stdout.log",
+      "sha256": "b3cc941a77188abbb8a4584bf0868c767604601ba9e6b75742a848eb698b4cfa"
+    },
+    "browser-harness.stderr.log": {
+      "path": "docs/evidence/logs/resource-20261204/browser-harness.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browser-harness.stdout.log": {
+      "path": "docs/evidence/logs/resource-20261204/browser-harness.stdout.log",
+      "sha256": "a4005ba67585f452bd3eaac0b8eac46cb2c921c2f6477f626181e3a2a8b3141f"
+    },
+    "cgroup.stderr.log": {
+      "path": "docs/evidence/logs/resource-20261204/cgroup.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cgroup.stdout.log": {
+      "path": "docs/evidence/logs/resource-20261204/cgroup.stdout.log",
+      "sha256": "86982ddb9d501cd545d64f2f3b891b0cf2c10bbfc9844d9a9ddcc73b7d8684e8"
+    },
+    "harness.stderr.log": {
+      "path": "docs/evidence/logs/resource-20261204/harness.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "harness.stdout.log": {
+      "path": "docs/evidence/logs/resource-20261204/harness.stdout.log",
+      "sha256": "2d390c8477c27808e6994ff0985ae9e439ed298996d3bef2b2b90b66a62a47a8"
+    }
+  }
+}

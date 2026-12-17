@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "recorded_at": "2026-12-03T10:02:37.026Z",
-  "scenario": "browser-three-workstations-two-slots-auto-suspend-return",
+  "recorded_at": "2026-12-04T05:01:46.444Z",
+  "scenario": "browser-three-concurrent-tasks-model-wait-handoff-return",
   "initial_queue": {
     "pool": {
       "source": "coordinator_session_admission",
@@ -9,12 +9,136 @@
       "used": 2,
       "peak": 2,
       "queued": 1,
-      "slot_seconds": 0.18683578200000003,
-      "window_started_at": "2026-12-03T10:02:14.978321818Z",
-      "observed_at": "2026-12-03T10:02:15.546150852Z"
+      "slot_seconds": 0.4351258690000001,
+      "window_started_at": "2026-12-04T05:01:08.826598379Z",
+      "observed_at": "2026-12-04T05:01:09.439790406Z"
     },
     "third_state": "QUEUED",
-    "position": 1
+    "position": 1,
+    "active_tasks": 3
+  },
+  "model_wait_handoff": {
+    "observed_at": "2026-12-04T05:01:11.943Z",
+    "third_session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+    "pool": {
+      "source": "coordinator_session_admission",
+      "limit": 2,
+      "used": 2,
+      "peak": 2,
+      "queued": 0,
+      "slot_seconds": 5.136017115,
+      "window_started_at": "2026-12-04T05:01:08.826598379Z",
+      "observed_at": "2026-12-04T05:01:11.886841191Z"
+    },
+    "sessions": [
+      {
+        "session_id": "491835ba-5c18-4c7e-8adf-ed46b6997724",
+        "state": "SUSPENDED",
+        "task_status": "RUNNING",
+        "waiting_model": true
+      },
+      {
+        "session_id": "c5d62ae3-bbb0-4618-9f92-cdb4556acbfe",
+        "state": "QUIESCING",
+        "task_status": "RUNNING",
+        "waiting_model": true
+      },
+      {
+        "session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+        "state": "RUNNING",
+        "task_status": "RUNNING"
+      }
+    ],
+    "events": [
+      {
+        "state": "QUEUED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 5,
+        "at": "2026-12-04T05:01:09.25215836Z",
+        "tenant_id": "personal",
+        "session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+        "kind": "session.queued"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 6,
+        "at": "2026-12-04T05:01:09.2622901Z",
+        "tenant_id": "personal",
+        "session_id": "491835ba-5c18-4c7e-8adf-ed46b6997724",
+        "kind": "task.started",
+        "detail": "a0bd5058-d24c-48f4-b92b-4532310bd292"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 9,
+        "at": "2026-12-04T05:01:09.288876719Z",
+        "tenant_id": "personal",
+        "session_id": "c5d62ae3-bbb0-4618-9f92-cdb4556acbfe",
+        "kind": "task.started",
+        "detail": "5dd01c94-a3e8-4e66-8710-6a115384d3c6"
+      },
+      {
+        "state": "QUEUED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 15,
+        "at": "2026-12-04T05:01:09.349764644Z",
+        "tenant_id": "personal",
+        "session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+        "kind": "task.started",
+        "detail": "83ae7ae4-c1e3-4c1f-a962-34668bfd917e"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 35,
+        "at": "2026-12-04T05:01:09.561886799Z",
+        "tenant_id": "personal",
+        "session_id": "491835ba-5c18-4c7e-8adf-ed46b6997724",
+        "kind": "model.dispatching",
+        "detail": "task-eafb1dd124727f75fd4c84c0ac6b28f4"
+      },
+      {
+        "state": "RUNNING",
+        "gate": "OPEN",
+        "epoch": 1,
+        "sequence": 41,
+        "at": "2026-12-04T05:01:09.636344393Z",
+        "tenant_id": "personal",
+        "session_id": "c5d62ae3-bbb0-4618-9f92-cdb4556acbfe",
+        "kind": "model.dispatching",
+        "detail": "task-161f856e0391243cd40ad51d073bec1b"
+      },
+      {
+        "state": "SUSPENDED",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "manifest_id": "976c4d5fc1ed4750d23600d3e00a9235",
+        "sequence": 48,
+        "at": "2026-12-04T05:01:11.643630655Z",
+        "tenant_id": "personal",
+        "session_id": "491835ba-5c18-4c7e-8adf-ed46b6997724",
+        "kind": "lifecycle.suspend.completed",
+        "detail": "auto-a767a459f416a32a212d62368087a9ac"
+      },
+      {
+        "state": "CREATING",
+        "gate": "CLOSED",
+        "epoch": 1,
+        "sequence": 50,
+        "at": "2026-12-04T05:01:11.836839386Z",
+        "tenant_id": "personal",
+        "session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+        "kind": "session.admitted",
+        "detail": "coordinator_execution_slots"
+      }
+    ]
   },
   "execution_pool": {
     "source": "coordinator_session_admission",
@@ -22,61 +146,75 @@
     "used": 1,
     "peak": 2,
     "queued": 0,
-    "slot_seconds": 21.950270714,
-    "window_started_at": "2026-12-03T10:02:14.978321818Z",
-    "observed_at": "2026-12-03T10:02:31.936254444Z"
+    "slot_seconds": 32.55670768900001,
+    "window_started_at": "2026-12-04T05:01:08.826598379Z",
+    "observed_at": "2026-12-04T05:01:41.015827376Z"
   },
-  "source_sha256": "010b6801aadafc650a3887d81ae74975118ab84a4f86ca59c4f2e24d2b066b46",
+  "source_sha256": "4aee4d597dc3db8ef9a70e82b155f262d6a160a67600f7af85c9c3a4f559888d",
   "source_files": [
     "cmd/agentcloud/serve.go",
     "internal/control/autonomous.go",
+    "internal/control/cgroup.go",
     "internal/control/controller.go",
     "internal/control/execution_slots.go",
     "internal/control/idle_cost.go",
+    "internal/control/inference.go",
     "internal/control/local.go",
+    "internal/control/local_resources.go",
+    "internal/control/local_tool_views.go",
+    "internal/control/resource_demo.go",
+    "internal/control/resource_demo.py",
+    "internal/control/resources.go",
     "internal/control/scheduling.go",
     "internal/control/types.go",
     "internal/control/workbench.go",
+    "internal/control/workbench_fixtures.go",
+    "internal/control/workbench_rehearsal.go",
     "internal/workbench/handler.go",
     "internal/workbench/web/app.js",
     "internal/workbench/web/index.html",
     "internal/workbench/web/style.css",
     "runtime/tools_server.py",
+    "scripts/cgroup_run.py",
     "scripts/workbench.py",
     "scripts/workbench_browser.mjs"
   ],
   "execution_backend": "local-process",
-  "model_source": "scripted-demo",
+  "model_source": "rehearsal-fixture",
+  "preset_reply_delay_seconds": 6,
   "trials": [
     {
       "trial": 3,
-      "session_id": "1b3581af-be7e-4a6a-a813-379bb6e56215",
-      "task_id": "7c45d1f8-39b4-422d-8330-474f78adf219",
-      "source": "scripted-demo",
+      "session_id": "9a2cabc0-3bbe-4f2b-a73f-ad9b457dcc23",
+      "task_id": "83ae7ae4-c1e3-4c1f-a962-34668bfd917e",
+      "source": "rehearsal",
+      "template": "logs",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 2,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 5,
+      "restored_source_sha256": "a0ed3fc747144d927dffd3402324230960a10ccb2983f4e6feb6cbe758bae915"
     },
     {
       "trial": 1,
-      "session_id": "0541c1ec-dcde-485e-853f-168a18d7c510",
-      "task_id": "b7ddf980-c43c-4f67-accf-523d8934a2bc",
-      "source": "scripted-demo",
+      "session_id": "491835ba-5c18-4c7e-8adf-ed46b6997724",
+      "task_id": "a0bd5058-d24c-48f4-b92b-4532310bd292",
+      "source": "rehearsal",
+      "template": "billing",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 3,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 6,
+      "restored_source_sha256": "69f8715c4c2e36d438c190f3a6d1ecbda8b75c5319df958fa352079ec110dd35"
     },
     {
       "trial": 2,
-      "session_id": "dcfb8e1b-f082-4c18-bc99-f15c64a88f0b",
-      "task_id": "e1bf7f13-a9bb-4817-9940-b0029ef164c4",
-      "source": "scripted-demo",
+      "session_id": "c5d62ae3-bbb0-4618-9f92-cdb4556acbfe",
+      "task_id": "5dd01c94-a3e8-4e66-8710-6a115384d3c6",
+      "source": "rehearsal",
+      "template": "pagination",
       "status": "COMPLETED",
       "actual_fidelity": "VOLUMES",
-      "restored_epoch": 3,
-      "restored_source_sha256": "c37a2c0b5493d546c2b07c3612315ee9ef5ada715bbf7613bdfd33fc7a9ccc0c"
+      "restored_epoch": 6,
+      "restored_source_sha256": "1f0580e0c3c0b7193133326a6b0959a9ebae6b3b4cb68e680064b79e408556a4"
     }
   ],
   "viewports": [

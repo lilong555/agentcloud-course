@@ -127,7 +127,7 @@ func (c *Controller) Handler() http.Handler {
 			return err
 		}
 		code := 200
-		if receipt.Status == "RUNNING" {
+		if receipt.Status == "RUNNING" || receipt.Status == "QUEUED" {
 			code = 202
 		}
 		respond(w, code, receipt)
@@ -139,6 +139,14 @@ func (c *Controller) Handler() http.Handler {
 			return err
 		}
 		respond(w, 200, result)
+		return nil
+	}))
+	mux.HandleFunc("POST /v1/sessions/{id}/tools/{tool}/cancel", c.authenticated(func(w http.ResponseWriter, r *http.Request, tenant string) error {
+		receipt, err := c.CancelTool(tenant, r.PathValue("id"), r.PathValue("tool"))
+		if err != nil {
+			return err
+		}
+		respond(w, 200, receipt)
 		return nil
 	}))
 	mux.HandleFunc("GET /v1/sessions/{id}/tools/{tool}", c.authenticated(func(w http.ResponseWriter, r *http.Request, tenant string) error {
