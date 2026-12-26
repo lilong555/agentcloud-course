@@ -122,15 +122,43 @@ test('320px 窄屏和减少动态效果设置下的大厅、登录及试玩', as
   for (const path of ['/', '/auth', '/create']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('main')).toHaveCSS('animation-name', 'none');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.goto('/');
   await page.locator('.game-card').first().click();
   await expect(page.locator('.stage-toolbar')).toContainText('可玩');
+  await expect(page.getByTitle('游戏舞台')).toHaveCSS('animation-name', 'none');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const fullscreen = await page.getByRole('button', { name: '全屏', exact: true }).boundingBox();
   expect(fullscreen!.width).toBeGreaterThanOrEqual(44);
   expect(fullscreen!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('创作灵感切换时按钮位置稳定，登录页两栏对齐', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/create');
+  const group = page.getByRole('group', { name: '选择创作灵感' });
+  const buttons = group.getByRole('button');
+  await expect(buttons).toHaveCount(3);
+  const positions = () => buttons.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  const before = await positions();
+  for (const item of await buttons.all()) {
+    await item.click();
+    await expect(item).toHaveAttribute('aria-pressed', 'true');
+    expect(await positions()).toEqual(before);
+  }
+  await page.getByRole('link', { name: '登录创作' }).click();
+  await expect(page.getByLabel('邮箱')).toBeVisible();
+  for (const register of [false, true]) {
+    if (register) await page.getByRole('button', { name: '没有账户，去注册' }).click();
+    const [art, form] = await page.locator('.auth-layout > *').evaluateAll(items => items.map(item => {
+      const { y, height } = item.getBoundingClientRect();
+      return [y, height];
+    }));
+    expect(form).toEqual(art);
+  }
 });
 
 test('从工位链接进入时，两处登录入口都返回指定游戏与历史任务', async ({ page }) => {

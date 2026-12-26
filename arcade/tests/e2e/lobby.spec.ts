@@ -98,6 +98,43 @@ test('从筛选结果进入试玩，复制受限时可手动取链接，返回�
   await expect(selected).toBeInViewport();
 });
 
+test('从推荐试玩后返回同一款，浏览器后退不会重新打开游戏', async ({ page }) => {
+  await page.goto('/create');
+  await page.getByRole('link', { name: '先玩一局' }).click();
+  await page.getByRole('button', { name: '下一款推荐' }).click();
+  const selected = page.locator('.hero .primary');
+  const game = await selected.getAttribute('href');
+  await selected.click();
+  await expect(page.locator('.stage-toolbar')).toContainText('可玩');
+  await page.getByRole('link', { name: '返回大厅', exact: true }).click();
+  await expect(selected).toHaveAttribute('href', game!);
+  await expect(selected).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('link', { name: '登录创作' })).toBeVisible();
+});
+
+test('从后续页试玩，浏览器后退恢复列表位置，导航栏也能回到同一张卡片', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const offsets = await lobby(page);
+  await page.getByRole('button', { name: '查看更多' }).click();
+  const card = page.locator('.game-card').last();
+  await expect(card).toContainText('银河飞船');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  for (const method of ['history', 'header']) {
+    await card.click();
+    await expect(page).toHaveURL(/\/play\/3$/);
+    await expect(page.getByRole('link', { name: '返回大厅', exact: true })).toBeVisible();
+    if (method === 'history') await page.goBack();
+    else await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '游戏大厅' }).click();
+    await expect(page.locator('.game-card')).toHaveCount(3);
+    await expect(card).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(before, 0);
+  }
+  expect(offsets).toEqual([0, 2, 0, 2, 0, 2]);
+});
+
 test('登录带回选中的创作灵感，已有输入需确认追加，全程不自动发起生成', async ({ page }) => {
   let signedIn = false, submissions = 0;
   const user = { id: 'studio-entry', displayName: '测试用户' };

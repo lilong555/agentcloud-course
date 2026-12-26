@@ -2,6 +2,74 @@ import { expect, test } from '@playwright/test';
 
 const origin = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 
+test('直接打开试玩链接，加载中和失败时都能在左上角返回大厅', async ({ page }) => {
+  const id = crypto.randomUUID();
+  let finish!: () => void;
+  const waiting = new Promise<void>(resolve => { finish = resolve; });
+  await page.route(`**/api/games/${id}*`, route => route.fulfill({ json: { id, title: '试玩', tags: [] } }));
+  await page.route(`**/api/games/${id}/play-sessions`, async route => {
+    await waiting;
+    await route.fulfill({ status: 404, json: { error: { message: '作品暂时无法打开' } } });
+  });
+  await page.goto(`/play/${id}`);
+  const back = page.getByRole('link', { name: '返回大厅', exact: true });
+  try {
+    await expect(page.getByRole('status', { name: '正在加载舞台' })).toBeVisible();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    const [position, stage] = await Promise.all([back.boundingBox(), page.locator('.stage-block').boundingBox()]);
+    expect(position!.x).toBeCloseTo(stage!.x, 0);
+    expect(position!.y + position!.height).toBeLessThan(stage!.y);
+  } finally { finish(); }
+  await expect(page.getByRole('alert')).toContainText('作品暂时无法打开');
+  await back.click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.game-card').first()).toBeVisible();
+});
+
+test('全屏与窗口铺满都可以直接返回，退出后恢复大厅焦点与滚动', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('.game-card').first();
+  for (const native of [true, false]) {
+    if (!native) {
+      await page.evaluate(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+      await page.setViewportSize({ width: 320, height: 700 });
+    }
+    await card.click();
+    await expect(page.locator('.stage-toolbar')).toContainText('可玩');
+    await page.getByRole('button', { name: '全屏', exact: true }).click();
+    await expect(page.getByRole('button', { name: '退出全屏' })).toBeVisible();
+    const back = page.getByRole('link', { name: '返回大厅', exact: true });
+    await expect(back).toHaveCount(1);
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await back.click();
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => !document.fullscreenElement && getComputedStyle(document.body).overflow !== 'hidden')).toBe(true);
+    await expect(page.getByTitle('游戏舞台')).toHaveCount(0);
+  }
+});
+
+test('桌面两栏等高，手机横竖屏的返回和舞台控制均在首屏', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.hero .primary').click();
+  await expect(page.locator('.stage-toolbar')).toContainText('可玩');
+  for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [390, 844], [320, 640], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const back = page.getByRole('link', { name: '返回大厅', exact: true });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '全屏', exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '重新开始' })).toBeInViewport({ ratio: 1 });
+    const stage = await page.locator('.stage-block').boundingBox();
+    expect((await back.boundingBox())!.x).toBeCloseTo(stage!.x, 0);
+    if (width > 900) {
+      const info = await page.locator('.play-info').boundingBox();
+      expect(info!.y).toBeCloseTo(stage!.y, 0);
+      expect(info!.height).toBeCloseTo(stage!.height, 0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
 test('匿名首页动态加载游戏，在隔离舞台操作、重启并上报遥测', async ({ page, request }) => {
   const resources: string[] = [];
   const events: string[] = [];
