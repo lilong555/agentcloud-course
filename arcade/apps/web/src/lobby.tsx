@@ -115,6 +115,8 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
   const comma = game.description.indexOf('，');
   const splitCaption = isHarbor && comma > 0 && comma < 17 && game.description.length - comma < 18;
   const motion = useSceneryMotion();
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   function cycle(offset: number) {
     setPick(current => (current + offset + games.length) % games.length);
   }
@@ -122,7 +124,12 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
   return <section className="hero" data-harbor={isHarbor} aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
     if (event.altKey || event.ctrlKey || event.metaKey || games.length < 2) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault(); cycle(event.key === 'ArrowRight' ? 1 : -1);
+      event.preventDefault();
+      const forward = event.key === 'ArrowRight';
+      if (event.target instanceof Element && event.target.closest('.motion-switch')) {
+        (forward ? nextButton : previousButton).current?.focus({ preventScroll: true });
+      }
+      cycle(forward ? 1 : -1);
     }
   }}>
     <div key={game.id} className="hero-scene">{isHarbor ? <HarborNight paused={motion.paused} /> : <Artwork large game={game} />}</div>
@@ -145,11 +152,11 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
       {(games.length > 1 || (isHarbor && motion.control)) && <div className="hero-nav">
         {isHarbor && motion.control}
         {games.length > 1 && <>
-          <button className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
+          <button ref={previousButton} className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
           <div className="hero-pages">{games.map((item, i) =>
             <button key={item.id} type="button" title={item.title} onClick={() => setPick(i)}
               aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
-          <button className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
+          <button ref={nextButton} className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
         </>}
       </div>}
     </div>

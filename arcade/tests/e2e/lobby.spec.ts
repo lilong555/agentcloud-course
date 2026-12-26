@@ -190,6 +190,11 @@ test('星港夜景支持暂停、记住偏好、减少动态效果和手机竖�
   await expect(beam).toHaveCSS('animation-play-state', 'paused');
   await hero.getByRole('button', { name: '播放背景动画' }).click();
   await expect(beam).toHaveCSS('animation-play-state', 'running');
+  await hero.getByRole('button', { name: '暂停背景动画' }).press('ArrowRight');
+  await expect(hero.getByRole('button', { name: '下一款推荐' })).toBeFocused();
+  await expect(beam).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft');
+  await expect(beam).toHaveCSS('animation-play-state', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(beam).toHaveCSS('animation-name', 'none');
   await expect(hero.getByRole('button', { name: /背景动画/ })).toHaveCount(0);
