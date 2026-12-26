@@ -3,6 +3,8 @@ import { W,H,clamp } from './geometry.js';
 export const touchButtons={
   pause:[1197,66,51], switch:[1114,521,62], reload:[970,554,57], stick:[151,542,81],
 };
+// The host's 38 CSS-pixel sound button stays the same size as the canvas shrinks.
+const inset=canvas=>canvas.clientWidth<450?128:0;
 export function controls(canvas,state,sound) {
   const stop=new window.AbortController();
   const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:stop.signal});
@@ -40,7 +42,7 @@ export function controls(canvas,state,sound) {
       canvas.setPointerCapture(e.pointerId);
       for(const key of ['switch','reload']){
         const [x,y,r]=touchButtons[key];
-        if(Math.hypot(x-p.x,y-p.y)<=r){pressed.add(key);return;}
+        if(Math.hypot(x-inset(canvas)-p.x,y-p.y)<=r){pressed.add(key);return;}
       }
       const [sx,sy,sr]=touchButtons.stick;
       if(!move&&Math.hypot(p.x-sx,p.y-sy)<=sr+49){
@@ -100,7 +102,7 @@ export function controls(canvas,state,sound) {
       const steer=(touch?trigger:inside)&&!look&&!overPause;
       const edge=steer?Math.sign(mx-W/2)*clamp((Math.abs(mx-W/2)-W*.37)/(W*.12),0,1):0;
       const tilt=steer?Math.sign(H/2-my)*clamp((Math.abs(my-H/2)-H*.38)/(H*.115),0,1):0;
-      const result={touch,move,trigger, x:mx,y:my,
+      const result={touch,move,trigger, inset:inset(canvas), x:mx,y:my,
         start:pressed.has('start')||keyboard.keysPressed.has('Enter'),pause:pressed.has('pause'),
         side:Number(down('d'))-Number(down('a'))+(move?.u||0),
         forward:Number(down('w'))-Number(down('s'))-(move?.v||0),

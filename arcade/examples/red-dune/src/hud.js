@@ -197,7 +197,7 @@ function touch(c,input,s){
   disk(c,x,y,radius,'#0d202e61');circle(c,x,y,radius,'#fff5d4aa',3);
   disk(c,x+u*52,y+v*52,32,'#fff4da95');
   for(const k of ['switch','reload']){
-    const [x,y,r]=touchButtons[k];
+    const [right,y,r]=touchButtons[k],x=right-input.inset;
     disk(c,x,y,r,'#0f2033ba');circle(c,x,y,r,'#feebc7aa',3);
     text(c,k==='switch'?'切枪':'换弹',x,y-2,29,cream,800,'center');
   }
@@ -262,10 +262,12 @@ export function drawHUD(c,s,input){
   text(c,String(s.player.life),91,660,30,cream,900,'left',tech);
   for(let i=0;i<10;i++)rect(c,170+i*12,649,9,22,i*10<s.player.life?hp:'#45566b');
   const weapon=arms[s.gun];
+  c.save();c.translate(-input.inset*.63,0);
   panel(c,794,627,306,65,'#0c1b31e8');
   text(c,s.reload?'装填中':weapon.name,817,658,22,s.reload?yellow:cream,800);
   text(c,String(s.ammo[s.gun]).padStart(2,'0'),957,659,36,s.ammo[s.gun]<5?yellow:blue,900,'left',tech);
   text(c,'/ '+weapon.capacity,1019,665,22,'#cad7d9',800,'left',tech);
+  c.restore();
   if(s.transition){
     panel(c,378,225,524,138,'#0b1a2ae8',18);
     text(c,'防线稳固',640,269,45,blue,900,'center');
