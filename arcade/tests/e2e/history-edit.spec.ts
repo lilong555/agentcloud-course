@@ -246,3 +246,77 @@ test('编辑提交失败可重发，成功切换新分支，原分支可打开�
   await expect(page.locator('.chat-log').getByText('后续要求：加入蓝色护盾', { exact: true })).toHaveCount(0);
   expect(submissions.at(-1)?.historyFrom).toEqual({ messageId: id(4, 2), mode: 'continue' });
 });
+
+test('投影首屏可发送和发布，任务历史可从键盘关闭，跨工位保留原分支', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await studio(page);
+  const otherId = id(9, 5);
+  const original = await page.evaluate(() => fetch('/api/jobs').then(res => res.json()));
+  const remote = { jobId: id(1, 9), gameId: otherId, versionId: id(2, 9), status: 'failed', gameTitle: '远山' };
+  await page.route('**/api/jobs', route => route.fulfill({ json: { jobs: [remote, ...original.jobs] } }));
+  await page.route(`**/api/games/${otherId}`, route => route.fulfill({ json: { id: otherId, title: '远山', status: 'draft' } }));
+  await page.route(`**/api/games/${otherId}/versions`, route => route.fulfill({ json: { versions: [] } }));
+  await page.route(`**/api/games/${otherId}/chat*`, route => route.fulfill({ json: { messages: [] } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: '发送创作' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: '发布此版本' })).toBeInViewport({ ratio: 1 });
+  const summary = page.locator('.history summary');
+  await summary.click();
+  await summary.press('Escape');
+  await expect(summary).toBeFocused();
+  await expect(page.locator('.history a').first()).toBeHidden();
+  await summary.click();
+  await page.locator('.history a').filter({ hasText: 'v1' }).click();
+  const version = page.getByRole('combobox', { name: '版本', exact: true });
+  await expect(version).toHaveValue(id(2, 1));
+  const picker = page.getByRole('combobox', { name: '我的工位' });
+  await picker.selectOption(otherId);
+  await expect(page).toHaveURL(new RegExp(otherId));
+  await expect(page.getByRole('button', { name: '重试', exact: true })).toBeVisible();
+  await picker.selectOption(gameId);
+  await expect(page).toHaveURL(new RegExp(`job=${id(1, 1)}$`));
+  await expect(version).toHaveValue(id(2, 1));
+});
+
+test('发布前核对大厅与草稿，取消不写入，修订冲突保留输入并引导重新核对', async ({ page }) => {
+  await studio(page);
+  const publishes: Record<string, unknown>[] = [];
+  let revision = 3;
+  await page.route(`**/api/games/${gameId}`, route => route.fulfill({ json: {
+    id: gameId, title: '作者标题', description: '作者填写的简介', status: 'published', revision,
+    publishedVersionId: revision === 3 ? id(2, 1) : id(2, 2), tags: ['夜场'], playUrl: `/play/${gameId}`,
+  } }));
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    publishes.push(route.request().postDataJSON());
+    revision++;
+    return route.fulfill({ status: 409, json: { error: { code: 'revision_changed', message: '公开版本已变更，请刷新后重试' } } });
+  });
+  await page.reload();
+  const trigger = page.getByRole('button', { name: '发布此版本' });
+  const dialog = page.getByRole('dialog');
+  await trigger.click();
+  await expect(dialog).toContainText('大厅当前开放 v1');
+  await expect(dialog.getByLabel('游戏标题')).toBeFocused();
+  await expect(dialog.getByLabel('简介')).toHaveValue('作者填写的简介');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(publishes).toHaveLength(0);
+  await trigger.click();
+  const confirm = dialog.getByRole('button', { name: '确认公开发布' });
+  await dialog.getByLabel('标签（用逗号分隔）').fill('长'.repeat(25));
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('24 个字符');
+  expect(publishes).toHaveLength(0);
+  await dialog.getByLabel('标签（用逗号分隔）').fill('夜场，挑战,夜场');
+  await dialog.getByLabel('简介').fill('面向新手的 45 秒版本');
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('公开版本已变更');
+  await expect(dialog.getByLabel('简介')).toHaveValue('面向新手的 45 秒版本');
+  expect(publishes).toEqual([{ versionId: id(2, 3), expectedRevision: 3, title: '作者标题',
+    description: '面向新手的 45 秒版本', tags: ['夜场', '挑战'] }]);
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: '返回并刷新版本' }).click();
+  await expect(page.getByRole('link', { name: /试玩大厅版 v2/ })).toBeVisible();
+  expect(publishes).toHaveLength(1);
+});
