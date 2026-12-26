@@ -18,7 +18,7 @@ def load_catalog():
 
 
 def issue_body(story, repository):
-    base = f"https://github.com/{repository}/blob/docs/lesson03-srs-v1/docs/course"
+    base = f"https://github.com/{repository}/blob/900b08776ba245b853f1114606d3506e2868349d/docs/course"
     lines = [
         f"作为：{story['role']}。",
         f"我想：{story['want']}。",
@@ -68,6 +68,56 @@ def story_anchor(story):
     return re.sub(r"[^\w\- ]", "", f"{story['id']} {story['title']}".lower()).replace(" ", "-")
 
 
+def delivery_trace(data):
+    rows = json.loads((COURSE / "arcade-trace.json").read_text(encoding="utf-8"))
+    srs = (COURSE / "SRS_v1.1.md").read_text(encoding="utf-8")
+    baseline = {s["id"]: s for s in data["stories"]}
+    stories = {key: s["issue_number"] for key, s in baseline.items()}
+    current = re.findall(r"^\| (US-\d+) · (M[12]) \[#(\d+)\].*?\| (FR-\d+) · \[(UC-\d+)\]", srs, re.M)
+    assert current, "游戏工位故事表缺失"
+    for key, scope, issue, req, case in current:
+        assert key not in stories
+        stories[key] = int(issue)
+        assert any((r["story"], r["scope"], r["requirement"], r["use_case"]) == (key, scope, req, case)
+                   for r in rows), f"{key} 交付映射与需求表不一致"
+    assert len(rows) == len(stories) == len(set(stories.values()))
+    assert {row["story"]: row["issue"] for row in rows} == stories, "故事与 GitHub Issue 应一一对应"
+    base = "https://github.com/" + data["repository"]
+    lines = [
+        "## 游戏工位交付追溯", "",
+        "每行给出一个可抽查的实现与测试入口。M1、M2 对应本次课程工作，v1.0 行定位原型的历史依据。"
+        "沿用范围、部分覆盖和归档提案见[逐项影响](SRS_v1.1.md#基线故事逐项影响)。"
+        "测试列写明实际核对的行为，用户试用单独见[调研记录](RESEARCH_REPORT.md)。", "",
+        "数据来自 [arcade-trace.json](arcade-trace.json)。使用 `python3 scripts/course_requirements.py check --published` "
+        "核对两个范围、编号、模型、实现路径和测试名称。", "",
+        "| 故事与 Issue | 范围 | 需求 | 顺序图 | 代码提交 | 实现 | 验收入口 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in rows:
+        key, issue, scope = row["story"], row["issue"], row["scope"]
+        req, case, rev = row["requirement"], row["use_case"], row["commit"]
+        assert re.fullmatch("[0-9a-f]{40}", rev) and scope in {"M1", "M2", "v1.0"}, key
+        if scope == "v1.0":
+            assert req in baseline[key]["requirement_ids"] and case in baseline[key]["use_cases"], key
+            model = f"sequence/{case.lower()}.mmd"
+        else:
+            assert any(c == case for *_, c in current), key
+            assert req in srs or req in baseline.get(key, {}).get("requirement_ids", []), key
+            model = f"arcade/{case.lower()}.mmd"
+        if req in {r["id"] for r in data["requirements"]}:
+            requirement = "USER_STORIES.md#" + story_anchor(baseline[key])
+        else:
+            requirement = "SRS_v1.1.md#" + ("非功能验收" if req.startswith("NFR") else "新增故事与验收")
+        assert (ROOT / "models" / model).is_file(), key
+        code, test = row["code"], row["test"]
+        assert (ROOT / code).is_file() and (ROOT / test).is_file(), key
+        assert row["match"] and row["match"] in (ROOT / test).read_text(encoding="utf-8"), f"{key} 测试入口缺失"
+        lines.append(f"| [{key} #{issue}]({base}/issues/{issue}) | {scope} | [{req}]({requirement}) | "
+                     f"[{case}](../../models/{model}) | [`{rev[:7]}`]({base}/commit/{rev}) | "
+                     f"[{Path(code).name}]({base}/blob/{rev}/{code}) | [{row['check']}]({base}/blob/{rev}/{test}) |")
+    return lines
+
+
 def render_documents(data):
     models = load_models()
     repository = data["repository"]
@@ -111,6 +161,8 @@ def render_documents(data):
             ])
     trace_lines = [
         "# 需求追溯矩阵", "",
+        *delivery_trace(data), "",
+        "## SRS v1.0 需求与用例", "",
         "需求 ID、用例编号与模型元素构成双向追溯，故事 Issue、证据和验收记录补充完整链条。"
         "功能实现状态在故事 Issue 维护，SRS 验收目标与历史实验分别引用。", "",
         "需求和故事来自 [requirements.json](requirements.json)，模型映射来自 "

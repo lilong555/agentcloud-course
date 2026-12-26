@@ -114,4 +114,4 @@ python3 scripts/course_requirements.py check --published
 - 采集一次真实模型任务的完整现场记录，沿用工位、文件、测试与恢复的同一演示路线。
 - 在 Substrate 环境验收 MEMORY 进程连续性，整理运行条件、部署和资源清理记录。
 
-高密度复用与成本感知调度继续使用[既有协议及实验口径](PROJECT.md#调度研究与实验证据)。真实模型端到端运行、MEMORY 进程连续性和用户试用各自归档现场记录。
+高密度复用与成本感知调度继续使用[既有协议及实验口径](https://github.com/lilong555/agentcloud-course/blob/900b08776ba245b853f1114606d3506e2868349d/docs/course/PROJECT.md#调度研究与实验证据)。真实模型端到端运行、MEMORY 进程连续性和用户试用各自归档现场记录。

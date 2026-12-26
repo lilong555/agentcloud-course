@@ -1,0 +1,61 @@
+%% DOMAIN · 领域类图
+classDiagram
+  class Account {
+    displayName
+    signIn()
+    openWorkspace()
+  }
+  class Game {
+    title
+    revision
+    publish()
+  }
+  class Message {
+    role
+    text
+    continueFrom()
+  }
+  class Asset {
+    kind
+    usage
+    read()
+  }
+  class Job {
+    status
+    stage
+    cancel()
+    retry()
+  }
+  class AgentRun {
+    role
+    model
+    deliver()
+  }
+  class Event {
+    sequence
+    kind
+    summary
+  }
+  class Version {
+    number
+    status
+    preview()
+  }
+  class PlaySession {
+    startedAt
+    recordResult()
+  }
+  Account "1" --> "0..*" Game : owns
+  Account "1" --> "0..*" Asset : uploads
+  Game "1" *-- "0..*" Message : history
+  Game "1" *-- "0..*" Version : versions
+  Game "1" *-- "0..*" Job : requests
+  Message "0..1" <-- "0..*" Message : parent
+  Version "0..1" <-- "0..*" Version : base
+  Job "0..*" --> "0..*" Asset : references
+  Job "0..1" --> "1" Version : produces
+  Job "1" *-- "0..*" AgentRun : delegates
+  Job "1" *-- "1..*" Event : records
+  AgentRun "0..1" --> "0..*" Event : emits
+  Version "1" <-- "0..*" PlaySession : pins
+  Account "0..1" <-- "0..*" PlaySession : player

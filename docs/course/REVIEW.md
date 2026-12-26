@@ -1,5 +1,22 @@
 # SRS 评审记录
 
+## 游戏工位 · 技术核对
+
+2026-12-26　[评审稿](SRS_v1.1.md) · [变更记录](SRS_CHANGELOG.md) · [交付 PR #53](https://github.com/lilong555/agentcloud-course/pull/53) · [课堂评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)
+
+项目负责人选定多 Agent 游戏创作、独立游戏工位和 `cannlab` 单模型部署。以下为 Codex 辅助的文档核对与工程验收，实际课堂意见和签名由评审人填写。
+
+| 核查对象 | 需要确认的问题 | 依据与结论 |
+| --- | --- | --- |
+| [CR-01](https://github.com/lilong555/agentcloud-course/issues/40) · 需求范围 | 旧故事的目标分别落在哪里？新场景能否完整演示？ | [24 条逐项影响](SRS_v1.1.md#基线故事逐项影响)含沿用 5 条、部分沿用 12 条、归档申请 7 条。新增 6 条有前提、操作、预期和模型。星港两版和邮差计分可分别复核 |
+| [CR-02](https://github.com/lilong555/agentcloud-course/issues/41) · 部署与质量 | 如何区分公开版、私稿和真实生成结果？ | [NFR-08 至 11](SRS_v1.1.md#非功能验收)分别检查身份、清单、重复提交和任务记录。演示库核对 21 个文件、2 个私稿及 25 条角色记录，独立库复查重启和重新发布 |
+| 详细设计 | 主创、验证器与发布接口如何处理错误？ | [UC-22](../../models/arcade.md#uc-22-分工与复验)先保存失败再复验，邮差记录 #175、#196 对应同一操作。[UC-23](../../models/arcade.md#uc-23-基于旧稿修改并发布)按版本与修订号发布，过期写入返回 409，旧窗口继续原版 |
+| 迭代计划 | 谁操作、屏幕上看到什么、如何判断完成？ | [M1 和 M2](PROJECT.md#里程碑与验收)分别由访客和创作者操作。[T01 至 T07](TESTING.md#验收计划)涵盖两次演示、公开文件和身份校验。学生独立试用结果在 [#26](https://github.com/lilong555/agentcloud-course/issues/26) 单列 |
+
+课堂用[汇报 PDF 第 13 页](deliverables/ArcadeForge-第7课汇报与答辩.pdf)记录详细设计和迭代计划两项结论，签认前保留现行 SRS v1.0 基线。
+
+## SRS v1.0 基线
+
 基线：SRS 1.0。日期：2026-11-27。维护负责人：@lilong555。
 
 ## 评审来源

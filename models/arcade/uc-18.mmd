@@ -1,0 +1,19 @@
+%% UC-18 · 登录与访问
+sequenceDiagram
+  actor A as 创作者
+  participant W as Web
+  participant S as 账户服务
+  participant D as PostgreSQL
+  A->>W: 提交邮箱和密码
+  W->>S: 请求登录
+  S->>D: 按邮箱读取账户
+  D-->>S: 账户和密码摘要或空结果
+  alt 身份验证成功
+    S->>D: 保存会话令牌摘要
+    D-->>S: 已保存
+    S-->>W: HttpOnly 会话和账户资料
+    W-->>A: 打开个人工位
+  else 验证失败
+    S-->>W: 401
+    W-->>A: 提示检查登录信息
+  end

@@ -15,6 +15,84 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  arcade-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: arcade
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: arcade
+          POSTGRES_PASSWORD: arcade-ci
+          POSTGRES_DB: arcade
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arcade"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://arcade:arcade-ci@127.0.0.1:5432/arcade
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: arcade/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: docker compose --env-file .env.example config --quiet
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm test:integration
+      - run: pnpm test:film
+
+  arcade-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: arcade
+    env:
+      COMPOSE_PROJECT_NAME: arcade-course-ci
+      CANNLAB_ENABLED: 'false'
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the clean classroom stack
+        run: docker compose --env-file .env.example up --build -d --wait --wait-timeout 180
+      - name: Verify the seeded lobby and isolated Chromium
+        run: |
+          curl -fsS --retry 5 --retry-connrefused http://localhost:3000/api/config | jq -e '.createEnabled == false'
+          curl -fsS http://localhost:3000/api/games | jq -e '.games | length >= 4'
+          docker compose --env-file .env.example exec -T verifier node -e \
+            "fetch('http://127.0.0.1:4200/healthz').then(r => r.json()).then(s => { if (!s.ok || !s.chromiumSandbox) process.exit(1) })"
+      - name: Verify gameplay and collaborative replays
+        run: |
+          docker compose --env-file .env.example exec -T verifier node --test --test-concurrency=1 \
+            tests/verifier/film.test.mjs tests/verifier/gameplay.test.mjs
+      - name: Exercise the browser UI against the published ports
+        run: |
+          docker run --rm --init --user node --network host --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --security-opt "seccomp=$PWD/docker/chromium-seccomp.json" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m --shm-size=256m \
+            -e HOME=/tmp -e PLAYWRIGHT_BASE_URL agentcloud-arcade-verifier:local \
+            node node_modules/@playwright/test/cli.js test --trace off --output /tmp/arcade-results
+      - name: Report service status
+        if: failure()
+        run: docker compose --env-file .env.example ps -a
+      - name: Remove the disposable test stack
+        if: always()
+        run: docker compose --env-file .env.example down --volumes --remove-orphans
+
   course-check:
     name: course-check
     runs-on: ubuntu-latest
@@ -58,6 +136,7 @@ jobs:
             https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js \
             -o artifacts/course-models/mermaid-11.12.2.min.js
           node scripts/render_course_models.mjs
+          node scripts/render_course_models.mjs --arcade
       - name: Prepare locked Substrate source
         run: python3 scripts/upstream.py --fetch substrate
       - name: Verify contracts and runtime

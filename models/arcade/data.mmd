@@ -1,0 +1,17 @@
+%% DATA · 数据模型
+erDiagram
+  users ||--o{ sessions : authenticates
+  users ||--o{ games : owns
+  users ||--o{ assets : uploads
+  games ||--o{ game_versions : contains
+  games ||--o{ chat_messages : retains
+  games ||--o{ generation_jobs : requests
+  game_versions ||--o| generation_jobs : output
+  game_versions o|--o{ game_versions : base
+  chat_messages o|--o{ chat_messages : parent
+  generation_jobs ||--o{ agent_runs : delegates
+  generation_jobs ||--o{ agent_events : records
+  generation_jobs ||--o| crew_film_jobs : optional
+  crew_film_jobs ||--o{ crew_film_clips : appends
+  game_versions ||--o{ play_sessions : binds
+  play_sessions ||--o{ play_events : receives

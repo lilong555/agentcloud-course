@@ -1,0 +1,1649 @@
+{
+  "runtime": {
+    "at": "2026-12-26T11:03:35.940Z",
+    "model": "Qwen4-35B-A3B",
+    "runs": [
+      {
+        "model": "Qwen4-35B-A3B",
+        "runs": 25
+      }
+    ],
+    "protectedDrafts": 2,
+    "draftStatuses": [
+      404
+    ],
+    "chromiumSandbox": true,
+    "anonymousSession": 401,
+    "anonymousJobs": 401,
+    "runtimeBusinessRoute": 404,
+    "checkedGames": 4,
+    "checkedFiles": 21,
+    "samples": [
+      {
+        "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+        "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+        "source": "live",
+        "files": 5,
+        "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+      },
+      {
+        "game": "e89decc9-3624-42c3-9274-a52876e40566",
+        "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+        "source": "imported_live",
+        "files": 6,
+        "bundle": "5ef3aa07fe5bb57013c4151ec638512af4fbf9b6cdabdd4b5bd1fbbcb5b7ee0e"
+      },
+      {
+        "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+        "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+        "source": "fixture",
+        "files": 5,
+        "bundle": "c81dcb9886b1043e9d3d65db129728e577801f2acc7cb419151af9c8ec458e7b"
+      },
+      {
+        "game": "775e04de-4fd2-43ec-8394-759961af535f",
+        "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+        "source": "fixture",
+        "files": 5,
+        "bundle": "4490e059adcfd07ea90f2d08970f2d9620e9e78d2b413606faef73a40b80e4c2"
+      }
+    ]
+  },
+  "migrations": [
+    "001_initial.sql",
+    "002_coordinator_role.sql",
+    "003_conversation_branches.sql",
+    "004_crew_films.sql"
+  ],
+  "jobs": [
+    {
+      "jobId": "2ca97c3e-921a-4570-94ff-1df6f6256e51",
+      "gameId": "9c5e9a7e-650b-4ef6-886f-032eb16546cd",
+      "versionId": "6374ddb2-a787-4a7d-aff5-3358132f91f2",
+      "status": "failed",
+      "baseVersionId": null,
+      "createdAt": "2026-12-26T04:31:09.926Z",
+      "finishedAt": "2026-12-26T04:31:39.541Z",
+      "modelCalls": 21,
+      "repairCount": 0,
+      "errorCode": "role_budget",
+      "usage": {
+        "reportedTokens": 71858,
+        "unknownRequests": 0
+      },
+      "handoffs": 5,
+      "specialists": [
+        "星港规则设计",
+        "星港游戏开发"
+      ],
+      "verification": [],
+      "durationMs": 29615,
+      "models": [
+        "Qwen4-35B-A3B"
+      ],
+      "tools": [
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_design",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        },
+        {
+          "name": "read_reference",
+          "code": "invalid_arguments"
+        }
+      ],
+      "lastEvent": 42
+    },
+    {
+      "jobId": "ba134552-aacb-45b1-835f-c9e079c2b844",
+      "gameId": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+      "versionId": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+      "status": "succeeded",
+      "baseVersionId": null,
+      "createdAt": "2026-12-26T04:33:35.394Z",
+      "finishedAt": "2026-12-26T04:34:57.504Z",
+      "modelCalls": 10,
+      "repairCount": 0,
+      "errorCode": null,
+      "usage": {
+        "reportedTokens": 42240,
+        "unknownRequests": 0
+      },
+      "handoffs": 14,
+      "specialists": [
+        "星港规则设计",
+        "星港核心实现",
+        "星港体验复核"
+      ],
+      "verification": [
+        {
+          "seq": 75,
+          "round": 0,
+          "result": "verification_passed",
+          "checks": [
+            {
+              "name": "ready",
+              "passed": true,
+              "summary": "收到匹配版本的 READY"
+            },
+            {
+              "name": "step_1",
+              "passed": true,
+              "summary": "第 1 步：点击 (480, 300)"
+            },
+            {
+              "name": "step_2",
+              "passed": true,
+              "summary": "第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "interaction",
+              "passed": true,
+              "summary": "按真实操作核对预期分数或胜负结果"
+            },
+            {
+              "name": "restart_ready",
+              "passed": true,
+              "summary": "重新加载收到新实例的 READY"
+            },
+            {
+              "name": "restart_reset",
+              "passed": true,
+              "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+            },
+            {
+              "name": "restart_step_1",
+              "passed": true,
+              "summary": "重开后 · 第 1 步：点击 (480, 300)"
+            },
+            {
+              "name": "restart_step_2",
+              "passed": true,
+              "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "restart",
+              "passed": true,
+              "summary": "重新开始后再次完成相同试玩路径"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "durationMs": 82110,
+      "models": [
+        "Qwen4-35B-A3B"
+      ],
+      "tools": [
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_design",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "read_reference",
+          "code": "ok"
+        },
+        {
+          "name": "write_file",
+          "code": "ok"
+        },
+        {
+          "name": "run_static_check",
+          "code": "ok"
+        },
+        {
+          "name": "finish_build",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_visual_review",
+          "code": "ok"
+        },
+        {
+          "name": "deliver_draft",
+          "code": "ok"
+        }
+      ],
+      "manifestSha256": "4055492c407a7a863c000e1a86220fdf1668e993d1808a3c52d29b58d215e4d2",
+      "publishedVersionId": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+      "bundleSha256": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9",
+      "lastEvent": 98
+    },
+    {
+      "jobId": "2614c79e-dd20-42dd-a1c1-05a9b04d2ed2",
+      "gameId": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+      "versionId": "31e1dc01-f021-48e1-af30-2943e23dcf95",
+      "status": "succeeded",
+      "baseVersionId": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+      "createdAt": "2026-12-26T04:35:15.621Z",
+      "finishedAt": "2026-12-26T04:35:40.441Z",
+      "modelCalls": 8,
+      "repairCount": 0,
+      "errorCode": null,
+      "usage": {
+        "reportedTokens": 31328,
+        "unknownRequests": 0
+      },
+      "handoffs": 10,
+      "specialists": [
+        "更新游戏时长",
+        "验证时长修改"
+      ],
+      "verification": [
+        {
+          "seq": 120,
+          "round": 0,
+          "result": "verification_passed",
+          "checks": [
+            {
+              "name": "ready",
+              "passed": true,
+              "summary": "收到匹配版本的 READY"
+            },
+            {
+              "name": "step_1",
+              "passed": true,
+              "summary": "第 1 步：点击 (480, 300)"
+            },
+            {
+              "name": "step_2",
+              "passed": true,
+              "summary": "第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "interaction",
+              "passed": true,
+              "summary": "按真实操作核对预期分数或胜负结果"
+            },
+            {
+              "name": "restart_ready",
+              "passed": true,
+              "summary": "重新加载收到新实例的 READY"
+            },
+            {
+              "name": "restart_reset",
+              "passed": true,
+              "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+            },
+            {
+              "name": "restart_step_1",
+              "passed": true,
+              "summary": "重开后 · 第 1 步：点击 (480, 300)"
+            },
+            {
+              "name": "restart_step_2",
+              "passed": true,
+              "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "restart",
+              "passed": true,
+              "summary": "重新开始后再次完成相同试玩路径"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "durationMs": 24820,
+      "models": [
+        "Qwen4-35B-A3B"
+      ],
+      "tools": [
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "read_file",
+          "code": "ok"
+        },
+        {
+          "name": "patch_file",
+          "code": "ok"
+        },
+        {
+          "name": "run_static_check",
+          "code": "ok"
+        },
+        {
+          "name": "finish_build",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_visual_review",
+          "code": "ok"
+        },
+        {
+          "name": "deliver_draft",
+          "code": "ok"
+        }
+      ],
+      "manifestSha256": "23c0ab844ffd4d8602cf79a50ee9fca2f98d7a46b2195f9d3ead8a8ce4bd46a7",
+      "publishedVersionId": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+      "bundleSha256": "231ce9109ce8a0ad5ab428da0161f1ded07f97f8988d275c5af20ef6972a9d62",
+      "lastEvent": 142
+    },
+    {
+      "jobId": "083033e1-13a5-4036-9973-68b63a91f5dd",
+      "gameId": "bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb",
+      "versionId": "79e071b1-ac9a-4b2d-9b32-602dc0054f70",
+      "status": "succeeded",
+      "baseVersionId": null,
+      "createdAt": "2026-12-26T04:46:16.037Z",
+      "finishedAt": "2026-12-26T04:47:36.939Z",
+      "modelCalls": 15,
+      "repairCount": 1,
+      "errorCode": null,
+      "usage": {
+        "reportedTokens": 60481,
+        "unknownRequests": 0
+      },
+      "handoffs": 18,
+      "specialists": [
+        "云端邮差设计",
+        "云端邮差实现",
+        "云端邮差修复",
+        "云端邮差验收"
+      ],
+      "verification": [
+        {
+          "seq": 175,
+          "round": 0,
+          "result": "verification_failed",
+          "checks": [
+            {
+              "name": "ready",
+              "passed": true,
+              "summary": "收到匹配版本的 READY"
+            },
+            {
+              "name": "step_1",
+              "passed": true,
+              "summary": "第 1 步：按下 ArrowRight"
+            },
+            {
+              "name": "step_2",
+              "passed": false,
+              "summary": "第 2 步：期望分数 ≥ 1，实际尚未上报"
+            },
+            {
+              "name": "interaction",
+              "passed": false,
+              "summary": "按真实操作核对预期分数或胜负结果"
+            }
+          ],
+          "errors": [
+            {
+              "code": "gameplay_expectation_failed",
+              "message": "第 2 步：期望分数 ≥ 1，实际尚未上报。请检查达成条件、操作响应和 sdk.score 调用。"
+            }
+          ]
+        },
+        {
+          "seq": 196,
+          "round": 1,
+          "result": "verification_passed",
+          "checks": [
+            {
+              "name": "ready",
+              "passed": true,
+              "summary": "收到匹配版本的 READY"
+            },
+            {
+              "name": "step_1",
+              "passed": true,
+              "summary": "第 1 步：按下 ArrowRight"
+            },
+            {
+              "name": "step_2",
+              "passed": true,
+              "summary": "第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "interaction",
+              "passed": true,
+              "summary": "按真实操作核对预期分数或胜负结果"
+            },
+            {
+              "name": "restart_ready",
+              "passed": true,
+              "summary": "重新加载收到新实例的 READY"
+            },
+            {
+              "name": "restart_reset",
+              "passed": true,
+              "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+            },
+            {
+              "name": "restart_step_1",
+              "passed": true,
+              "summary": "重开后 · 第 1 步：按下 ArrowRight"
+            },
+            {
+              "name": "restart_step_2",
+              "passed": true,
+              "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+            },
+            {
+              "name": "restart",
+              "passed": true,
+              "summary": "重新开始后再次完成相同试玩路径"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "durationMs": 80902,
+      "models": [
+        "Qwen4-35B-A3B"
+      ],
+      "tools": [
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_design",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "read_reference",
+          "code": "ok"
+        },
+        {
+          "name": "write_file",
+          "code": "ok"
+        },
+        {
+          "name": "run_static_check",
+          "code": "ok"
+        },
+        {
+          "name": "finish_build",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "read_file",
+          "code": "ok"
+        },
+        {
+          "name": "patch_file",
+          "code": "ok"
+        },
+        {
+          "name": "run_static_check",
+          "code": "ok"
+        },
+        {
+          "name": "finish_repair",
+          "code": "ok"
+        },
+        {
+          "name": "delegate_task",
+          "code": "ok"
+        },
+        {
+          "name": "submit_visual_review",
+          "code": "ok"
+        },
+        {
+          "name": "deliver_draft",
+          "code": "ok"
+        }
+      ],
+      "manifestSha256": "29f8700438b288dabadf889b759fbcc174bb5effe0da48401b8dede8d679bf00",
+      "publishedVersionId": null,
+      "bundleSha256": "929000e6046a1e582908ed967aba7a996c5d601f16ac967652213d7e82ff9815",
+      "lastEvent": 218
+    }
+  ],
+  "films": [
+    {
+      "jobId": "2ca97c3e-921a-4570-94ff-1df6f6256e51",
+      "status": "failed",
+      "model": "Qwen4-35B-A3B",
+      "modelCalls": 5,
+      "retries": 0,
+      "errorCode": "model_output_incomplete",
+      "clips": null
+    },
+    {
+      "jobId": "ba134552-aacb-45b1-835f-c9e079c2b844",
+      "status": "failed",
+      "model": "Qwen4-35B-A3B",
+      "modelCalls": 19,
+      "retries": 2,
+      "errorCode": "film_output_invalid",
+      "clips": [
+        {
+          "duration": 4,
+          "seq": 43,
+          "format": "compact-v3",
+          "passed": true,
+          "samples": 6
+        }
+      ]
+    },
+    {
+      "jobId": "2614c79e-dd20-42dd-a1c1-05a9b04d2ed2",
+      "status": "ready",
+      "model": "Qwen4-35B-A3B",
+      "modelCalls": 13,
+      "retries": 2,
+      "errorCode": null,
+      "clips": [
+        {
+          "duration": 9,
+          "seq": 142,
+          "format": "handoffs-v1",
+          "passed": true,
+          "samples": 6
+        }
+      ]
+    },
+    {
+      "jobId": "083033e1-13a5-4036-9973-68b63a91f5dd",
+      "status": "ready",
+      "model": "Qwen4-35B-A3B",
+      "modelCalls": 1,
+      "retries": 0,
+      "errorCode": null,
+      "clips": [
+        {
+          "duration": 10,
+          "seq": 218,
+          "format": "handoffs-v1",
+          "passed": true,
+          "samples": 6
+        }
+      ]
+    }
+  ],
+  "browser": {
+    "games": 4,
+    "sandbox": "allow-scripts",
+    "score": 5,
+    "restart": true,
+    "members": [
+      "主创",
+      "试玩测试",
+      "星港规则设计",
+      "星港核心实现",
+      "星港体验复核"
+    ],
+    "handoffs": 14,
+    "draftVersion": "31e1dc01-f021-48e1-af30-2943e23dcf95",
+    "arrowRightScore": 1,
+    "repairVerified": true,
+    "filmSec": 10,
+    "filmRepairer": true,
+    "restoredProjectDraft": true,
+    "publicVersion": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+    "errors": [],
+    "viewportAndScroll": {
+      "page": [
+        390,
+        390
+      ],
+      "dialog": [
+        350,
+        350
+      ]
+    },
+    "timedPlay": {
+      "e70875f9-4ff6-47d6-86cb-3574f7638a51": {
+        "initialSeconds": 30,
+        "timeoutElapsedMs": 30445
+      },
+      "31e1dc01-f021-48e1-af30-2943e23dcf95": {
+        "initialSeconds": 45,
+        "timeoutElapsedMs": 45499
+      }
+    },
+    "comparison": {
+      "start": [
+        "round-0-first.png",
+        "round-1-first.png"
+      ],
+      "after": [
+        "round-0-after.png",
+        "round-1-after.png"
+      ],
+      "sizes": [
+        {
+          "width": 1366,
+          "overflow": [],
+          "textBottom": 607,
+          "windowBottom": 730,
+          "columns": 2
+        },
+        {
+          "width": 1280,
+          "overflow": [],
+          "textBottom": 607,
+          "windowBottom": 730,
+          "columns": 2
+        },
+        {
+          "width": 1024,
+          "overflow": [],
+          "textBottom": 606,
+          "windowBottom": 730,
+          "columns": 2
+        },
+        {
+          "width": 850,
+          "overflow": [],
+          "textBottom": 607,
+          "windowBottom": 730,
+          "columns": 2
+        },
+        {
+          "width": 768,
+          "overflow": [],
+          "textBottom": 607,
+          "windowBottom": 730,
+          "columns": 2
+        },
+        {
+          "width": 700,
+          "overflow": [],
+          "textBottom": 648,
+          "windowBottom": 760,
+          "columns": 2
+        },
+        {
+          "width": 681,
+          "overflow": [],
+          "textBottom": 667,
+          "windowBottom": 760,
+          "columns": 2
+        },
+        {
+          "width": 680,
+          "overflow": [],
+          "textBottom": 602,
+          "windowBottom": 832,
+          "columns": 2
+        },
+        {
+          "width": 390,
+          "overflow": [],
+          "textBottom": 976,
+          "windowBottom": 832,
+          "columns": 1
+        },
+        {
+          "width": 320,
+          "overflow": [],
+          "textBottom": 938,
+          "windowBottom": 832,
+          "columns": 1
+        }
+      ],
+      "errors": []
+    },
+    "filmPlayback": [
+      {
+        "jobId": "2614c79e-dd20-42dd-a1c1-05a9b04d2ed2",
+        "status": "ready",
+        "error": null,
+        "clips": [
+          {
+            "duration": 9,
+            "sourceSeq": 142,
+            "cues": 6,
+            "elements": 26,
+            "members": [
+              "creator",
+              "coordinator",
+              "agent-1",
+              "verifier",
+              "agent-2"
+            ]
+          }
+        ],
+        "errors": [],
+        "canInspect": true
+      },
+      {
+        "jobId": "083033e1-13a5-4036-9973-68b63a91f5dd",
+        "status": "ready",
+        "error": null,
+        "clips": [
+          {
+            "duration": 10,
+            "sourceSeq": 218,
+            "cues": 6,
+            "elements": 34,
+            "members": [
+              "creator",
+              "coordinator",
+              "agent-1",
+              "agent-2",
+              "verifier",
+              "agent-3",
+              "agent-4"
+            ]
+          }
+        ],
+        "errors": [],
+        "canInspect": true
+      }
+    ],
+    "disconnect": {
+      "wasDown": true,
+      "passed": true,
+      "samples": 6,
+      "elapsedMs": 4102,
+      "workspaceRecoveryMs": 2620,
+      "sshReconnected": true
+    },
+    "touch": {
+      "webClient": "Chromium touch emulation",
+      "metrics": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "horizontalOverflow": false,
+        "points": 1
+      },
+      "scoreEvents": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "won": true,
+      "restarted": true,
+      "errors": []
+    },
+    "backupVideo": {
+      "duration": 80.8,
+      "width": 1440,
+      "height": 950,
+      "samples": 23,
+      "audio": false,
+      "sha256": "36d6e9dabd94115db213353186d8d26ab306af92f3a3822c3d0ce41ac932046e"
+    }
+  },
+  "suites": {
+    "passed": 82,
+    "failed": 0,
+    "remote": {
+      "unit": 26,
+      "integration": 20,
+      "worker": 4,
+      "verifier": 9
+    },
+    "hosts": {
+      "unit": "cannlab",
+      "integration": "cannlab",
+      "worker": "cannlab",
+      "verifier": "aliyun / Chromium",
+      "browser": "Playwright via SSH"
+    },
+    "cases": {
+      "unit": [
+        "提交拒绝跨游戏基础版本和重复素材",
+        "运行时拒绝额外字段和非有限分数",
+        "历史起点要求指定游戏、有效模式，并与失败重试分开提交",
+        "长批次的影片时间轴符合草稿上限，包含第一条与最后一条真实事件",
+        "连续影片继承末态并把叙事时间绑定到真实事件",
+        "拒绝跳变、编造事件、重复轨道、脚本与超出时间轴的动作",
+        "紧凑编排自动继承原姿态，快速动作维持可定位的连续轨道",
+        "旧长片段压缩为8秒，保留接缝末态、事件顺序与稳定追加",
+        "压缩重复成功操作，保留交接、失败和最新源游标",
+        "协作素材保留真实职责、交接与成员出现顺序，动态专家身份优先",
+        "动态专家的输入、能力和任务预算由执行器校验",
+        "草稿交付同时要求候选、浏览器验证和画面审查",
+        "浏览器通过后先审查画面，实际缺陷才开启下一轮制作",
+        "截图审查使用真实像素，纯色、静止和有变化的画面可区分",
+        "SDK 示例工具显式声明当前工位，拒绝缺失、越界和多余参数",
+        "玩法计划限制输入预算、结果条件与结算后的额外动作",
+        "设计需有真实结果断言，旧设计补充一次后冻结，调整阶段保留既定断言",
+        "未完成的模型输出整体丢弃，使用小步工具请求恢复且计入预算",
+        "单次模型超时后缩小请求，用户取消立即停止重发",
+        "读取源码后保留未解决的检查反馈，实际修改后允许复验",
+        "交替读取源码和示例时保留两者，成功写入后失效旧源码并限制上下文大小",
+        "多份附件及分页内容跨工具调用保留，源码修改保留规则，失败读取维持旧片段",
+        "完整候选修改后进入检查与交接，失败反馈继续开放定向修改",
+        "课程样例清单、生成来源与导入的不可变文件逐项匹配",
+        "限制候选编写路径、动态模块和外部资源",
+        "清单必须匹配候选文件、固定版本及原始字节摘要"
+      ],
+      "integration": [
+        "现有数据按真实版本回填父链，重复迁移保持幂等",
+        "空数据库结构可顺序应用全部迁移",
+        "编辑旧要求固定其基础版本、附件及祖先，原记录保持完整",
+        "影片请求去重、所有权、来源校验、追加分页与有界重试",
+        "失败或取消后重试继承分支起点与上下文",
+        "从回复继续包含该回复，编辑第一条要求回到空起点",
+        "校验所有者、同游戏来源、角色、版本状态与伪造基础版本",
+        "长分支完整分页，模型只读取当前祖先最近十二条",
+        "历史消息分支的迁移、事务、权限与分页",
+        "timeout 返回具体错误，授权已消费且没有创建会话",
+        "network 返回具体错误，授权已消费且没有创建会话",
+        "http 返回具体错误，授权已消费且没有创建会话",
+        "json 返回具体错误，授权已消费且没有创建会话",
+        "code 返回具体错误，授权已消费且没有创建会话",
+        "credentials 返回具体错误，授权已消费且没有创建会话",
+        "identity 返回具体错误，授权已消费且没有创建会话",
+        "email 返回具体错误，授权已消费且没有创建会话",
+        "浏览器绑定校验先于提供方请求，新的有效授权恢复登录与既有身份",
+        "诊断只记录提供方、阶段、错误码和请求编号",
+        "OAuth 回调的网络错误、身份校验、一次性授权和会话"
+      ],
+      "worker": [
+        "浏览器检查遇到断线和忙碌时重传同一候选，断言失败直接返回，取消立即停止",
+        "协作影片只使用真实成员与交接，续段保留旧角色并覆盖最后一条事件",
+        "未配置模型时 Worker 保持空闲并响应停止信号",
+        "影片独立预算、连续持久化、错误恢复与退出"
+      ],
+      "verifier": [
+        "浏览器审片接受清晰的主题主体、换行排版与延续末态",
+        "浏览器审片发现低对比、持续重叠、遮挡和越界，后续审片可恢复",
+        "分工审片要求真实成员形体与姓名可见，并遵守出现事件时刻",
+        "真实浏览器逐帧处理连续输入，核对胜利并重开复测",
+        "画布结束且上报得分，遗漏 GAME_OVER 时返回具体断言失败与截图",
+        "鼠标操作获得分数、失败结算和错误目标都按实际事件验证",
+        "拒绝开始前结算，异常检查后可继续验证下一候选",
+        "渲染负载下按固定帧时序输入，首局与重开均命中相同跳跃窗口",
+        "按住、等待与鼠标输入共享游戏时钟，重开后保持相同时序"
+      ]
+    },
+    "browser": [
+      "tests/e2e/access.spec.ts:11:1 › 真实净化 PNG、拦截非法文件与隔离账户私有素材",
+      "tests/e2e/access.spec.ts:44:1 › 清洁启动导入真实游戏并从 Runtime 加载种晶贴图",
+      "tests/e2e/create-progress.spec.ts:11:1 › 创作进度合并后台复验，完成后显示结果和试玩入口",
+      "tests/e2e/crew-film.spec.ts:46:1 › 播放器资源暂时中断时停在开头，恢复播放沿用同一份影片",
+      "tests/e2e/crew-film.spec.ts:67:1 › 连续动作跨片段接续、原播放器追加、暂停冻结与逐帧回看",
+      "tests/e2e/crew-film.spec.ts:114:1 › 制作缓冲保留时间位置，后续内容到达自动连续播放，失败保留影片",
+      "tests/e2e/crew-film.spec.ts:134:1 › 减少动态效果使用当前片段稳定末态，保留键盘操作",
+      "tests/e2e/crew-film.spec.ts:146:1 › 旧长影片默认快速播放，压缩关键帧后仍可暂停和跨段回看",
+      "tests/e2e/history-edit.spec.ts:64:1 › 试玩记录按轮次展示失败与复验，切换截图时保留原轮次",
+      "tests/e2e/history-edit.spec.ts:108:1 › 预览新稿能单独打开大厅版，编辑已发布版本沿用作者填写的信息",
+      "tests/e2e/history-edit.spec.ts:128:1 › 切换工位仅显示当前游戏的任务，返回后找回该工位的草稿",
+      "tests/e2e/history-edit.spec.ts:161:1 › 历史编辑恢复原文与附件，跨导航和刷新保留，取消还原未发送草稿",
+      "tests/e2e/history-edit.spec.ts:212:1 › 编辑提交失败可重发，成功切换新分支，原分支可打开并从回复继续",
+      "tests/e2e/interaction-design.spec.ts:6:1 › 大厅分页请求去重，失败后保留卡片并从原页重试",
+      "tests/e2e/interaction-design.spec.ts:39:1 › 登录可检查密码、聚焦错误，并保留 OAuth 返回地址",
+      "tests/e2e/interaction-design.spec.ts:59:1 › 创作灵感、附件校验与预览、草稿恢复和输入法快捷键",
+      "tests/e2e/interaction-design.spec.ts:119:1 › 320px 窄屏和减少动态效果设置下的大厅、登录及试玩",
+      "tests/e2e/interaction-design.spec.ts:136:1 › 从工位链接进入时，两处登录入口都返回指定游戏与历史任务",
+      "tests/e2e/play.spec.ts:5:1 › 匿名首页动态加载游戏，在隔离舞台操作、重启并上报遥测",
+      "tests/e2e/play.spec.ts:79:1 › 高分屏与窗口缩放后按游戏逻辑坐标响应点击",
+      "tests/e2e/play.spec.ts:129:1 › 账户注册、刷新会话、退出和跨来源写请求",
+      "tests/e2e/play.spec.ts:156:1 › 月壤温室可点击开始，胜利后 Enter 与点击再试一次均进入新一局",
+      "tests/e2e/play.spec.ts:189:1 › 触屏试玩点亮星港，轻触中央得分后能重开"
+    ]
+  },
+  "cleanStart": {
+    "scope": "cannlab 独立目录与全新工具链、数据库和对象存储，复用模型与独立 Chromium。",
+    "initial": {
+      "at": "2026-12-26T09:11:31.909Z",
+      "model": "Qwen4-35B-A3B",
+      "runs": [],
+      "protectedDrafts": 0,
+      "chromiumSandbox": true,
+      "anonymousSession": 401,
+      "anonymousJobs": 401,
+      "runtimeBusinessRoute": 404,
+      "checkedGames": 4,
+      "checkedFiles": 21,
+      "samples": [
+        {
+          "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+          "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+          "source": "imported_live",
+          "files": 5,
+          "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+        },
+        {
+          "game": "e89decc9-3624-42c3-9274-a52876e40566",
+          "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+          "source": "imported_live",
+          "files": 6,
+          "bundle": "5ef3aa07fe5bb57013c4151ec638512af4fbf9b6cdabdd4b5bd1fbbcb5b7ee0e"
+        },
+        {
+          "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+          "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "c81dcb9886b1043e9d3d65db129728e577801f2acc7cb419151af9c8ec458e7b"
+        },
+        {
+          "game": "775e04de-4fd2-43ec-8394-759961af535f",
+          "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "4490e059adcfd07ea90f2d08970f2d9620e9e78d2b413606faef73a40b80e4c2"
+        }
+      ]
+    },
+    "authorAndGuest": {
+      "at": "2026-12-26T09:12:18.628Z",
+      "jobs": [
+        {
+          "jobId": "0f1d68e7-505e-41d6-9690-068c77fff384",
+          "gameId": "693665dc-d927-45f8-a47d-c77281181f82",
+          "versionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+          "status": "succeeded",
+          "sameReceipt": true,
+          "changedBodyStatus": 409,
+          "liveTeam": [
+            "主创",
+            "星港玩法设计",
+            "星港游戏实现"
+          ],
+          "errorCode": null,
+          "createdAt": "2026-12-26T09:12:23.323Z",
+          "finishedAt": "2026-12-26T09:13:15.699Z",
+          "baseVersionId": null,
+          "modelCalls": 10,
+          "repairCount": 0,
+          "handoffs": 13,
+          "checks": [
+            {
+              "round": 0,
+              "seq": 33,
+              "status": "verification_passed",
+              "count": 9,
+              "checks": [
+                {
+                  "name": "step_1",
+                  "passed": true,
+                  "summary": "第 1 步：点击 (480, 300)"
+                },
+                {
+                  "name": "step_2",
+                  "passed": true,
+                  "summary": "第 2 步：期望分数 ≥ 1，实际1"
+                },
+                {
+                  "name": "restart_step_1",
+                  "passed": true,
+                  "summary": "重开后 · 第 1 步：点击 (480, 300)"
+                },
+                {
+                  "name": "restart_step_2",
+                  "passed": true,
+                  "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+                }
+              ],
+              "errors": []
+            }
+          ],
+          "tools": [
+            "delegate_task",
+            "submit_design",
+            "delegate_task",
+            "read_reference",
+            "write_file",
+            "run_static_check",
+            "finish_build",
+            "delegate_task",
+            "submit_visual_review",
+            "deliver_draft"
+          ],
+          "members": [
+            "主创",
+            "试玩测试",
+            "星港玩法设计",
+            "星港游戏实现",
+            "星港性能与体验审查"
+          ],
+          "authorScore": 1,
+          "unpublishedManifest": 404,
+          "durationMs": 52376,
+          "lastEvent": 55
+        },
+        {
+          "jobId": "6a497a1f-bd7b-4956-aed7-19b3fdf550e3",
+          "gameId": "693665dc-d927-45f8-a47d-c77281181f82",
+          "versionId": "2b174333-35a3-4947-a46e-f6a6407521c0",
+          "status": "succeeded",
+          "sameReceipt": true,
+          "changedBodyStatus": 409,
+          "liveTeam": [
+            "主创",
+            "更新游戏时长"
+          ],
+          "errorCode": null,
+          "createdAt": "2026-12-26T09:13:20.925Z",
+          "finishedAt": "2026-12-26T09:13:40.679Z",
+          "baseVersionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+          "historyMode": "continue",
+          "modelCalls": 8,
+          "repairCount": 0,
+          "handoffs": 10,
+          "checks": [
+            {
+              "round": 0,
+              "seq": 77,
+              "status": "verification_passed",
+              "count": 9,
+              "checks": [
+                {
+                  "name": "step_1",
+                  "passed": true,
+                  "summary": "第 1 步：点击 (480, 300)"
+                },
+                {
+                  "name": "step_2",
+                  "passed": true,
+                  "summary": "第 2 步：期望分数 ≥ 1，实际1"
+                },
+                {
+                  "name": "restart_step_1",
+                  "passed": true,
+                  "summary": "重开后 · 第 1 步：点击 (480, 300)"
+                },
+                {
+                  "name": "restart_step_2",
+                  "passed": true,
+                  "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+                }
+              ],
+              "errors": []
+            }
+          ],
+          "tools": [
+            "delegate_task",
+            "read_file",
+            "patch_file",
+            "run_static_check",
+            "finish_build",
+            "delegate_task",
+            "submit_visual_review",
+            "deliver_draft"
+          ],
+          "members": [
+            "主创",
+            "试玩测试",
+            "更新游戏时长",
+            "验证游戏时长更新"
+          ],
+          "authorScore": 1,
+          "unpublishedManifest": 404,
+          "durationMs": 19754,
+          "lastEvent": 99
+        }
+      ],
+      "attachmentBytes": 419,
+      "release": {
+        "revision": 1,
+        "playUrl": "/play/693665dc-d927-45f8-a47d-c77281181f82",
+        "versionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+        "sameRevision": true,
+        "staleWrite": 409,
+        "guestScore": 1,
+        "whileDraftScore": 1,
+        "whileDraftVersion": "c87b3a03-01f7-4c4c-8131-ca841819d4a3"
+      },
+      "pageErrors": [],
+      "afterRestart": {
+        "jobs": 2,
+        "authorVersion": "2b174333-35a3-4947-a46e-f6a6407521c0",
+        "guestVersion": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+        "guestScore": 1,
+        "authorScore": 1,
+        "attachmentMatch": true,
+        "sameReceipt": true,
+        "sameRevision": true
+      }
+    },
+    "restart": {
+      "before": "2026-12-26T09:13:58.872Z",
+      "after": "2026-12-26T09:14:06.467Z",
+      "identicalExceptTimestamp": true,
+      "verified": {
+        "model": "Qwen4-35B-A3B",
+        "runs": [
+          {
+            "model": "Qwen4-35B-A3B",
+            "runs": 12
+          }
+        ],
+        "protectedDrafts": 1,
+        "chromiumSandbox": true,
+        "anonymousSession": 401,
+        "anonymousJobs": 401,
+        "runtimeBusinessRoute": 404,
+        "checkedGames": 5,
+        "checkedFiles": 26
+      },
+      "publicBundles": [
+        "ec8b0b6d1b15d6682cd3c2170a1c841e4e8b8d5c57ca6fe99eeef916787dc9de",
+        "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9",
+        "5ef3aa07fe5bb57013c4151ec638512af4fbf9b6cdabdd4b5bd1fbbcb5b7ee0e",
+        "c81dcb9886b1043e9d3d65db129728e577801f2acc7cb419151af9c8ec458e7b",
+        "4490e059adcfd07ea90f2d08970f2d9620e9e78d2b413606faef73a40b80e4c2"
+      ]
+    },
+    "timedPlay": [
+      {
+        "versionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+        "initial": "点亮星港\n得分：0/5 • 时间：30s\n0\n点击金色灯塔",
+        "elapsedMs": 30242
+      },
+      {
+        "versionId": "2b174333-35a3-4947-a46e-f6a6407521c0",
+        "initial": "点亮星港\n得分：0/5 • 时间：45s\n0\n点击金色灯塔",
+        "elapsedMs": 45265
+      }
+    ],
+    "publish": {
+      "errors": [],
+      "at": "2026-12-26T09:16:56.799Z",
+      "revisions": [
+        {
+          "id": "2b174333-35a3-4947-a46e-f6a6407521c0",
+          "no": 2,
+          "playUrl": "/play/693665dc-d927-45f8-a47d-c77281181f82"
+        },
+        {
+          "id": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+          "no": 3,
+          "playUrl": "/play/693665dc-d927-45f8-a47d-c77281181f82"
+        }
+      ],
+      "separatePublicTab": true,
+      "metadataRetained": true,
+      "oldWindow": {
+        "versionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+        "initialSeconds": 30,
+        "score": 1
+      },
+      "newWindow": {
+        "versionId": "2b174333-35a3-4947-a46e-f6a6407521c0",
+        "initialSeconds": 45,
+        "score": 1
+      },
+      "reverted": {
+        "versionId": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+        "initialSeconds": 30,
+        "score": 1
+      }
+    },
+    "audit": {
+      "at": "2026-12-26T10:06:37.186Z",
+      "migrations": [
+        "001_initial.sql",
+        "002_coordinator_role.sql",
+        "003_conversation_branches.sql",
+        "004_crew_films.sql"
+      ],
+      "jobs": [
+        {
+          "jobId": "0f1d68e7-505e-41d6-9690-068c77fff384",
+          "status": "succeeded",
+          "modelCalls": 10,
+          "repairCount": 0,
+          "durationMs": 52376,
+          "lastEvent": 55,
+          "handoffs": 13,
+          "checks": [
+            {
+              "seq": 33,
+              "round": 0,
+              "result": "verification_passed",
+              "steps": 9,
+              "error": null
+            }
+          ]
+        },
+        {
+          "jobId": "6a497a1f-bd7b-4956-aed7-19b3fdf550e3",
+          "status": "succeeded",
+          "modelCalls": 8,
+          "repairCount": 0,
+          "durationMs": 19754,
+          "lastEvent": 99,
+          "handoffs": 10,
+          "checks": [
+            {
+              "seq": 77,
+              "round": 0,
+              "result": "verification_passed",
+              "steps": 9,
+              "error": null
+            }
+          ]
+        },
+        {
+          "jobId": "28272e34-ab15-4c30-9967-f9c0b9a65942",
+          "status": "succeeded",
+          "modelCalls": 15,
+          "repairCount": 1,
+          "durationMs": 90163,
+          "lastEvent": 177,
+          "handoffs": 20,
+          "checks": [
+            {
+              "seq": 132,
+              "round": 0,
+              "result": "verification_failed",
+              "steps": 4,
+              "error": "gameplay_expectation_failed"
+            },
+            {
+              "seq": 153,
+              "round": 1,
+              "result": "verification_passed",
+              "steps": 9,
+              "error": null
+            }
+          ]
+        },
+        {
+          "jobId": "88d8c57b-a34e-4584-81d2-4259c7f64cf5",
+          "status": "succeeded",
+          "modelCalls": 21,
+          "repairCount": 2,
+          "durationMs": 113695,
+          "lastEvent": 281,
+          "handoffs": 29,
+          "checks": [
+            {
+              "seq": 210,
+              "round": 0,
+              "result": "verification_failed",
+              "steps": 4,
+              "error": "gameplay_expectation_failed"
+            },
+            {
+              "seq": 232,
+              "round": 1,
+              "result": "verification_failed",
+              "steps": 4,
+              "error": "gameplay_expectation_failed"
+            },
+            {
+              "seq": 256,
+              "round": 2,
+              "result": "verification_passed",
+              "steps": 9,
+              "error": null
+            }
+          ]
+        },
+        {
+          "jobId": "41583432-c587-4273-9c18-7e0629983a78",
+          "status": "succeeded",
+          "modelCalls": 11,
+          "repairCount": 0,
+          "durationMs": 87831,
+          "lastEvent": 338,
+          "handoffs": 14,
+          "checks": [
+            {
+              "seq": 315,
+              "round": 0,
+              "result": "verification_passed",
+              "steps": 9,
+              "error": null
+            }
+          ]
+        },
+        {
+          "jobId": "7a2279e8-898c-483c-a8a9-5e81e1293a62",
+          "status": "succeeded",
+          "modelCalls": 10,
+          "repairCount": 0,
+          "durationMs": 69261,
+          "lastEvent": 394,
+          "handoffs": 14,
+          "checks": [
+            {
+              "seq": 371,
+              "round": 0,
+              "result": "verification_passed",
+              "steps": 11,
+              "error": null
+            }
+          ]
+        }
+      ],
+      "films": [
+        {
+          "jobId": "0f1d68e7-505e-41d6-9690-068c77fff384",
+          "status": "ready",
+          "model": "Qwen4-35B-A3B",
+          "modelCalls": 7,
+          "retries": 1,
+          "errorCode": null,
+          "durationSeconds": 10,
+          "clipEndEvents": [
+            55
+          ],
+          "allSamplesPassed": true,
+          "samplesPerClip": 6
+        },
+        {
+          "jobId": "28272e34-ab15-4c30-9967-f9c0b9a65942",
+          "status": "ready",
+          "model": "Qwen4-35B-A3B",
+          "modelCalls": 8,
+          "retries": 1,
+          "errorCode": null,
+          "durationSeconds": 15,
+          "clipEndEvents": [
+            104,
+            177
+          ],
+          "allSamplesPassed": true,
+          "samplesPerClip": 6
+        },
+        {
+          "jobId": "88d8c57b-a34e-4584-81d2-4259c7f64cf5",
+          "status": "ready",
+          "model": "Qwen4-35B-A3B",
+          "modelCalls": 16,
+          "retries": 0,
+          "errorCode": null,
+          "durationSeconds": 90,
+          "clipEndEvents": [
+            182,
+            188,
+            192,
+            200,
+            201,
+            212,
+            222,
+            234,
+            245,
+            258,
+            274,
+            281
+          ],
+          "allSamplesPassed": true,
+          "samplesPerClip": 6
+        },
+        {
+          "jobId": "41583432-c587-4273-9c18-7e0629983a78",
+          "status": "ready",
+          "model": "Qwen4-35B-A3B",
+          "modelCalls": 12,
+          "retries": 1,
+          "errorCode": null,
+          "durationSeconds": 33,
+          "clipEndEvents": [
+            286,
+            292,
+            296,
+            297,
+            338
+          ],
+          "allSamplesPassed": true,
+          "samplesPerClip": 6
+        },
+        {
+          "jobId": "7a2279e8-898c-483c-a8a9-5e81e1293a62",
+          "status": "ready",
+          "model": "Qwen4-35B-A3B",
+          "modelCalls": 11,
+          "retries": 0,
+          "errorCode": null,
+          "durationSeconds": 49,
+          "clipEndEvents": [
+            343,
+            349,
+            353,
+            361,
+            362,
+            373,
+            394
+          ],
+          "allSamplesPassed": true,
+          "samplesPerClip": 6
+        }
+      ]
+    },
+    "liveCreation": {
+      "at": "2026-12-26T10:03:22.339Z",
+      "errors": [],
+      "ticket": {
+        "jobId": "7a2279e8-898c-483c-a8a9-5e81e1293a62",
+        "gameId": "456ca09a-8acb-4f1b-be9b-63de20351f0b",
+        "versionId": "e47f9a37-5568-4e96-9675-b50069c27d0b",
+        "status": "pending"
+      },
+      "firstClip": {
+        "count": 1,
+        "job": "running",
+        "stage": "planning"
+      },
+      "draftWhileWorking": "running",
+      "finished": {
+        "status": "succeeded",
+        "modelCalls": 10,
+        "repairCount": 0,
+        "error": null,
+        "createdAt": "2026-12-26T10:03:26.458Z",
+        "finishedAt": "2026-12-26T10:04:35.719Z"
+      },
+      "film": [
+        {
+          "duration": 6,
+          "sourceSeq": 343,
+          "cues": 3,
+          "members": [
+            "creator",
+            "coordinator"
+          ]
+        },
+        {
+          "duration": 6,
+          "sourceSeq": 349,
+          "cues": 3,
+          "members": [
+            "agent-1"
+          ]
+        },
+        {
+          "duration": 6,
+          "sourceSeq": 353,
+          "cues": 3,
+          "members": []
+        },
+        {
+          "duration": 8,
+          "sourceSeq": 361,
+          "cues": 4,
+          "members": [
+            "agent-2"
+          ]
+        },
+        {
+          "duration": 6,
+          "sourceSeq": 362,
+          "cues": 1,
+          "members": []
+        },
+        {
+          "duration": 8,
+          "sourceSeq": 373,
+          "cues": 4,
+          "members": [
+            "verifier"
+          ]
+        },
+        {
+          "duration": 9,
+          "sourceSeq": 394,
+          "cues": 6,
+          "members": [
+            "agent-3"
+          ]
+        }
+      ],
+      "filmStatus": "ready",
+      "lastEvent": 394,
+      "details": true,
+      "historySeq": 339,
+      "score": 1,
+      "draftRecovered": true,
+      "elapsedMs": 69261,
+      "durationSeconds": 49
+    },
+    "final": {
+      "at": "2026-12-26T10:10:54.834Z",
+      "model": "Qwen4-35B-A3B",
+      "runs": [
+        {
+          "model": "Qwen4-35B-A3B",
+          "runs": 46
+        }
+      ],
+      "protectedDrafts": 4,
+      "draftStatuses": [
+        404
+      ],
+      "chromiumSandbox": true,
+      "anonymousSession": 401,
+      "anonymousJobs": 401,
+      "runtimeBusinessRoute": 404,
+      "checkedGames": 5,
+      "checkedFiles": 26,
+      "samples": [
+        {
+          "game": "693665dc-d927-45f8-a47d-c77281181f82",
+          "version": "c87b3a03-01f7-4c4c-8131-ca841819d4a3",
+          "source": "live",
+          "files": 5,
+          "bundle": "ec8b0b6d1b15d6682cd3c2170a1c841e4e8b8d5c57ca6fe99eeef916787dc9de"
+        },
+        {
+          "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+          "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+          "source": "imported_live",
+          "files": 5,
+          "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+        },
+        {
+          "game": "e89decc9-3624-42c3-9274-a52876e40566",
+          "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+          "source": "imported_live",
+          "files": 6,
+          "bundle": "5ef3aa07fe5bb57013c4151ec638512af4fbf9b6cdabdd4b5bd1fbbcb5b7ee0e"
+        },
+        {
+          "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+          "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "c81dcb9886b1043e9d3d65db129728e577801f2acc7cb419151af9c8ec458e7b"
+        },
+        {
+          "game": "775e04de-4fd2-43ec-8394-759961af535f",
+          "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "4490e059adcfd07ea90f2d08970f2d9620e9e78d2b413606faef73a40b80e4c2"
+        }
+      ]
+    }
+  }
+}

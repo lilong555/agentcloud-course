@@ -1,0 +1,13 @@
+%% ARCHITECTURE · 系统架构
+flowchart TB
+  Web["Web · 大厅与创作台"] <-->|提交、预览与发布| API["业务 API · 账号与版本"]
+  Web <-->|启动与计分| Stage["隔离游戏舞台"]
+  Stage -->|请求版本文件| Runtime["Runtime · 资源校验"]
+  API --> DB[("PostgreSQL · 任务与版本")]
+  API --> Objects[("RustFS · 素材与游戏包")]
+  Runtime --> DB
+  Runtime --> Objects
+  Worker["Worker · 创作执行器"] <--> DB
+  Worker <--> Objects
+  Worker <-->|委托与工具调用| Model["Qwen · 主创与专家"]
+  Worker <-->|候选与检查结果| Check["独立浏览器验证器"]

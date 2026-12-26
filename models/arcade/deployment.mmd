@@ -1,0 +1,29 @@
+%% DEPLOYMENT · 部署图
+flowchart TB
+  subgraph Terminal[演示终端]
+    UI["浏览器 · localhost:13080"]
+    Frame["隔离舞台 · 127.0.0.1:14100"]
+    UI -->|iframe| Frame
+  end
+  subgraph Lab[cannlab · ARM64]
+    Web["Web · 13080"] -->|/api| API["Fastify · 13081"]
+    Runtime["Runtime · 14100"]
+    DB[("PostgreSQL 16 · 15432")]
+    S3[("RustFS · 19000")]
+    Worker["Worker"]
+    Q["Qwen4-35B-A3B · 18440"]
+    API --> DB
+    API --> S3
+    Runtime --> DB
+    Runtime --> S3
+    Worker --> DB
+    Worker --> S3
+    Worker -->|Responses| Q
+    Worker -->|HTTP| Socket["私有套接字 · verifier.sock"]
+  end
+  subgraph Verify[aliyun · 私网容器]
+    Chromium["Verifier · Chromium 沙箱 4200"]
+  end
+  UI -->|SSH 本地转发| Web
+  Frame -->|SSH 本地转发| Runtime
+  Socket -->|经演示端反向 SSH 转发| Chromium
