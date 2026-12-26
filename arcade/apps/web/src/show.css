@@ -29,7 +29,7 @@
 }
 .show-options { justify-content: flex-end; color: #f5f5ff; gap: 4px; }
 .show-options a, .show-expand { min-width: 44px; padding-inline: 10px; }
-.show-top nav button:hover, .show-expand:hover, .show-options a:hover { background: #7775d14d; }
+.show-top nav button[aria-pressed=false]:hover, .show-expand:hover, .show-options a:hover { background: #7775d14d; }
 .show-alert { position: absolute; top: 66px; right: var(--rail); color: var(--gold); }
 .show-content { flex: 1; display: flex; flex-direction: column; }
 .show-content:focus-visible { outline-offset: -3px; }
