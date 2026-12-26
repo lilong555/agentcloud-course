@@ -39,13 +39,6 @@
 }
 .hero .actions { margin-top: 25px; gap: 14px; }
 .hero .primary { padding-inline: 27px; font-size: 17px; min-height: 50px; }
-.hero .show-invite {
-  min-height: 50px; font-size: 16px; color: #fff8c9; background: #261e4ed9;
-  border: 1px solid #ffdd9ea8; padding-inline: 18px; box-shadow: inset 0 -2px #341e5a;
-}
-.hero .show-invite:hover { background: #443473; border-color: var(--gold); }
-.hero[data-harbor=true] .save-game { padding: 0; width: 50px; }
-.hero[data-harbor=true] .save-game span { display: none; }
 .save-game, .filter-saved, .cycle, .hero-pages button, .search-box button {
   display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
   margin: 0; border: 0; padding: 0; color: inherit; background: transparent;
@@ -190,9 +183,7 @@
   .games { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .lobby .hero { --height: 340px; }
   .hero .harbor-title { width: min(35vw, 302px); }
-  .hero-copy { width: min(51%, 385px); }
-  .hero .actions { gap: 10px; }
-  .hero .show-invite, .hero .primary { padding-inline: 14px; }
+  .hero-copy { width: min(48%, 360px); }
   .feature-description { font-size: 15px; }
   .hero-nav { bottom: 14px; }
   .hero .harbor-night { --center: 70%; }
@@ -218,8 +209,6 @@
   .feature-description { font-size: 15px; max-width: 28em; line-height: 1.6; }
   .hero .actions { margin-top: 17px; flex-wrap: nowrap; gap: 10px; }
   .hero .primary { flex: 1; padding-inline: 10px; min-height: 46px; font-size: 16px; }
-  .hero .show-invite { flex: 1; min-height: 46px; font-size: 15px; padding: 6px; }
-  .hero[data-harbor=true] .save-game { width: 46px; }
   .hero .save-game { min-height: 46px; padding-inline: 16px; font-size: 15px; }
   .hero-nav { top: 8px; bottom: auto; right: 0; }
   .gallery { padding-top: 8px; }

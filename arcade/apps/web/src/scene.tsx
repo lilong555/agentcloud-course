@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { limits, manifestSchema, runtimeMessageSchema } from '@arcadeforge/contracts';
 import type { PlayAccess, PlayEvent, PlayEventType, PreviewAccess } from '@arcadeforge/contracts';
-import { Icon, PixelStar } from './icons.js';
+import { Icon } from './icons.js';
 
 interface Trace { type: PlayEventType; elapsed: number; details: string }
 interface Stage { url?: string; phase: 'manifest' | 'files' | 'initializing' | 'ready' | 'failed'; aspect?: string; keyboard?: boolean; pointer?: boolean; error?: string }
@@ -23,7 +23,7 @@ function controlHint(stage: Stage, ended: boolean) {
   return ended ? '点击画面再来一局' : '';
 }
 
-export function Scene({ access, gameId, joined }: { access: Access; gameId: string; joined?: boolean }) {
+export function Scene({ access, gameId }: { access: Access; gameId: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const autoStart = useRef(false);
   const stageBlock = useRef<HTMLDivElement>(null);
@@ -232,11 +232,6 @@ export function Scene({ access, gameId, joined }: { access: Access; gameId: stri
 
   return <div ref={stageBlock} className="stage-block" data-expanded={expanded ? '' : undefined}
     style={{ '--stage-aspect': stage.aspect ?? '8 / 5' } as CSSProperties}>
-    {joined && !fullscreen && <div className="player-progress">
-      <div aria-hidden="true">{[1, 2, 3, 4, 5].map(i => <span key={i} data-lit={i <= (score ?? 0)}><PixelStar /></span>)}</div>
-      <span>{result === 'win' ? '五盏全亮，挑战成功！' : result === 'lose' ? '时间到，再来一局' :
-        score ? '接着点金色光圈' : '先点画面，再点中央'}</span>
-    </div>}
     <div className="stage-window">
       <div className="stage">
         {stage.url && <iframe key={stage.url} ref={frame} sandbox="allow-scripts" referrerPolicy="no-referrer" title="游戏舞台" src={stage.url} />}

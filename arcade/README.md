@@ -8,12 +8,6 @@
 
 公网库和独立课程库分别保存后续创作。公网库保留历史作品、账号和笔试交付页。两套环境可按同一个任务编号找到星港和邮差的课堂样例。公网登录、访问控制和文件核验见[测试报告](../docs/course/TESTING.md#公网试玩与创作授权)。
 
-### 现场投影
-
-打开[星港之夜](https://arcade.liyinlong.me/show)，点击二维码放大。每场分配独立的 `room` 地址，加入链接为 `/join/:room`，使用网页自带的二维码编码器。大屏显示本场近两小时内开始的试玩会话，按局累加最高分。单人可以点「在这里玩」。全屏演示时，切换回放或另开一场都会保留全屏。现场使用公网入口即可。
-
-[五幕制作回放](https://arcade.liyinlong.me/show?scene=studio)支持左右键、Page Up、Page Down 和点击角色。公开内容来自已完成的任务摘要和实拍，作者工位链接沿用原有登录与归属检查。[邀请与数据规则](../models/arcade.md#构件与接口) · [课堂操作](../docs/course/DEMO.md) · [现场验收](../docs/course/TESTING.md#星港之夜现场验收)
-
 ## 独立课程环境
 
 独立课程版部署在 `cannlab`。浏览器从 [localhost:13080](http://localhost:13080) 进入工作台，从 `127.0.0.1:14100` 加载游戏。主站使用 `localhost` 以保持来源、会话和预览签名匹配。模型请求只在 `cannlab` 发往 `http://127.0.0.1:18440/v1/responses`，模型名为 `Qwen4-35B-A3B`。验证游戏的 Chromium 由 `aliyun` 的私网容器提供。

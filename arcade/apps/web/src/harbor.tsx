@@ -6,7 +6,7 @@ import emblem from './art/emblem.png';
 import { Icon } from './icons.js';
 import './harbor.css';
 
-export { harborGameId as harborId } from '@arcadeforge/contracts';
+export const harborId = 'd5dcac35-9994-471e-935e-a7dca63bbf62';
 
 export function HarborTitle() {
   return <img className="harbor-title" src={emblem} alt="" width="146" height="45" draggable={false} />;

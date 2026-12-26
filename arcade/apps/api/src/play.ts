@@ -1,7 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { harborGameId, limits, manifestSchema, payloadPath, playEventSchema, publishSchema, uuid } from '@arcadeforge/contracts';
-import type { HarborSummary } from '@arcadeforge/contracts';
+import { limits, manifestSchema, payloadPath, playEventSchema, publishSchema, uuid } from '@arcadeforge/contracts';
 import { json } from '@arcadeforge/db';
 import { decodeManifest, digest, prefixFor, runtimeHeaders } from '@arcadeforge/runtime';
 import { z } from 'zod';
@@ -10,8 +9,8 @@ import { checkOrigin, HttpError, missing, rateLimiter } from './context.js';
 import type { Services } from './context.js';
 
 const gamePath = z.object({ id: uuid });
+const playOptions = z.strictObject({});
 const versionPath = gamePath.extend({ vid: uuid });
-const showAccess = z.strictObject({ showId: uuid.optional() });
 const listing = z.object({ limit: z.coerce.number().int().min(1).max(100).default(24), offset: z.coerce.number().int().min(0).max(100000).default(0) });
 interface GameRow { id: string; owner_id: string; title: string; description: string; tags: string[]; status: string; author: string; published_version_id: string | null; revision: number; published_at: Date | null }
 interface ArtifactRow { artifact_prefix: string; manifest_sha256: string; manifest_json: unknown; released_at: Date | null; revoked_at: Date | null; controls_hint: string | null }
@@ -46,40 +45,6 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
   const { db, config } = services;
   const playLimit = rateLimiter(60, 60_000);
   const eventLimit = rateLimiter(240, 60_000);
-  // A lecture hall often shares one proxy IP. Keep arrivals separate from regular
-  // plays and allow 25 projectors to poll every 1.2 seconds with reconnect headroom.
-  const joinLimit = rateLimiter(240, 60_000);
-  const showLimit = rateLimiter(3000, 60_000);
-  const reading = new Map<string, Promise<HarborSummary>>();
-  app.get('/api/shows/:id', async (request, reply) => {
-    showLimit(request.ip);
-    const { id } = gamePath.parse(request.params);
-    reply.header('Cache-Control', 'no-store');
-    const pending = reading.get(id);
-    if (pending) return pending;
-    // Each restart sends a new load_started in the same ordered, deduplicated event stream.
-    // Sum each playable round's peak, so scores 1, 2, 3 contribute three lights.
-    const query = db.pool.query<HarborSummary>(`
-      WITH ordered AS (
-        SELECT e.play_session_id, e.event_type, e.payload_json,
-          count(*) FILTER (WHERE e.event_type='load_started')
-            OVER (PARTITION BY e.play_session_id ORDER BY e.seq) AS run
-        FROM play_sessions s JOIN play_events e ON e.play_session_id=s.id
-        WHERE s.show_id=$1 AND s.game_id=$2 AND s.started_at > now() - interval '2 hours'
-          AND e.event_type IN ('load_started','ready','score','game_over')
-      ), rounds AS (
-        SELECT coalesce(max(CASE WHEN event_type IN ('score','game_over')
-            AND jsonb_typeof(payload_json->'score')='number' AND payload_json->>'score' ~ '^[0-5]$'
-          THEN (payload_json->>'score')::int END),0) AS best,
-          bool_or(event_type='game_over' AND payload_json @> '{"outcome":"win","score":5}') AS won
-        FROM ordered WHERE run>0 GROUP BY play_session_id,run HAVING bool_or(event_type='ready')
-      )
-      SELECT coalesce(sum(best),0)::int AS lights, count(*) FILTER (WHERE won)::int AS wins,
-        count(*)::int AS rounds FROM rounds`, [id, harborGameId]).then(result => result.rows[0]);
-    reading.set(id, query);
-    try { return await query; }
-    finally { reading.delete(id); }
-  });
   app.get('/api/games', async request => {
     const { limit, offset } = listing.parse(request.query);
     const { rows } = await db.pool.query<GameRow>(`SELECT g.*,u.display_name AS author FROM games g JOIN users u ON u.id=g.owner_id
@@ -98,18 +63,16 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
   });
   app.post('/api/games/:id/play-sessions', async (request, reply) => {
     checkOrigin(request, config);
+    playLimit(request.ip);
     const { id } = gamePath.parse(request.params);
-    const { showId } = showAccess.parse(request.body ?? {});
-    if (showId && id !== harborGameId) throw new HttpError(400, 'invalid_show', '请从星港点灯入口加入');
-    if (showId) joinLimit(request.ip);
-    else playLimit(request.ip);
+    playOptions.parse(request.body ?? {});
     const user = await userFor(request, services);
     const clientToken = randomBytes(32).toString('base64url');
     const { rows: [session] } = await db.pool.query<{ id: string; version_id: string; manifest_sha256: string; manifest_json: unknown }>(`
-      WITH opened AS (INSERT INTO play_sessions(game_id,version_id,user_id,client_token_hash,expires_at,show_id)
-      SELECT g.id,v.id,$2,$3,now()+interval '24 hours',$4 FROM games g JOIN game_versions v ON v.id=g.published_version_id
+      WITH opened AS (INSERT INTO play_sessions(game_id,version_id,user_id,client_token_hash,expires_at)
+      SELECT g.id,v.id,$2,$3,now()+interval '24 hours' FROM games g JOIN game_versions v ON v.id=g.published_version_id
       WHERE g.id=$1 AND g.status='published' AND v.status='ready' AND v.released_at IS NOT NULL AND v.revoked_at IS NULL RETURNING id,version_id)
-      SELECT opened.*,v.manifest_sha256,v.manifest_json FROM opened JOIN game_versions v ON v.id=opened.version_id`, [id, user?.id ?? null, digest(clientToken), showId ?? null]);
+      SELECT opened.*,v.manifest_sha256,v.manifest_json FROM opened JOIN game_versions v ON v.id=opened.version_id`, [id, user?.id ?? null, digest(clientToken)]);
     if (!session) throw missing();
     const manifest = manifestSchema.parse(session.manifest_json);
     return reply.header('Cache-Control', 'no-store').send({ ...access(services, id, session.version_id, session.manifest_sha256),

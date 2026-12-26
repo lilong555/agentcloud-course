@@ -113,8 +113,6 @@ export interface PublishRequest { versionId: UUID; expectedRevision: number; tit
 export interface RuntimeAccess { runtimeUrl: string; manifestUrl: string; manifestSha256: string; versionId: UUID }
 export interface PreviewAccess extends RuntimeAccess { expiresAt: string }
 export interface PlayAccess extends RuntimeAccess { playSessionId: UUID; clientToken: string; controlsHint: string }
-export const harborGameId = 'd5dcac35-9994-471e-935e-a7dca63bbf62';
-export interface HarborSummary { lights: number; wins: number; rounds: number }
 export type PlayEventType = 'load_started' | 'ready' | 'load_failed' | 'runtime_error' | 'score' | 'game_over' | 'exit';
 export interface PlayEvent { seq: number; eventType: PlayEventType; elapsedMs?: number; payload: Record<string, unknown> }
 
