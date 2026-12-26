@@ -1,8 +1,6 @@
 %% ARCHITECTURE · 系统架构
 flowchart TB
   Web["Web · 大厅、试玩与创作台"] <-->|提交、预览与发布| API["业务 API · 账号与版本"]
-  Screen["星港之夜 · 现场大屏"] <-->|场次与匿名汇总| API
-  Screen -.->|扫码邀请| Web
   Web <-->|启动与计分| Stage["隔离游戏舞台"]
   Stage -->|请求版本文件| Runtime["Runtime · 资源校验"]
   API --> DB[("PostgreSQL · 任务与版本")]

@@ -1,6 +1,6 @@
 # 游戏创作工位 · 测试计划与报告
 
-[星港之夜现场验收](#星港之夜现场验收)覆盖扫码入场、触屏操作、点灯汇总、单人模式与制作回放。[公网试玩与创作授权](#公网试玩与创作授权)核对六款游戏、33 个文件和两份草稿。[主线 CI](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771) 的五组自动化测试共 **102 项通过**。
+[公网试玩与创作授权](#公网试玩与创作授权)核对 6 款游戏、33 个文件和两份草稿。五组自动化测试共 **98 项**，详见[测试统计](#自动化结果与缺陷记录)和 [Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)。
 
 公网应用在阿里云，游戏使用独立域名。独立课程库使用 `cannlab` 上的 Node 22.22.0、PostgreSQL 16 和 RustFS 1.1.0。两套环境都调用 `cannlab` 的 Qwen4-35B-A3B，并用阿里云私网 Chromium 检查候选游戏。用例编写与执行负责人均为 @lilong555，Codex 辅助执行。真实创作、浏览器自动化与同学试用分开记录。
 
@@ -9,7 +9,7 @@
 | 编号 | 对应故事 | 执行操作与预期 | 测试入口 |
 | --- | --- | --- | --- |
 | T01 · M1 | US-25、US-23 | 注册、刷新、退出。另一个账号读取原素材返回 404，跨来源写入返回 403 | [access](../../arcade/tests/e2e/access.spec.ts) · [play](../../arcade/tests/e2e/play.spec.ts) |
-| T02 · M1 | US-26、US-27 | 访客选择作品、得分和重开。扫码场次内核对手机与投影的计分，刷新保留场次 | [扫码与重开](../../arcade/tests/e2e/show.spec.ts) · [交互](../../arcade/tests/e2e/interaction-design.spec.ts) · [试玩](../../arcade/tests/e2e/play.spec.ts) |
+| T02 · M1 | US-26、US-27 | 访客选择作品、得分、重开与分享。会话固定公开版本，重传同一事件时分数只记录一次 | [交互](../../arcade/tests/e2e/interaction-design.spec.ts) · [试玩](../../arcade/tests/e2e/play.spec.ts) · [会话](../../arcade/tests/integration/play.test.mjs) |
 | T03 · M1 | US-01、US-02、US-11 | 两个游戏分别编辑输入，往返切换与刷新。各自的任务、版本和本标签页草稿独立 | [工位与历史](../../arcade/tests/e2e/history-edit.spec.ts) |
 | T04 · M2 | US-28、US-12 | 上传规则，按同一请求编号重发。相同正文获得同一回执，更换正文返回 409 | [提交与重放](../../arcade/scripts/smoke-live.mjs) · [事务](../../arcade/tests/integration/history.test.mjs) |
 | T05 · M2 | US-29、US-04、US-10 | 看成员和交接。候选必须满足得分或胜负断言，重新加载后重复检查。修复任务保留最初失败原因 | [委托](../../arcade/tests/unit/delegation.test.ts) · [进度](../../arcade/tests/e2e/create-progress.spec.ts) · [真实复验](../evidence/arcade.json) |
@@ -18,18 +18,9 @@
 
 每次改动执行相关回归，交付前重新执行全部检查。游戏规则、归属、公开数据、存储摘要与预期任一不符时先保留任务和错误，复验通过后再发布。目标用户独立完成情况按[调研计划](RESEARCH_PLAN.md)另行收集。
 
-## 星港之夜现场验收
+## 试玩会话验收
 
-[现场大屏](https://arcade.liyinlong.me/show) · [制作回放](https://arcade.liyinlong.me/show?scene=studio) · [同屏录制](https://github.com/lilong555/agentcloud-course/releases/download/v1.2.0/ArcadeForge-show.mp4) · [界面用例](../../arcade/tests/e2e/show.spec.ts) · [接口用例](../../arcade/tests/integration/show.test.mjs)
-
-| 检查 | 输入与实测结果 |
-| --- | --- |
-| 真实入场和计分 | 用独立解码器读取投影截图中的邀请，在另一 Chromium 上下文模拟 390 × 844 触屏。每次通过画布像素定位金色光圈并执行触控，个人得分依次为 1、2、3、4、5。大屏同步显示 5 盏、1 局试玩、1 局通关，刷新后保留数字。单人模式也完成一局 |
-| 场次、重开和重传 | 只统计近两小时内开始、收到就绪事件的本场会话。按会话与事件序号去重，重开分局，累计每局 0 至 5 分的峰值。普通试玩、其他场次和过期会话分别验证。页面显示试玩局数和通关局数 |
-| 集中入场 | 隔离库模拟同一代理下 80 个入场请求，全部成功。每局提交 1 分，25 路同时读取 50 轮，每次都返回 80 盏、80 局，前后穿插的普通试玩均可正常打开。这是接口测试，轮询按请求数压缩执行 |
-| 断线和演示控制 | 模拟临时 503 时保留原分数，恢复后跨越第 5 盏会庆祝。放大邀请时，烟花在二维码旁的独立画面中播放。关闭弹窗和刷新时保持进度。系统减少动态效果时用静态星星提示 |
-| 投影和触屏 | 320 至 1920 像素宽，共 38 个页面状态，均通过页面宽度检查。12 个常规尺寸和 2 个放大二维码都能独立解码到对应的公网邀请。鼠标悬停时，两个选中场景按钮保留金色底与深色文字 |
-| 五幕回放 | 用鼠标、方向键和翻页键查看五个角色，刷新保留选中的一幕。放大版本图、两轮复验图，返回同一场次。回放期间页面发起的 POST 请求为 0，完整创作记录由作者登录查看 |
+[会话集成测试](../../arcade/tests/integration/play.test.mjs)通过 Fastify 的 `inject` 向同一公开作品发出两次试玩请求，确认两个会话各自绑定该作品的发布版本。一个会话先得 2 分，重复上报相同序号后重开得 1 分，数据库保留先后两次有效记录。另一个会话单独得 5 分。会话凭证交叉使用和过期上报均返回 401，另一会话仍能提交。
 
 ## 公网试玩与创作授权
 
@@ -49,7 +40,7 @@
 
 [星港夜景](diagrams/arcade-home.png)在 320 至 2560 像素宽的 Chromium 视口检查了 26 个页面状态。可用暂停按钮停止背景光束和星光，刷新后保持选择。启用系统的「减少动态效果」时显示静态海湾。手机竖屏和投影的试玩入口均在首屏。见[轮播与动效回归](../../arcade/tests/e2e/lobby.spec.ts)。
 
-[页面回归](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771/job/160752369135) 的 Chromium 套件共 **40 项通过**。浏览器使用演示库验证实际试玩与切换，用受控的接口响应复现跨页数据、存储失败、网络中断与发布冲突。
+[页面回归](../../arcade/tests/e2e/)含 36 项 Chromium 用例。真实浏览器验证公开试玩、登录和跨工位编辑，合成输入覆盖异常、超时和权限冲突。
 
 | 操作 | 验收结果 |
 | --- | --- |
@@ -106,15 +97,15 @@
 
 ## 自动化结果与缺陷记录
 
-下表按同一次[主线运行](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771)的 Node 测试报告和 Playwright 结果统计。两项入口分别为[代码与数据库](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771/job/160752368759)和[隔离浏览器与页面](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771/job/160752369135)。
+下表按 [Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) 的 Node 测试报告和 Playwright 结果计数。数据库集成用例使用独立 schema，浏览器用例在可丢弃的应用实例执行。
 
 | 测试组 | 执行方式与范围 | 通过数 |
 | --- | --- | ---: |
 | [单元](../../arcade/tests/unit/) | `pnpm test`，模型错误恢复、工具权限、检查流程与运行包 | 26 |
-| [数据库集成](../../arcade/tests/integration/) | `pnpm test:integration`，按 Node 输出计入父测试与子测试，覆盖账户、事务、迁移、分支和现场汇总 | 23 |
+| [数据库集成](../../arcade/tests/integration/) | `pnpm test:integration`，按 Node 输出计入父测试与子测试。覆盖账户、事务、迁移、分支、试玩凭证与重传 | 23 |
 | [Worker](../../arcade/tests/worker/) | `pnpm test:film`，验证通道重试、取消、事件编排、影片持久化与进程退出 | 4 |
 | [隔离浏览器](../../arcade/tests/verifier/) | 在验证容器检查实际按键、画面和回放 | 9 |
-| [页面回归](../../arcade/tests/e2e/) | 对已启动的整套应用执行 Playwright，覆盖登录、触屏、作品切换、投影、回放、发布和异常恢复 | 40 |
+| [页面回归](../../arcade/tests/e2e/) | 对启动后的应用执行 Playwright，核对登录、触屏、作品切换、协作影片、发布和异常恢复 | 36 |
 
 远端静态检查、类型检查与构建通过。访问控制、超时、断线恢复和进度回放含合成输入。[创作与复验原始证据](../evidence/arcade.json)保留了 v1.1.0 的四次任务及当次 `suites` 统计。
 

@@ -1,12 +1,10 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { PlayAccess } from '@arcadeforge/contracts';
 import { api, ApiError, post, problem } from './api.js';
 import type { Game, User } from './api.js';
-import { harborGameId, uuid } from '@arcadeforge/contracts';
-import { ShareLink } from './share.js';
 import { Scene } from './scene.js';
 import { CreateWorkspace } from './create.js';
 import { CreationSteps } from './ui.js';
@@ -17,9 +15,6 @@ import harbor from './art/harbor.png';
 import './style.css';
 import './lobby.css';
 
-const HarborShow = lazy(() => import('./show.js').catch(() => ({
-  default: () => <Failure message="演示资源加载中断，请重新加载。" retry={() => window.location.reload()} />,
-})));
 interface Account { user: User | null | undefined; setUser: (user: User | null) => void }
 const AccountContext = createContext<Account>({ user: undefined, setUser: () => undefined });
 
@@ -45,14 +40,12 @@ function Header() {
     try { await post('/auth/logout'); setUser(null); navigate('/'); }
     catch (error) { setError(problem(error)); }
   }
-  if (pathname.replace(/\/$/, '') === '/show') return null;
   return <header className="site-header"><div className="nav shell"><Brand />
     <nav aria-label="主导航">
       <NavLink to="/" end className={({ isActive }) => isActive || pathname.startsWith('/play/') ? 'active' : ''}>
         <Icon name="lobby" size={17} />游戏大厅
       </NavLink>
       <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
-      <NavLink className="show-nav" to="/show"><Icon name="sparkles" size={18} />星港之夜</NavLink>
     </nav>
     <div className="nav-account">
       {!inStudio && pathname !== '/auth' && user?.canCreate !== false && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
@@ -126,9 +119,31 @@ function Auth() {
   </section></main>;
 }
 
+function ShareGame() {
+  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const field = useRef<HTMLInputElement>(null);
+  const link = window.location.origin + window.location.pathname;
+  useEffect(() => {
+    if (state === 'manual') field.current?.select();
+    if (state !== 'copied') return;
+    const timer = window.setTimeout(() => setState('idle'), 2200);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setState('copied'); }
+    catch { setState('manual'); }
+  }
+  return <>
+    <button className="button subtle" onClick={() => void copy()} type="button" aria-live="polite">
+      <Icon name={state === 'copied' ? 'check' : 'link'} />{state === 'copied' ? '链接已复制' : '复制游戏链接'}
+    </button>
+    {state === 'manual' && <label className="share-manual">选择并复制游戏链接
+      <input ref={field} value={link} name="playUrl" onClick={event => event.currentTarget.select()} readOnly /></label>}
+  </>;
+}
+
 function Play() {
-  const { id = harborGameId, room } = useParams();
-  const showId = room ? uuid.safeParse(room).data : undefined;
+  const { id = '' } = useParams();
   const { state } = useLocation();
   const { user } = useContext(AccountContext);
   const [game, setGame] = useState<Game>();
@@ -136,41 +151,33 @@ function Play() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (room && !showId) return;
     const controller = new AbortController();
     setError('');
     setAccess(undefined);
     setGame(undefined);
     void Promise.all([api<Game>(`/games/${id}`, { signal: controller.signal }),
-      post<PlayAccess>(`/games/${id}/play-sessions`, showId ? { showId } : undefined, controller.signal)]).then(([info, session]) => {
+      post<PlayAccess>(`/games/${id}/play-sessions`, undefined, controller.signal)]).then(([info, session]) => {
       if (!controller.signal.aborted) { setGame(info); setAccess(session); }
     }).catch(error => { if (!controller.signal.aborted) setError(problem(error)); });
     return () => controller.abort();
-  }, [id, room, showId, retry]);
+  }, [id, retry]);
   const back = <Link className="back-link" to={{ pathname: '/', search: typeof state?.lobby === 'string' ? state.lobby : '' }}
     state={{ returnGame: state?.game }}><Icon name="back" size={16} />返回大厅</Link>;
-  if (room && !showId) return <main id="main-content" tabIndex={-1} className="shell">
-    {back}<div className="notice" role="alert">邀请链接不完整，请重新扫描大屏上的二维码。</div>
-  </main>;
-  return <main id="main-content" tabIndex={-1} className="shell play-page" data-joined={Boolean(showId)}>
+  return <main id="main-content" tabIndex={-1} className="shell play-page">
     {error ? <div>{back}<Failure message={error} retry={() => setRetry(value => value + 1)} /></div> : access && game ? <>
       <div className="play-info">
         {back}
         <div className="play-art"><Artwork game={game} large /></div>
-        <div className="play-intro"><h1>{game.title}</h1><span>{showId ? '星港之夜 · 全场点灯' : game.author}</span></div>
+        <div className="play-intro"><h1>{game.title}</h1><span>{game.author}</span></div>
         <div className="tags">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
-        <p className="play-description">{showId ? '你已加入星港之夜。每得 1 分，大屏就会多亮一盏灯。' : game.description}</p>
-        {access.controlsHint && <div className="play-controls"><h2>操作说明</h2>
-          <p className="controls">{showId ? '轻触画面开始，再点正中央的灯塔。跟随金色光圈，点亮全部 5 座。' : access.controlsHint}</p>
-        </div>}
+        <p className="play-description">{game.description}</p>
+        {access.controlsHint && <div className="play-controls"><h2>操作说明</h2><p className="controls">{access.controlsHint}</p></div>}
         <div className="play-links">
-          {showId && <Link className="button primary" to={`/show?room=${showId}`}><Icon name="sparkles" />查看本场大屏</Link>}
-          {!showId && id === harborGameId && <Link className="button subtle" to="/show"><Icon name="qr" />邀请大家一起点灯</Link>}
-          <ShareLink key={showId ?? id} link={window.location.origin + window.location.pathname} label={showId ? '复制邀请链接' : undefined} />
+          <ShareGame key={id} />
           {user && game.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}
         </div>
       </div>
-      <Scene key={access.playSessionId} access={access} gameId={game.id} joined={Boolean(showId)} />
+      <Scene key={access.playSessionId} access={access} gameId={game.id} />
     </> : <div className="skeleton stage" role="status" aria-label="正在加载舞台" />}
   </main>;
 }
@@ -191,7 +198,6 @@ function StudioEntrance({ loginPath, returning }: { loginPath: string; returning
       <div className="actions"><Link className="button primary" to={loginPath}>登录创作</Link>
         <Link className="button subtle" to="/">先玩一局</Link>
       </div>
-      {!returning && <Link className="making-link" to="/show?scene=studio"><Icon name="film" />看 AI 制作回放</Link>}
     </div>
     <section className="idea-preview" aria-label="创作示例">
       <img alt="" width="640" height="192" src={selected?.image ?? harbor} />
@@ -242,10 +248,7 @@ function App() {
   return <BrowserRouter><AccountContext.Provider value={{ user, setUser }}><a href="#main-content" className="skip-link">跳到主要内容</a><Header /><RouteFocus />
     {authError && <div className="shell error-inline" role="status">{authError}</div>}
     <Routes><Route path="/" element={<Lobby />} /><Route path="/auth" element={<Auth />} />
-      <Route path="/play/:id" element={<Play />} /><Route path="/join/:room" element={<Play />} />
-      <Route path="/show" element={<main id="main-content" className="show-page" tabIndex={-1}>
-        <Suspense fallback={<p className="shell" role="status">正在布置星港…</p>}><HarborShow /></Suspense>
-      </main>} /><Route path="/create/:gameId?" element={<Create />} />
+      <Route path="/play/:id" element={<Play />} /><Route path="/create/:gameId?" element={<Create />} />
       <Route path="*" element={<main id="main-content" tabIndex={-1} className="shell"><div className="notice"><p>找不到该页面。</p><Link to="/">返回游戏大厅</Link></div></main>} /></Routes>
   </AccountContext.Provider></BrowserRouter>;
 }

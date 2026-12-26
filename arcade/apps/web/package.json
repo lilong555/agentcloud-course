@@ -18,7 +18,6 @@
     "@arcadeforge/contracts": "workspace:*",
     "@hyperframes/player": "0.10.22",
     "gsap": "3.14.2",
-    "qrcode.react": "4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.5"

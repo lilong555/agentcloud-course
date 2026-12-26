@@ -15,9 +15,9 @@
 
 两个里程碑按验收、试用和提交日期安排。M1 对应 US-25 至 US-27、T01 至 T03，M2 对应 US-28 至 US-30、T04 至 T06。两次验收均执行 T07，现场核对访客权限与公开文件摘要。各项实现和用例见[故事追溯](SRS_v1.1.md#新增故事与验收)。新增故事 [#42](https://github.com/lilong555/agentcloud-course/issues/42) 至 [#47](https://github.com/lilong555/agentcloud-course/issues/47) 分别归入这两个里程碑。[应用实现](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f) · [工程交付](https://github.com/lilong555/agentcloud-course/issues/52)。
 
-**验收准备**　五组自动化测试共 102 项通过。[星港之夜](https://arcade.liyinlong.me/show)已验证投影和触屏模拟联动。在独立目录从空库完成创作、发布、改稿与重启，实际验证同一链接的 30 秒版、45 秒版和重新发布原版。课堂以实际操作和现场检查为主。[测试报告](TESTING.md) · [独立环境复现](TESTING.md#独立环境复现) · [108.8 秒实录](https://github.com/lilong555/agentcloud-course/releases/download/v1.2.0/ArcadeForge-show.mp4)
+**验收准备**　五组自动化测试共 98 项通过。访客完成星港计分与重开，作者核对了两轮复验和跨工位输入恢复。在独立目录从空库完成创作、发布、改稿与重启，实际验证同一链接的 30 秒版、45 秒版和重新发布原版。课堂以实际操作和现场检查为主。[测试报告](TESTING.md) · [独立环境复现](TESTING.md#独立环境复现) · [实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)
 
-**交付记录**　[游戏工位 v1.2.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.2.0) · [PR #61](https://github.com/lilong555/agentcloud-course/pull/61) · [三项 CI](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771)。需求基线为 [SRS v1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0)。游戏工位的范围、详细设计与迭代计划见[课程评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)。
+**交付记录**　[游戏工位 v1.3.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.3.0) · [试玩与创作](https://github.com/lilong555/agentcloud-course/commit/bf8711b311115d8463acad5f159f03b7dd464587) · [三项 CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)。需求基线为 [SRS v1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0)。游戏工位的范围、详细设计与迭代计划见[课程评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)。
 
 ## 交付日程
 
