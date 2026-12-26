@@ -172,9 +172,8 @@ function Play() {
       {back}
       <div className="play-intro">
         <h1 title={listing?.title}>{listing?.title || (error ? '游戏暂时无法打开' : '正在打开游戏…')}</h1>
-        {listing && <span>{listing.author}</span>}
+        {listing && <span title={listing.author}>{listing.author}</span>}
       </div>
-      {listing && <div className="tags">{listing.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
     </header>
     {error ? <Failure message={error} retry={() => setRetry(value => value + 1)} /> : <>
       {access && game ? <Scene key={access.playSessionId} access={access} gameId={game.id} fullscreenBack={back} />
@@ -182,9 +181,13 @@ function Play() {
           <div className="stage-window"><div className="stage"><StageLoading /></div></div>
         </div>}
       {listing ? <aside className="play-info" aria-label="游戏信息">
-        <div className="play-art"><Artwork game={listing} large /></div>
-        <div className="play-description"><h2>游戏简介</h2><p>{listing.description}</p></div>
-        {access?.controlsHint && <div className="play-controls"><h2>操作说明</h2><p>{access.controlsHint}</p></div>}
+        <div className="play-guide">
+          <div className="play-art"><Artwork game={listing} large /></div>
+          <div className="play-description"><h2>游戏简介</h2><p>{listing.description}</p>
+            {listing.tags.length > 0 && <div className="tags">{listing.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
+          </div>
+          {access?.controlsHint && <div className="play-controls"><h2>操作说明</h2><p>{access.controlsHint}</p></div>}
+        </div>
         <div className="play-links">
           <ShareGame key={id} />
           {user && game?.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}

@@ -40,7 +40,8 @@ function returnVisit(key: string) {
   if (previous?.visit.key === key) return previous;
   try {
     const visit: Visit | null = JSON.parse(sessionStorage.getItem(returnKey) ?? 'null');
-    if (visit?.key === key && typeof visit.featured === 'string' && Number.isFinite(visit.scroll)) return { visit, first: undefined };
+    if (visit?.key === key && typeof visit.featured === 'string' && Number.isFinite(visit.scroll)
+      && (visit.card === undefined || typeof visit.card === 'string')) return { visit, first: undefined };
   } catch { /* A shared link or a fresh tab starts at the top. */ }
 }
 
@@ -223,11 +224,21 @@ export function Lobby() {
   const savedOnly = params.get('saved') === '1';
   const q = params.get('q') ?? '';
   const term = q.trim().toLocaleLowerCase();
-  function remember(event: MouseEvent<HTMLAnchorElement>, card?: string) {
-    if (!plainClick(event) || !games) return;
-    const visit = { key: location.key, featured: spotlight[index].id, card, scroll: window.scrollY };
+  const featuredId = spotlight[index]?.id;
+  const view = useRef<Omit<Visit, 'scroll'> | undefined>(undefined);
+  useLayoutEffect(() => {
+    view.current = featuredId ? { key: location.key, featured: featuredId } : undefined;
+  }, [location.key, featuredId]);
+  // Snapshot the actual departure, including navigation to the studio or sign-in.
+  // A return to this entry must not resurrect an earlier play selection.
+  useLayoutEffect(() => () => {
+    if (!view.current) return;
+    const visit = { ...view.current, scroll: window.scrollY };
     previous = { visit, first: first.current };
     try { sessionStorage.setItem(returnKey, JSON.stringify(visit)); } catch { /* Memory still works in this tab. */ }
+  }, []);
+  function remember(event: MouseEvent<HTMLAnchorElement>, card?: string) {
+    if (plainClick(event) && view.current) view.current.card = card;
   }
   const load = useCallback(async (offset: number) => {
     if (request.current) return;
@@ -251,7 +262,8 @@ export function Lobby() {
     [game.title, game.author, ...game.tags].some(value => value.toLocaleLowerCase().includes(term))) : collection;
   const filtered = Boolean(term) || savedOnly;
   const findMore = savedOnly ? (collection?.length ?? 0) < library.ids.size : Boolean(term);
-  const needMore = next !== null && (findMore || (returnId && !games?.some(game => game.id === returnId)));
+  const missingSpotlight = restore && spotlight.length < 6 && !spotlight.some(game => game.id === restore.featured);
+  const needMore = next !== null && (findMore || missingSpotlight || (returnId && !games?.some(game => game.id === returnId)));
   useEffect(() => {
     if (!needMore || error || loading || next === null) return;
     const timer = window.setTimeout(() => void load(next), 150);
@@ -260,7 +272,7 @@ export function Lobby() {
   useLayoutEffect(() => {
     if (!restore || !games) return;
     const target = returnId ? document.getElementById(cardId(returnId)) : document.querySelector<HTMLElement>('.hero .primary');
-    if (!target && needMore) return;
+    if (needMore && (!target || missingSpotlight)) return;
     window.scrollTo(0, restore.scroll);
     if (target) {
       target.focus({ preventScroll: true });
@@ -269,7 +281,7 @@ export function Lobby() {
     }
     setRestore(undefined);
     try { sessionStorage.removeItem(returnKey); } catch { /* Optional. */ }
-  }, [restore, returnId, games, needMore]);
+  }, [restore, returnId, games, needMore, missingSpotlight]);
 
   function filter(value: string, saved: boolean) {
     setRestore(undefined);

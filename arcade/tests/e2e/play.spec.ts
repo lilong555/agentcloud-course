@@ -51,8 +51,18 @@ test('全屏与窗口铺满都可以直接返回，退出后恢复大厅焦点�
 
 test('桌面两栏等高，手机横竖屏的返回和舞台控制均在首屏', async ({ page }) => {
   await page.goto('/');
+  const url = await page.locator('.hero .primary').getAttribute('href');
+  const id = url!.split('/').at(-1);
+  await page.route(`**/api/games/${id}`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: {
+      ...await response.json(), description: '追随海面上的光圈，在夜幕落下前点亮五座灯塔。'.repeat(20),
+      tags: Array.from({ length: 8 }, (_, i) => `第${i + 1}个较长的游戏标签`),
+    } });
+  });
   await page.locator('.hero .primary').click();
   await expect(page.locator('.stage-toolbar')).toContainText('可玩');
+  await expect(page.locator('.play-info .tags span')).toHaveCount(8);
   for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [390, 844], [320, 640], [667, 375], [844, 390]]) {
     await page.setViewportSize({ width, height });
     const back = page.getByRole('link', { name: '返回大厅', exact: true });
@@ -65,6 +75,11 @@ test('桌面两栏等高，手机横竖屏的返回和舞台控制均在首屏',
       const info = await page.locator('.play-info').boundingBox();
       expect(info!.y).toBeCloseTo(stage!.y, 0);
       expect(info!.height).toBeCloseTo(stage!.height, 0);
+      await expect(page.getByRole('button', { name: '复制游戏链接' })).toBeInViewport({ ratio: 1 });
+      const guide = page.locator('.play-guide');
+      expect(await guide.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+      await guide.evaluate(element => { element.scrollTop = element.scrollHeight; });
+      await expect(page.getByRole('heading', { name: '操作说明' })).toBeInViewport();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
