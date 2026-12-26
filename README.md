@@ -4,7 +4,7 @@
 
 **每款游戏有自己的工位。** 写下规则，主创就能委托不同的 Agent 设计玩法、修改代码和复核结果。你可以直接试玩，查看哪一次检查发现了问题，选定满意的版本后再发布。
 
-**[课堂汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)** · [演示步骤](docs/course/DEMO.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [部署指南](arcade/README.md) · [实测记录](docs/course/TESTING.md) · [交付计划](docs/course/PROJECT.md)
+**[课堂汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)** · **[80.8 秒实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.1.0/ArcadeForge-demo.webm)** · [可运行版本 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [演示步骤](docs/course/DEMO.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [部署指南](arcade/README.md)
 
 [![ArcadeForge 游戏大厅，点击查看演示流程](docs/course/diagrams/arcade-home.png)](docs/course/DEMO.md)
 
@@ -37,7 +37,7 @@ python3 scripts/arcade.py
 | 分析模型源文件 | [用例、类图、状态与顺序图](models/arcade.md) · [Mermaid 源文件](models/arcade/) · [v1.0 模型库](models/) |
 | 设计与 ADR | [系统架构](models/arcade.md#系统架构) · [构件与接口](models/arcade.md#构件与接口) · [数据模型](models/arcade.md#数据模型) · [架构决策](docs/adr/0004-0006-arcade.md) · [评审记录](https://github.com/lilong555/agentcloud-course/issues/51) |
 | 部署 | [部署图](models/arcade.md#部署图) · [运行指南](arcade/README.md) |
-| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [工作流](.github/workflows/course.yml) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
+| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [工作流](.github/workflows/course.yml) · [PR #53 检查](https://github.com/lilong555/agentcloud-course/pull/53/checks) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
 | AI 使用报告 | [工具、提示、审核与实测](docs/course/AI_USAGE.md) · [个人分工](docs/course/TEAM.md) |
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)　[里程碑计划](docs/course/PROJECT.md) · [M1](https://github.com/lilong555/agentcloud-course/milestone/1) · [M2](https://github.com/lilong555/agentcloud-course/milestone/2) · [Tags](https://github.com/lilong555/agentcloud-course/tags) · [课程导航](docs/course/README.md)

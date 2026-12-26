@@ -54,7 +54,7 @@ python3 scripts/arcade.py open
 | 模型调用失败 | 在 `cannlab` 检查 18440 的模型列表与 Worker 日志。恢复后查原任务，再由作者决定是否重试 |
 | 影片提示制作中断 | 切回「分工记录」查看每次委托与检查。可用时点击「重试影片」继续已有片段。播放器连接超时可直接点「重新加载播放器」 |
 
-`compose.yml` 也给出了整套容器配置，默认关闭模型创作。仅在容器网络可直达 `cannlab` 的模型服务时设置 `CANNLAB_ADDRESS` 与 `CANNLAB_ENABLED=true`。本次在 `cannlab` 独立目录实测了新工具链、空数据库、新对象存储、首个创作与发布、改稿和完整服务重启。模型及独立验证容器由既有环境提供。完整 Compose 配置通过解析检查。[复现记录](../docs/course/TESTING.md#独立环境复现)
+`compose.yml` 给出整套容器配置，默认关闭模型创作。仅在容器网络可直达 `cannlab` 的模型服务时设置 `CANNLAB_ADDRESS` 与 `CANNLAB_ENABLED=true`。[容器验收](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442796)从空库启动服务，检查大厅、隔离浏览器、试玩和页面交互。另在 `cannlab` 独立目录使用新工具链、空数据库和新对象存储，实测了真实创作、发布、改稿和完整服务重启。模型及独立验证容器由既有环境提供。[复现记录](../docs/course/TESTING.md#独立环境复现)
 
 ## 工程资料
 

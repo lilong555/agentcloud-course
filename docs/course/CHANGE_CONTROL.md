@@ -2,6 +2,8 @@
 
 需求从 Issue 提出，经影响分析和 PR 评审进入 SRS 基线。`requirements.json` 保存故事身份、验收、负责人、来源和 Issue；SRS、用例与追溯矩阵共同描述需求合同。
 
+当前个人项目由 [@lilong555](TEAM.md) 负责。游戏工位的范围和验收按 [CR-01](https://github.com/lilong555/agentcloud-course/issues/40)、[CR-02](https://github.com/lilong555/agentcloud-course/issues/41) 跟踪。[工程验收](REVIEW.md#游戏工位--技术核对)记录实现和测试，技术交付的关闭依据是关联 PR、通过的检查与可运行版本。[课程评审](https://github.com/lilong555/agentcloud-course/issues/51)另行登记评审人、日期、意见和结论，正式需求版本以课堂确认结果为准。
+
 1. 使用仓库的“需求变更”模板创建 Issue，填写用户场景、当前需求 ID、目标行为、依据与 Given/When/Then。
 2. 指定负责人，分析对用例、状态、接口、数据、测试、工期和资源预算的影响；新增需求分配后续稳定编号。
 3. 在独立分支同步 SRS、故事目录、用例、追溯矩阵与验收目标。更新原故事时保留其身份及关联 Issue；删除需求保留历史和理由。

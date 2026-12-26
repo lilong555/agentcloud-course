@@ -1,6 +1,6 @@
 # 课程交付导航
 
-[项目首页](../../README.md) · [课堂汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [演示与问答](DEMO.md) · [部署与恢复](../../arcade/README.md) · [里程碑计划](PROJECT.md)
+[项目首页](../../README.md) · [课堂汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.1.0/ArcadeForge-demo.webm) · [演示与问答](DEMO.md) · [部署与恢复](../../arcade/README.md) · [里程碑计划](PROJECT.md)
 
 选题为个人多 Agent 游戏创作工位。社团招新演示围绕两款作品展开。第一款在公开版本继续服务时试改倒计时，第二款查回按键计分失败和自动复验的记录。[产品故事](PRODUCT_STORY.md)
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 调研 | [招新场景试用](RESEARCH_PLAN.md) · [调研记录](RESEARCH_REPORT.md) | 人工反馈、同类案例、工程复测与课程试用分别登记 |
 | 故事 | [基线 24 条](USER_STORIES.md) · [新增 6 条](SRS_v1.1.md#新增故事与验收) | [GitHub Issue](https://github.com/lilong555/agentcloud-course/issues) |
-| 需求 | [v1.0 Release](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0) · [当前评审稿](SRS_v1.1.md) | [原矩阵](TRACEABILITY.md) · [两项变更](SRS_v1.1.md#变更申请) |
+| 需求 | [v1.0 Release](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0) · [当前评审稿](SRS_v1.1.md) | [30 条故事追溯](TRACEABILITY.md) · [两项变更](SRS_v1.1.md#变更申请) |
 | 分析模型 | [游戏工位](../../models/arcade.md) · [图源](../../models/arcade/) | [v1.0 模型](../../models/README.md) · [原分析评审](MODEL_REVIEW.md) |
 | 设计 | [架构](../../models/arcade.md#系统架构) · [构件与接口](../../models/arcade.md#构件与接口) · [数据模型](../../models/arcade.md#数据模型) | [ADR-0004 至 0006](../adr/0004-0006-arcade.md) |
 | 部署 | [部署图](../../models/arcade.md#部署图) | [演示终端](../../scripts/arcade.py) · [远端管理](../../arcade/scripts/cannlab.py) |
@@ -25,7 +25,7 @@
 | 范围确认 | 复用来源是否明确，CR-01、CR-02 是否覆盖全部原故事，新增目标是否可验证 | [#40](https://github.com/lilong555/agentcloud-course/issues/40)、[#41](https://github.com/lilong555/agentcloud-course/issues/41) 已登记，课程意见按实际评审填写 |
 | 详细设计与迭代计划 | 抽查 UC-22 角色权限与失败复验、UC-23 发布一致性、部署图与现场主机、接口与数据归属。逐项确认 M1、M2 由谁操作、能看到什么、怎样验收 | 见 [#51](https://github.com/lilong555/agentcloud-course/issues/51)，两项结论均待评审人签认 |
 | 第 8 课 | M1、M2 均挂故事，首批 Issue 关联真实提交，部署图、测试计划、详细设计签认可查 | [M1](https://github.com/lilong555/agentcloud-course/milestone/1)、[M2](https://github.com/lilong555/agentcloud-course/milestone/2) 已建，[首个应用提交 8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f) 可查，签认见 [#51](https://github.com/lilong555/agentcloud-course/issues/51) |
-| 期末 | 按 [提交记录](https://github.com/lilong555/agentcloud-course/pulls)、[里程碑](https://github.com/lilong555/agentcloud-course/milestones) 和 [Tag](https://github.com/lilong555/agentcloud-course/tags) 核查 | [独立环境复现](TESTING.md#独立环境复现)和备用录屏已完成。可运行版本与 CI 见 [#52](https://github.com/lilong555/agentcloud-course/issues/52)，课程试用见 [#26](https://github.com/lilong555/agentcloud-course/issues/26) |
+| 期末 | [游戏工位 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [PR #53](https://github.com/lilong555/agentcloud-course/pull/53) · [CI](https://github.com/lilong555/agentcloud-course/pull/53/checks) · [交付核对 #52](https://github.com/lilong555/agentcloud-course/issues/52) | [独立环境复现](TESTING.md#独立环境复现) · [课程试用 #26](https://github.com/lilong555/agentcloud-course/issues/26) · [开源贡献与演示问答](DEMO.md#开源贡献) |
 
 ## 抽查示例
 

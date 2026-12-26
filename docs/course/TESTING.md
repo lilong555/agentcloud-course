@@ -75,6 +75,8 @@
 
 远端 lint、类型检查与构建通过。相关生命周期、断网、超时、授权和进度回放用例包含合成输入。测试名称、分组和通过数见[证据文件](../evidence/arcade.json)的 `suites`。
 
+**NFR-08 账户隔离**　[所有者校验用例](../../arcade/tests/integration/history.test.mjs)在临时数据库内创建两个账户和三轮历史。对三轮的任务、事件、对话和游戏版本列表共 10 个地址逐一核对。作者 10 次均为 200，另一个账号 10 次均为 404，匿名 10 次均为 401。20 个拒绝响应只包含错误和请求标识，未出现作者、游戏、附件、任务、消息、版本的标识或输入内容。另一账号按该游戏筛选任务，返回空列表。以上断言计入数据库集成组。
+
 | 现象 | 处理与复验 | 状态 |
 | --- | --- | --- |
 | [#50](https://github.com/lilong555/agentcloud-course/issues/50) 星港首轮工具参数被拒 | [工具测试](../../arcade/tests/unit/gameplay.test.ts)检查有效作用域、缺失参数、其他工位和额外字段，重跑读取、写入、静态检查和两局试玩均通过 | 复验通过 |
@@ -87,5 +89,7 @@
 ## 持续集成
 
 [Course CI](../../.github/workflows/course.yml) 保留原基线检查，`arcade-check` 校验锁定依赖、静态分析、类型、构建、单元、集成和 Worker 测试。`arcade-browser` 使用独立 Compose 测试库、内置作品和导入游戏，验证可用性、Chromium 沙箱、两类浏览器用例与清理。CI 使用关闭模型调用的配置，真实创作记录来源为 cannlab。每次运行的状态以 [GitHub Actions](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) 为准。
+
+[首次全栈运行](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187)的[编译与数据库用例](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442545)、[容器与浏览器用例](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442796)和[课程基线检查](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442770)均通过。[PR #53 检查](https://github.com/lilong555/agentcloud-course/pull/53/checks)与[版本记录](https://github.com/lilong555/agentcloud-course/issues/52)可定位交付提交。
 
 [交付事项](https://github.com/lilong555/agentcloud-course/issues/52) · [原始测试证据](../evidence/arcade.json) · [调研与人工反馈](RESEARCH_REPORT.md)
