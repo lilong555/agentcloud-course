@@ -1,6 +1,6 @@
 # ArcadeForge · 多 Agent 游戏创作工位
 
-**[打开创作台](https://arcade.liyinlong.me/create)**　·　[逛游戏大厅](https://arcade.liyinlong.me/)　·　[试玩《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)
+**[打开创作台](https://arcade.liyinlong.me/create)**　·　[逛游戏大厅](https://arcade.liyinlong.me/)　·　[3D 射击《赤砂前哨》](https://arcade.liyinlong.me/play/d9bba31a-0672-442e-a3c9-1416afd6b9a5)　·　[试玩《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)
 
 写下玩法，让 AI 分工设计、编写和试玩小游戏。每款作品都有独立的工位，保存对话、版本和检查记录。你可以先玩新稿，满意后再把它发给玩家。
 
