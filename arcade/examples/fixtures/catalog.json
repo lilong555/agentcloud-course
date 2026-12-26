@@ -30,5 +30,34 @@
       "controls": [{"kind": "keyboard", "keys": ["Enter", "ArrowRight", "Space"], "hint": "Enter 开始，方向键选择，空格翻转"}, {"kind": "pointer", "hint": "点击花朵翻转灯光"}],
       "assetBindings": [], "testActions": [{"kind": "key_press", "key": "ArrowRight"}, {"kind": "key_press", "key": "Space"}]
     }
+  },
+  {
+    "key": "red-dune",
+    "gameId": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+    "versionId": "3dbe4626-ea6d-40e5-9c1e-520c64b87ea6",
+    "previousVersionIds": [],
+    "file": "../red-dune/game.js",
+    "modules": ["src/geometry.js", "src/arena.js", "src/models.js", "src/renderer.js", "src/controls.js", "src/combat.js", "src/hud.js"],
+    "cover": "../red-dune/cover.png",
+    "customCover": true,
+    "tags": ["3D 射击", "机甲"],
+    "spec": {
+      "title": "赤砂前哨",
+      "summary": "沙暴压境，07 号前哨只剩你一名守卫。穿梭掩体，瞄准机甲的红色核心，击退三波进攻。",
+      "genre": "第一人称射击",
+      "viewport": { "width": 1280, "height": 720 },
+      "gameplayLoop": "移动闪避、瞄准射击、切换武器、补充装甲，迎击下一波。",
+      "objective": "守住赤砂前哨，摧毁来袭的无人机、步行机甲与重装首领。",
+      "winCondition": "消灭三波共 14 台敌机。",
+      "loseCondition": "装甲降至零。",
+      "artDirection": "暖色砂岩、深蓝金属和青色信标组成的低多边形科幻边境。",
+      "palette": ["#10243a", "#55f9ed", "#fbb552", "#fc5b2e", "#ffe4bb"],
+      "controls": [
+        { "kind": "keyboard", "keys": ["Enter", "w", "a", "s", "d", "q", "r", "p", " ", "ArrowLeft", "ArrowRight"], "hint": "WASD 移动，Q 切枪，R 换弹，P 暂停" },
+        { "kind": "pointer", "hint": "按住目标射击，移到边缘转向。手机用左侧摇杆移动，推荐横屏" }
+      ],
+      "assetBindings": [],
+      "testActions": [{ "kind": "pointer_click", "x": 640, "y": 360 }, { "kind": "expect_score", "minimum": 10 }]
+    }
   }
 ]

@@ -4,8 +4,25 @@ import { json } from '@arcadeforge/db';
 import { decodeManifest, digest, makeCandidate, packageBundle, prefixFor, uploadBundle, validateEditable } from '@arcadeforge/runtime';
 import type { Services } from './context.js';
 
-interface Fixture { key: string; gameId: string; versionId: string; previousVersionIds: string[]; file: string; cover: string; tags: string[]; spec: unknown }
+interface Fixture {
+  key: string; gameId: string; versionId: string; previousVersionIds: string[];
+  file: string; modules?: string[]; cover: string; customCover?: boolean; tags: string[]; spec: unknown;
+}
 const fixturePath = new URL('../../../examples/fixtures/', import.meta.url);
+
+export async function fixtureCandidate(fixture: Fixture) {
+  const spec = gameSpecSchema.parse(fixture.spec);
+  const entry = new URL(fixture.file, fixturePath);
+  const files = new Map([['game.js', await readFile(entry)]]);
+  for (const path of fixture.modules ?? []) {
+    if (!editablePath.test(path) || files.has(path)) throw new Error(`示例模块无效 ${path}`);
+    files.set(path, await readFile(new URL(path, entry)));
+  }
+  const checked = validateEditable(files);
+  if (!checked.passed) throw new Error(`示例 ${fixture.key} 静态验证失败 ${JSON.stringify(checked.errors)}`);
+  const candidate = await makeCandidate(fixture.gameId, fixture.versionId, spec, files);
+  return { spec, candidate };
+}
 
 export async function seedFixtures(services: Services) {
   const { db, objects } = services;
@@ -13,11 +30,7 @@ export async function seedFixtures(services: Services) {
   for (const fixture of fixtures) {
     const existing = await db.pool.query('SELECT 1 FROM games WHERE seed_key=$1', [fixture.key]);
     if (existing.rowCount) continue;
-    const spec = gameSpecSchema.parse(fixture.spec);
-    const files = new Map([['game.js', await readFile(new URL(fixture.file, fixturePath))]]);
-    const checked = validateEditable(files);
-    if (!checked.passed) throw new Error(`示例 ${fixture.key} 静态验证失败`);
-    const candidate = await makeCandidate(fixture.gameId, fixture.versionId, spec, files);
+    const { spec, candidate } = await fixtureCandidate(fixture);
     const bundle = packageBundle(fixture.gameId, fixture.versionId, spec, candidate.files, await readFile(new URL(fixture.cover, fixturePath)));
     await uploadBundle(objects, bundle);
     await db.tx(async client => {

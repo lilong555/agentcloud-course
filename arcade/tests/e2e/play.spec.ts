@@ -2,6 +2,42 @@ import { expect, test } from '@playwright/test';
 
 const origin = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 
+test('赤砂前哨支持横屏触控命中左侧机甲，重开后可点击战场并用键盘开火', async ({ browser, request }) => {
+  const { games } = await request.get('/api/games').then(response => response.json());
+  const game = games.find((entry: { title: string }) => entry.title === '赤砂前哨');
+  const context = await browser.newContext({ baseURL: origin, hasTouch: true, isMobile: true,
+    deviceScaleFactor: 2, viewport: { width: 844, height: 390 } });
+  try {
+    const page = await context.newPage();
+    const start = Date.now();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(start + 1000);
+    await page.goto(game.playUrl);
+    const stage = page.locator('.stage-score');
+    const canvas = page.frameLocator('iframe[title="游戏舞台"]').locator('canvas');
+    await expect(stage).toHaveText('可玩');
+    const tap = async (x: number, y: number) => {
+      const box = (await canvas.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width * x / 1280, box.y + box.height * y / 720);
+      await page.clock.runFor(64);
+    };
+    await tap(230, 510);
+    await tap(486, 356);
+    await expect(stage).toContainText('分数 25');
+    await page.clock.resume();
+    const url = await page.getByTitle('游戏舞台').getAttribute('src');
+    await page.getByRole('button', { name: '重新开始', exact: true }).click();
+    await expect(page.getByTitle('游戏舞台')).not.toHaveAttribute('src', url!);
+    await expect(stage).toHaveText('可玩');
+    await canvas.click();
+    await canvas.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await page.keyboard.press('Space');
+    await expect(stage).toHaveText('可玩 · 分数 145');
+  } finally {
+    await context.close();
+  }
+});
+
 test('直接打开试玩链接，加载中和失败时都能在左上角返回大厅', async ({ page }) => {
   const id = crypto.randomUUID();
   let finish!: () => void;

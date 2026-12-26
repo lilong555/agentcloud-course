@@ -4,6 +4,8 @@
 
 打开[游戏大厅](https://arcade.liyinlong.me/)或用手机扫描[二维码](../docs/course/diagrams/arcade-qr.png)即可试玩。公开游戏链接可直接分享。进入[创作台](https://arcade.liyinlong.me/create)后，玩家可写下想法，获授权的创作者可提交任务、上传素材和发布作品。登录支持邮箱和 GitHub。
 
+[《赤砂前哨》](https://arcade.liyinlong.me/play/d9bba31a-0672-442e-a3c9-1416afd6b9a5)是一款[内置的原创 3D 射击游戏](examples/red-dune/)。击退三波机甲，守住 07 号前哨。点击战场后，WASD 移动，鼠标指向核心并按住左键射击，移至边缘或拖动右键转向。Q 切枪，R 装填，P 暂停。触屏推荐横屏，左侧摇杆移动，按住目标开火。
+
 公网 Web、API、后台任务、数据库、对象存储和隔离浏览器运行在阿里云。Caddy 管理两个域名的 HTTPS 证书。主站处理会话和创作，`games.liyinlong.me` 提供独立游戏资源。后台任务经服务器间的鉴权通道请求 `cannlab` 上的 Qwen4-35B-A3B。已发布游戏直接从持久化的版本包加载。公网服务独立运行，演示电脑可以关闭。
 
 公网库和独立课程库分别保存后续创作。公网库保留历史作品、账号和笔试交付页。两套环境可按同一个任务编号找到星港和邮差的课堂样例。公网登录、访问控制和文件核验见[测试报告](../docs/course/TESTING.md#公网试玩与创作授权)。
@@ -49,7 +51,7 @@ python3 scripts/arcade.py deploy
 python3 scripts/arcade.py open
 ```
 
-另一个终端运行 `python3 scripts/arcade.py check --brief`。空库将导入《霓虹快递》《星轨花园》两个内置游戏、《月壤温室》历史作品与《点亮星港》公开包。`examples/imported-live/` 保存原作品的历史来源，`examples/cannlab-live/` 保存本次公开版本的来源。空库的 `runs` 初始为空，已导入的公开包只提供试玩。使用自己的账号新建游戏后可以查看本人任务、分工和私有草稿。
+另一个终端运行 `python3 scripts/arcade.py check --brief`。空库将导入《霓虹快递》《星轨花园》《赤砂前哨》三款内置游戏、《月壤温室》历史作品与《点亮星港》公开包。`examples/imported-live/` 保存原作品的历史来源，`examples/cannlab-live/` 保存本次公开版本的来源。空库的 `runs` 初始为空，已导入的公开包只提供试玩。使用自己的账号新建游戏后可以查看本人任务、分工和私有草稿。
 
 **复现首个创作流程**　注册后进入「新建游戏」，上传 [lantern.md](examples/live-input/lantern.md)，粘贴[现场输入](../docs/course/DEMO.md#现场输入)。第一次进入「创作现场」即可查看实时成员，交接发生后可打开协作影片。草稿就绪后点画面开始，再点中央灯塔，核对舞台下方的 1 分。点击「发布此版本」，填写独立标题，确认后从隐私窗口进入大厅试玩。从第一次回复选择「从这里继续」，输入改稿要求。新稿生成后，在作者窗口试玩并通过「试玩大厅版 v1」核对公开版本。再次启动时登录同一账号查看历史。
 
