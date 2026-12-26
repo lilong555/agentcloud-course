@@ -58,7 +58,7 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
   app.post('/api/jobs', async (request, reply) => {
     checkOrigin(request, config);
     const user = await requireUser(request, services);
-    if (!config.appIsLocal && !config.allowedCreators.has(user.email)) throw new HttpError(403, 'create_restricted', '该账户未获创作许可');
+    if (!user.canCreate) throw new HttpError(403, 'create_restricted', '该账户未获创作许可');
     const submitted = jobRequestSchema.parse(request.body);
     const result = await db.tx(async client => {
       await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [user.id]);

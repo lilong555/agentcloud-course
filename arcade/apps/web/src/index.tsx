@@ -48,7 +48,7 @@ function Header() {
       <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
     </nav>
     <div className="nav-account">
-      {!inStudio && pathname !== '/auth' && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
+      {!inStudio && pathname !== '/auth' && user?.canCreate !== false && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
         <Icon name="plus" size={18} />开始创作
       </Link>}
       {user ? <><span className="account-name">{user.displayName}</span>
@@ -102,7 +102,8 @@ function Auth() {
       <p>在创作台写规则、看分工，先试玩再发布。</p>
       <Link to="/" className="back-link"><Icon name="back" size={16} />先去大厅玩一局</Link>
     </aside>
-    <section className="auth-panel" aria-labelledby="auth-title"><h1 id="auth-title">{register ? '创建账户' : '登录 ArcadeForge'}</h1><p className="auth-description">{register ? '保存你的第一个创意。' : '你的创意和草稿，都在这里。'}</p>
+    <section className="auth-panel" aria-labelledby="auth-title"><h1 id="auth-title">{register ? '创建账户' : '登录 ArcadeForge'}</h1>
+    <p className="auth-description">{register ? '公开游戏可以直接试玩。创作和发布需要已授权的账号。' : '登录创作者账号，继续制作和试玩草稿。'}</p>
     {providers.length > 0 && <><div className="auth-providers">{providers.map(provider => <a className="button subtle" key={provider} href={`/api/auth/oauth/${provider}/start?next=${encodeURIComponent(next)}`}>使用 {provider === 'github' ? 'GitHub' : 'Google'} 登录</a>)}</div><div className="auth-divider">或使用邮箱</div></>}
     <form onSubmit={event => void authenticate(event)} aria-busy={submitting}>
       {register && <label>昵称<input name="displayName" minLength={1} maxLength={48} required autoComplete="nickname" /></label>}
@@ -186,7 +187,7 @@ function StudioEntrance({ loginPath, returning }: { loginPath: string; returning
   return <main id="main-content" tabIndex={-1} className="shell create-welcome">
     <div className="welcome-copy">
       <h1>{returning ? '回到你的游戏工位' : '想做一款什么游戏？'}</h1>
-      <p>{returning ? '登录后回到这次任务，继续查看对话、试玩和修改。' : '从一句玩法开始。让 AI 分工制作和测试，由你试玩、修改和发布。'}</p>
+      <p>{returning ? '登录后回到这次任务，继续查看对话、试玩和修改。' : '写下玩法，让 AI 分工制作和测试。使用已授权的创作者账号试玩草稿、修改和发布。'}</p>
       {!returning && <div role="group" aria-label="选择创作灵感" className="idea-options">
         {ideas.map(item => <button className="button subtle" key={item.id} aria-pressed={item === selected}
           onClick={() => setQuery(item === selected ? {} : { new: '1', idea: item.id }, { replace: true })}>
@@ -216,7 +217,7 @@ function Create() {
   const { gameId } = useParams();
   if (user === undefined) return <main id="main-content" tabIndex={-1} className="shell"><div className="notice" role="status">正在检查登录状态…</div></main>;
   if (!user) return <StudioEntrance loginPath={loginPath} returning={Boolean(gameId)} />;
-  return <CreateWorkspace key={`${user.id}:${gameId ?? 'new'}`} userId={user.id} />;
+  return <CreateWorkspace key={`${user.id}:${gameId ?? 'new'}`} userId={user.id} canCreate={user.canCreate !== false} />;
 }
 
 function RouteFocus() {

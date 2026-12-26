@@ -1,4 +1,4 @@
-/* A quiet gallery around four hand-painted panoramic game posters. */
+/* A quiet gallery around panoramic game posters. */
 .lobby { padding-block: clamp(18px, 2.4vw, 32px) max(48px, env(safe-area-inset-bottom)); }
 .hero {
   isolation: isolate;
@@ -153,6 +153,13 @@
   .section-heading { margin-bottom: 14px; }
   .card-body { padding: 12px 15px 14px; }
   .card-body p { margin-top: 7px; }
+}
+@media (min-width: 1041px) {
+  .games[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .games[data-count="6"] .card-cover { aspect-ratio: 2.4; }
+}
+@media (max-width: 860px) and (pointer: coarse) {
+  .hero-pages { display: none; }
 }
 @media (max-width: 1040px) {
   .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }

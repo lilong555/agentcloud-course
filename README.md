@@ -1,33 +1,33 @@
 # AgentCloud · ArcadeForge 游戏创作工位
 
+**[打开游戏大厅](https://arcade.liyinlong.me/)** · **[直接玩《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)** · [进入创作台](https://arcade.liyinlong.me/create) · [手机扫码](docs/course/diagrams/arcade-qr.png)
+
 社团招新要在两个摊位上做互动游戏。手机上的《点亮星港》已经开玩，想给新手多留 15 秒。另一边，《云端邮差》按右键却没得分。一个人如何同时管好两款作品，改完再交给玩家？
 
 **每款游戏有自己的工位。** 写下规则，主创就能委托不同的 Agent 设计玩法、修改代码和复核结果。你可以直接试玩，查看哪一次检查发现了问题，选定满意的版本后再发布。
 
 **[课堂汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)** · **[v1.1.0 实机录屏 · 80.8 秒](https://github.com/lilong555/agentcloud-course/releases/download/v1.1.0/ArcadeForge-demo.webm)** · [可运行版本 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [演示步骤](docs/course/DEMO.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [部署指南](arcade/README.md)
 
-[![ArcadeForge 游戏大厅，点击查看演示流程](docs/course/diagrams/arcade-home.png)](docs/course/DEMO.md)
+[![ArcadeForge 游戏大厅，点击即可试玩](docs/course/diagrams/arcade-home.png)](https://arcade.liyinlong.me/)
 
 ## 现场体验
 
-在配置好 `cannlab` 与 `aliyun` SSH 的演示终端，从仓库根目录运行以下命令。应用与模型在 `cannlab`，独立浏览器负责实际试玩。
+<a href="https://arcade.liyinlong.me/"><img align="right" width="148" src="docs/course/diagrams/arcade-qr.png" alt="扫描二维码打开游戏大厅"></a>
 
-```sh
-python3 scripts/arcade.py
-```
+**选一款玩。** [游戏大厅](https://arcade.liyinlong.me/) 可免登录试玩六款游戏，支持按游戏名、作者和标签查找。悬停或用键盘聚焦卡片可以看实机画面。点击爱心将游戏收藏在当前浏览器，试玩后返回原来的筛选结果。
 
-**选一款玩。** [游戏大厅](http://localhost:13080) 支持按游戏名、作者和标签查找。悬停或用键盘聚焦卡片可以看实机画面。点击爱心将游戏收藏在当前浏览器，试玩后返回原来的筛选结果。
+**带一个想法来。** 在[创作台](https://arcade.liyinlong.me/create)选一个灵感，登录后补充规则。玩家可在当前标签页保存想法。获授权的创作者可上传素材、发送任务和发布游戏。从「我的工位」切换作品，在「任务历史」查看每一轮要求、分工和成品。同一标签页保留各工位的输入和上次查看的分支。
 
-**带一个想法来。** 在[创作台](http://localhost:13080/create)选一个灵感，登录后补充规则，点「发送创作」。从「我的工位」切换作品，在「任务历史」查看每一轮要求、分工和成品。同一标签页保留各工位的输入和上次查看的分支。首次部署见[安装与运行](arcade/README.md)。
+**验证两件事。** 访客可以直接[点亮第一座灯塔](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)。登录演示账号后，打开[星港 45 秒稿](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)，点「试玩大厅版 v1」比较两版。再到[邮差工位](https://arcade.liyinlong.me/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)，从「创作现场」查看修复前后的截图，按一次右键核对得分。
 
-**验证两件事。** 访客可以直接[点亮第一座灯塔](http://localhost:13080/play/d5dcac35-9994-471e-935e-a7dca63bbf62)。登录演示账号后，打开[星港 45 秒稿](http://localhost:13080/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)，点「试玩大厅版 v1」比较两版。再到[邮差工位](http://localhost:13080/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)，从「创作现场」查看修复前后的截图，按一次右键核对得分。
+<br clear="right">
 
 | 试玩与改稿 | 团队与验收 |
 | --- | --- |
 | [![点亮星港创作台](docs/course/diagrams/arcade-create.png)](docs/course/DEMO.md) | [![云端邮差的检查与修复](docs/course/diagrams/arcade-team.png)](docs/course/TESTING.md) |
 | 《点亮星港》已发布 30 秒版，45 秒版留在草稿。两版能分别试玩。 | 《云端邮差》首次检查发现向右移动后未上报分数。修复后，首局和重开均得到 1 分。 |
 
-大厅有两款内置样例、一款历史导入作品和本次用 `cannlab` 创作的《点亮星港》。本次创作、修改、修复、复核和可选影片均使用 **Qwen4-35B-A3B**。执行 `python3 scripts/arcade.py check --brief` 可现场核对模型、访客权限、草稿保护和公开游戏包。[运行证据](docs/evidence/arcade.json) · [空库创作与换版实测](docs/course/TESTING.md#独立环境复现) · [游戏包与生成记录](arcade/examples/cannlab-live/)
+公网版由阿里云托管，游戏文件通过独立域名加载。课程创作、改稿、修复、复核和协作回放使用 `cannlab` 的 **Qwen4-35B-A3B**。四款游戏的独立课程环境及启动命令见[部署指南](arcade/README.md)。[公网验收](docs/course/TESTING.md#公网试玩与创作授权) · [运行证据](docs/evidence/arcade.json) · [空库创作与换版实测](docs/course/TESTING.md#独立环境复现) · [游戏包与生成记录](arcade/examples/cannlab-live/)
 
 ## 课程交付
 
