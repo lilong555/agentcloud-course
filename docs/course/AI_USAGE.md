@@ -12,7 +12,7 @@
 | Qwen4-35B-A3B 编排协作回放 | 从给定成员和交接事件选取重点，填写角色职责、视觉符号和时长。程序从已保存事件读取真实姓名和交付物，校验后绘制 | [指令与校验](../../arcade/apps/worker/src/film-handoffs.ts) · 邮差和星港第二稿均通过独立审片，点击成员可查原记录。星港首稿早期影片仅保留开头 |
 | OpenAI Codex 辅助验收与材料整理 | 依据课程检查点设计空库、换版、断线和跨工位测试。用实机画面、服务端事件与测试日志编排[汇报](deliverables/ArcadeForge-第7课汇报与答辩.pdf) | [实机记录](TESTING.md#独立环境复现) · 首次下载超时后调整安装等待时限，转发断开后改用私有套接字重连。自动检查结果单列，用户试用与个人审阅按事实登记 |
 | OpenAI Codex 辅助交互验证 | 逐一打开演示链接，使用两个登录入口和触屏模拟检查玩家的操作路径 | 星港两个历史任务复现了登录后跳到其他作品的现象。两处登录入口保留同一任务地址，触屏按游戏声明的输入方式显示提示。见[页面回归](../../arcade/tests/e2e/)和[缺陷复验](TESTING.md#自动化结果与缺陷记录) |
-| [Frontend Design](https://skills.sh/anthropics/skills/frontend-design) 与 Codex | 依据六款公开游戏的主题绘制像素插画，设计大厅、试玩和创作台。宣传图用于选玩，卡片悬停或键盘聚焦显示公开游戏截图 | [游戏大厅](diagrams/arcade-home.png) · [六幅原创插画](../../arcade/apps/web/src/art/) · [游戏卡片](../../arcade/apps/web/src/lobby.tsx) |
+| [Frontend Design](https://skills.sh/anthropics/skills/frontend-design) 与 Codex | 依据六款公开游戏的主题绘制像素插画、星港全景、标题与夜空背景。用像素绘图程序制作海岸、月光、灯塔和码头，使用 CSS 驱动灯光。宣传图用于选玩，卡片悬停或键盘聚焦显示公开游戏截图 | [游戏大厅](diagrams/arcade-home.png) · [原创像素插画](../../arcade/apps/web/src/art/) · [游戏卡片](../../arcade/apps/web/src/lobby.tsx) |
 | [Web Design Guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) 与 [Interaction Design](https://skills.sh/wshobson/agents/interaction-design) | 检查触屏操作、键盘焦点、减少动态效果、表单等待与错误恢复。独立代码审查发现发布响应中断可锁住弹窗 | [验收记录](TESTING.md#大厅与创作台验收)覆盖重新核对、取消、修订冲突和保留输入。[浏览器测试](../../arcade/tests/e2e/history-edit.spec.ts)统计发布写入次数并检查焦点 |
 
 主创、设计、实现、修复、测量复核和可选影片使用 `cannlab` 的同一模型。角色具有独立的任务和工具权限。复核输入包括浏览器检查、画布尺寸、颜色分布与前后帧变化。角色命名、检查结论与游戏代码均可能由模型生成。

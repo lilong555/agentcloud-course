@@ -1,0 +1,61 @@
+.harbor-night {
+  position: absolute; inset: 0; overflow: hidden; container-type: size;
+  --center: 65%; --horizon: 50%; pointer-events: none; background: #191e55;
+}
+.harbor-panorama {
+  position: absolute; left: var(--center); top: var(--horizon);
+  width: max(100%, 180cqh); aspect-ratio: 9 / 5;
+  transform: translate(calc(-1 * var(--center)), calc(-1 * var(--horizon)));
+}
+.harbor-panorama > img, .harbor-title { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.harbor-still { width: 100%; height: 100%; object-fit: cover; object-position: 78% center; image-rendering: pixelated; }
+.harbor-panorama > i { position: absolute; display: block; pointer-events: none; }
+.beacon-ray {
+  width: 37%; height: 19%; right: 27%; top: 26.3%;
+  background: linear-gradient(90deg, transparent, #ffe8ad3b 43%, #fff5b493);
+  clip-path: polygon(0 0, 100% 46%, 100% 54%, 0 100%); mix-blend-mode: screen;
+  transform-origin: 100% 50%; transform: rotate(8deg);
+}
+.beacon-glow {
+  width: 9%; aspect-ratio: 1; left: 73%; top: 35.8%;
+  background: radial-gradient(circle, #fff7af 0%, #ff9e40aa 19%, transparent 66%);
+  transform: translate(-50%, -50%); mix-blend-mode: screen;
+}
+.night-glint {
+  width: .9%; aspect-ratio: .8; opacity: 0; background: #fffbd7;
+  clip-path: polygon(40% 0, 60% 0, 60% 32%, 72% 32%, 72% 42%, 100% 42%, 100% 56%, 70% 56%, 70% 68%, 60% 68%, 60% 100%, 40% 100%, 40% 68%, 28% 68%, 28% 56%, 0 56%, 0 42%, 28% 42%, 28% 32%, 40% 32%);
+}
+.shooting-star {
+  left: 38%; top: 30%; width: 12%; height: 2px; opacity: 0;
+  background: linear-gradient(90deg, #fffbd4 2%, #ffca96a1 9%, transparent 97%);
+}
+.shooting-star::after { content: ''; position: absolute; top: -1px; left: 0; width: 4px; height: 4px; background: #fff7be; }
+.motion-switch {
+  display: inline-grid; place-items: center; background: transparent; color: #f7f5ff;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+}
+.motion-switch:hover { color: var(--gold); background: #ffffff16; }
+@media (prefers-reduced-motion: no-preference) {
+  .beacon-ray { animation: beam-sweep 11s ease-in-out infinite alternate; }
+  .beacon-glow { animation: lamp 4s ease-in-out infinite alternate; }
+  .night-glint { animation: glint 5.4s var(--phase) ease-in-out infinite; }
+  .shooting-star { animation: meteor 9s 1.5s ease-out infinite; }
+  .harbor-night[data-paused=true] i { animation-play-state: paused; }
+}
+@keyframes beam-sweep {
+  0% { transform: rotate(10deg) scaleX(.94); opacity: .96; }
+  55% { transform: rotate(-3deg) scaleX(.66); opacity: .68; }
+  79% { transform: rotate(-9deg) scaleX(.24); opacity: .27; }
+  100% { transform: rotate(-10deg) scaleX(.04); opacity: 0; }
+}
+@keyframes lamp { 0% { opacity: .32; } 100% { opacity: .8; } }
+@keyframes glint {
+  0%, 22%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.1); }
+  12% { opacity: .96; transform: translate(-50%, -50%) scale(1.12); }
+}
+@keyframes meteor {
+  0% { opacity: 0; transform: rotate(-21deg) translateX(165%) scaleX(.12); }
+  2% { opacity: 1; }
+  7% { opacity: .85; transform: rotate(-21deg) translateX(58%) scaleX(1); }
+  11%, 100% { opacity: 0; transform: rotate(-21deg) translateX(5%) scaleX(.35); }
+}

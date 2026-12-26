@@ -5,6 +5,7 @@ const strokes = {
   back: 'M14.5 5 7.5 12l7 7',
   next: 'M9.5 5 16.5 12l-7 7',
   play: 'M6 4.85Q6 3 7.65 4L20 11.1q1.5.9 0 1.8L7.65 20Q6 21 6 19.15Z',
+  pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
   plus: 'M5 12h14M12 5v14',
   close: 'M6 6l12 12M6 18 18 6',
   search: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 5 5',
@@ -38,5 +39,13 @@ export function Pilot() {
     <path fill="#69f2ce" d="M6 2h4v4h4v3h10V6h4V2h4v5h-4v3h4v4h3v4h3v10h-6v-4h-4v5h-5v-4h-8v4h-5v-5H6v4H0V18h3v-4h3v-4h4V7H6Z" />
     <path fill="#163049" d="M8 15h22v7H8Z" /><path fill="#fcfffb" d="M11 16h4v5h-4Zm12 0h4v5h-4Z" />
     <path fill="#32c4ba" d="M0 25h6v3H0Zm32 0h6v3h-6ZM10 29h5v3h-5Zm13 0h5v3h-5Z" />
+  </svg>;
+}
+
+export function PixelStar() {
+  return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 18 18" fill="none" shapeRendering="crispEdges">
+    <path fill="#ed7845" d="M8 2h2v2h1v3h5v1h1v2h-2v2h-2v2h1v3h-3v-1H9v-1H7v1H6v1H3v-3h1v-2H2v-2H1V7h6V4h1Z" />
+    <path fill="#ffdc76" d="M8 1h2v2h1v3h5v1h1v2h-2v1h-2v2h1v3h-3v-1H9v-1H7v1H6v1H3v-3h1v-2H2V9H1V6h6V3h1Z" />
+    <path fill="#fff6bd" d="M8 1h2v4H8zM2 6h6v2H2z" />
   </svg>;
 }
