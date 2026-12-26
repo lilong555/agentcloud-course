@@ -4,7 +4,7 @@
 
 **每款游戏有自己的工位。** 写下规则，主创就能委托不同的 Agent 设计玩法、修改代码和复核结果。你可以直接试玩，查看哪一次检查发现了问题，选定满意的版本后再发布。
 
-**[课堂汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)** · **[80.8 秒实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.1.0/ArcadeForge-demo.webm)** · [可运行版本 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [演示步骤](docs/course/DEMO.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [部署指南](arcade/README.md)
+**[课堂汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)** · **[v1.1.0 实机录屏 · 80.8 秒](https://github.com/lilong555/agentcloud-course/releases/download/v1.1.0/ArcadeForge-demo.webm)** · [可运行版本 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [演示步骤](docs/course/DEMO.md) · [产品故事](docs/course/PRODUCT_STORY.md) · [部署指南](arcade/README.md)
 
 [![ArcadeForge 游戏大厅，点击查看演示流程](docs/course/diagrams/arcade-home.png)](docs/course/DEMO.md)
 
@@ -16,9 +16,11 @@
 python3 scripts/arcade.py
 ```
 
-打开 [游戏大厅](http://localhost:13080) 即可试玩。使用创作者账户进入 [创作台](http://localhost:13080/create)，从「我的工位」切换游戏，从「任务历史」查看每一轮要求、分工和成品。首次部署见[安装与运行](arcade/README.md)。
+**选一款玩。** [游戏大厅](http://localhost:13080) 支持按游戏名、作者和标签查找。悬停或用键盘聚焦卡片可以看实机画面。点击爱心将游戏收藏在当前浏览器，试玩后返回原来的筛选结果。
 
-在课程演示库里，访客可以直接[点亮第一座灯塔](http://localhost:13080/play/d5dcac35-9994-471e-935e-a7dca63bbf62)。登录演示账号后，打开[星港 45 秒稿](http://localhost:13080/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)，点「试玩大厅版 v1」比较两版。再到[邮差工位](http://localhost:13080/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)，从「创作现场」查看修复前后的截图，按一次右键核对得分。
+**带一个想法来。** 在[创作台](http://localhost:13080/create)选一个灵感，登录后补充规则，点「发送创作」。从「我的工位」切换作品，在「任务历史」查看每一轮要求、分工和成品。同一标签页保留各工位的输入和上次查看的分支。首次部署见[安装与运行](arcade/README.md)。
+
+**验证两件事。** 访客可以直接[点亮第一座灯塔](http://localhost:13080/play/d5dcac35-9994-471e-935e-a7dca63bbf62)。登录演示账号后，打开[星港 45 秒稿](http://localhost:13080/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)，点「试玩大厅版 v1」比较两版。再到[邮差工位](http://localhost:13080/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)，从「创作现场」查看修复前后的截图，按一次右键核对得分。
 
 | 试玩与改稿 | 团队与验收 |
 | --- | --- |
@@ -37,7 +39,7 @@ python3 scripts/arcade.py
 | 分析模型源文件 | [用例、类图、状态与顺序图](models/arcade.md) · [Mermaid 源文件](models/arcade/) · [v1.0 模型库](models/) |
 | 设计与 ADR | [系统架构](models/arcade.md#系统架构) · [构件与接口](models/arcade.md#构件与接口) · [数据模型](models/arcade.md#数据模型) · [架构决策](docs/adr/0004-0006-arcade.md) · [评审记录](https://github.com/lilong555/agentcloud-course/issues/51) |
 | 部署 | [部署图](models/arcade.md#部署图) · [运行指南](arcade/README.md) |
-| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [工作流](.github/workflows/course.yml) · [PR #53 检查](https://github.com/lilong555/agentcloud-course/pull/53/checks) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
+| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [界面验收](docs/course/TESTING.md#大厅与创作台验收) · [PR #55 检查](https://github.com/lilong555/agentcloud-course/pull/55/checks) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
 | AI 使用报告 | [工具、提示、审核与实测](docs/course/AI_USAGE.md) · [个人分工](docs/course/TEAM.md) |
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)　[里程碑计划](docs/course/PROJECT.md) · [M1](https://github.com/lilong555/agentcloud-course/milestone/1) · [M2](https://github.com/lilong555/agentcloud-course/milestone/2) · [Tags](https://github.com/lilong555/agentcloud-course/tags) · [课程导航](docs/course/README.md)

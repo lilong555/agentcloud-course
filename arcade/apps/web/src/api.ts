@@ -24,8 +24,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
 }
 
-export function post<T>(path: string, body?: unknown) {
-  return api<T>(path, { method: 'POST', ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+export function post<T>(path: string, body?: unknown, signal?: AbortSignal) {
+  return api<T>(path, { method: 'POST', signal, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
 }
 
 export const problem = (error: unknown) => error instanceof Error ? error.message : '服务暂时不可用';

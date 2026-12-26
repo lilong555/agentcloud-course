@@ -2,6 +2,7 @@ const prefix = 'arcadeforge:create';
 const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entryKey = (userId: string) => `${prefix}:${userId}:entry`;
 export const draftKey = (userId: string, gameId?: string) => `${prefix}:${userId}:draft:${gameId ?? 'new'}`;
+const taskKey = (userId: string, gameId: string) => `${prefix}:${userId}:task:${gameId}`;
 
 export function readSession<T>(key: string): T | undefined {
   try { return JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? undefined; }
@@ -27,4 +28,9 @@ export function createJobPath(gameId: string, jobId?: string) {
 
 export function rememberCreateEntry(userId: string, gameId?: string, jobId?: string) {
   writeSession(entryKey(userId), gameId ? { gameId, jobId } : 'new');
+  if (gameId && jobId) writeSession(taskKey(userId, gameId), jobId);
+}
+
+export function lastProjectTask(userId: string, gameId: string) {
+  return readSession<string>(taskKey(userId, gameId));
 }

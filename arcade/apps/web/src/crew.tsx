@@ -5,6 +5,7 @@ import { CrewFilm } from './crew-film.js';
 import { agentActivity, crewTimeline, verificationDetails } from './crew-state.js';
 import type { CrewFrame } from './crew-state.js';
 import { crewText, roleOf } from './crew-map.js';
+import { Icon } from './icons.js';
 
 const isCheck = (event: SSEEvent) => event.kind === 'verification_passed' || event.kind === 'verification_failed';
 
@@ -33,7 +34,7 @@ function VerificationRounds({ checks, jobId }: { checks: SSEEvent[]; jobId: stri
           <header><h4>{title}</h4><strong>{passed ? (steps.length ? `${steps.length} 项通过` : '通过') : '未通过'}</strong></header>
           {image && <a href={`/api/jobs/${jobId}/evidence/${image.id}`} target="_blank" rel="noreferrer"
             aria-label={`${title} · ${image.label}，打开原图`}>
-            <img src={`/api/jobs/${jobId}/evidence/${image.id}`} alt={`${title} · ${image.label}`} />
+            <img width="960" height="600" src={`/api/jobs/${jobId}/evidence/${image.id}`} alt={`${title} · ${image.label}`} />
           </a>}
           <div className="verification-outcome">
             {highlights.map(step => <p key={step.name} data-passed={step.passed}>{crewText(step.summary)}</p>)}
@@ -77,11 +78,14 @@ function CrewRecords({ frame, events, jobId }: { frame: CrewFrame; events: SSEEv
     <div className="crew-roster">
       <h3>本轮成员</h3>
       {Object.entries(crew).filter(([id]) => id !== 'creator').map(([id, person]) =>
-        <button key={id} type="button" aria-pressed={id === selected} onClick={() => setFocus(id === selected ? undefined : id)}>
+        <button key={id} type="button" data-role={person.capability ?? id} aria-pressed={id === selected} onClick={() => setFocus(id === selected ? undefined : id)}>
+          <Icon name={id === 'verifier' ? 'monitor' : id === 'coordinator' ? 'crew' : id === 'repairer' ? 'repair'
+            : id === 'architect' || person.capability === 'design' ? 'design' : person.capability === 'analysis' ? 'search'
+              : id === 'visual_critic' || person.capability === 'review' ? 'eye' : 'code'} />
           <strong>{person.name}</strong><span data-working={id === current.working}>{current.states[id] ?? '已接单'}</span>
         </button>)}
       {!inspecting && frames.length > 0 && <div className="crew-images">{frames.map(item => <figure key={item.id}>
-        <img src={`/api/jobs/${jobId}/evidence/${item.id}`} alt={item.label} /><figcaption>{item.label}</figcaption>
+        <img width="960" height="600" loading="lazy" src={`/api/jobs/${jobId}/evidence/${item.id}`} alt={item.label} /><figcaption>{item.label}</figcaption>
       </figure>)}</div>}
     </div>
     <div key={selected ?? 'all'} className="crew-trail">
@@ -91,7 +95,7 @@ function CrewRecords({ frame, events, jobId }: { frame: CrewFrame; events: SSEEv
       {!selected && lastCheck && crew.verifier && <button type="button" className="check-summary" data-passed={passed}
         onClick={() => setFocus('verifier')}>
         <strong>{passed ? `试玩通过${count ? ` · ${count} 项检查` : ''}` : '检查发现问题'}</strong>
-        <span>{repairs > 0 ? `已发起 ${repairs} 轮修复 · ` : ''}查看检查记录 →</span>
+        <span>{repairs > 0 ? `已发起 ${repairs} 轮修复 · ` : ''}查看检查记录 <Icon name="next" size={16} /></span>
       </button>}
       {inspecting ? <VerificationRounds checks={checks} jobId={jobId} /> : selected && <p>{crew[selected]?.work}</p>}
       <ol>{selected ? history.reverse().map(item => <li key={item.seq}>

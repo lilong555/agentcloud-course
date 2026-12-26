@@ -246,3 +246,165 @@ test('编辑提交失败可重发，成功切换新分支，原分支可打开�
   await expect(page.locator('.chat-log').getByText('后续要求：加入蓝色护盾', { exact: true })).toHaveCount(0);
   expect(submissions.at(-1)?.historyFrom).toEqual({ messageId: id(4, 2), mode: 'continue' });
 });
+
+test('投影首屏可发送和发布，任务历史可从键盘关闭，跨工位保留原分支', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await studio(page);
+  const otherId = id(9, 5);
+  const original = await page.evaluate(() => fetch('/api/jobs').then(res => res.json()));
+  const remote = { jobId: id(1, 9), gameId: otherId, versionId: id(2, 9), status: 'failed', gameTitle: '远山' };
+  await page.route('**/api/jobs', route => route.fulfill({ json: { jobs: [remote, ...original.jobs] } }));
+  await page.route(`**/api/games/${otherId}`, route => route.fulfill({ json: { id: otherId, title: '远山', status: 'draft' } }));
+  await page.route(`**/api/games/${otherId}/versions`, route => route.fulfill({ json: { versions: [] } }));
+  await page.route(`**/api/games/${otherId}/chat*`, route => route.fulfill({ json: { messages: [] } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: '发送创作' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: '发布此版本' })).toBeInViewport({ ratio: 1 });
+  const summary = page.locator('.history summary');
+  await summary.click();
+  await summary.press('Escape');
+  await expect(summary).toBeFocused();
+  await expect(page.locator('.history a').first()).toBeHidden();
+  await summary.click();
+  await page.locator('.history a').filter({ hasText: 'v1' }).click();
+  const version = page.getByRole('combobox', { name: '版本', exact: true });
+  await expect(version).toHaveValue(id(2, 1));
+  const picker = page.getByRole('combobox', { name: '我的工位' });
+  await picker.selectOption(otherId);
+  await expect(page).toHaveURL(new RegExp(otherId));
+  await expect(page.getByRole('button', { name: '重试', exact: true })).toBeVisible();
+  await picker.selectOption(gameId);
+  await expect(page).toHaveURL(new RegExp(`job=${id(1, 1)}$`));
+  await expect(version).toHaveValue(id(2, 1));
+});
+
+test('发布前核对大厅与草稿，取消不写入，修订冲突保留输入并引导重新核对', async ({ page }) => {
+  await studio(page);
+  const publishes: Record<string, unknown>[] = [];
+  let revision = 3;
+  await page.route(`**/api/games/${gameId}`, route => route.fulfill({ json: {
+    id: gameId, title: '作者标题', description: '作者填写的简介', status: 'published', revision,
+    publishedVersionId: revision === 3 ? id(2, 1) : id(2, 2), tags: ['夜场'], playUrl: `/play/${gameId}`,
+  } }));
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    publishes.push(route.request().postDataJSON());
+    revision++;
+    return route.fulfill({ status: 409, json: { error: { code: 'revision_changed', message: '公开版本已变更，请刷新后重试' } } });
+  });
+  await page.reload();
+  const trigger = page.getByRole('button', { name: '发布此版本' });
+  const dialog = page.getByRole('dialog');
+  await trigger.click();
+  await expect(dialog).toContainText('大厅当前开放 v1');
+  await expect(dialog.getByLabel('游戏标题')).toBeFocused();
+  await expect(dialog.getByLabel('简介')).toHaveValue('作者填写的简介');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(publishes).toHaveLength(0);
+  await trigger.click();
+  const confirm = dialog.getByRole('button', { name: '确认公开发布' });
+  await dialog.getByLabel('标签（用逗号分隔）').fill('长'.repeat(25));
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('24 个字符');
+  expect(publishes).toHaveLength(0);
+  await dialog.getByLabel('标签（用逗号分隔）').fill('夜场，挑战,夜场');
+  await dialog.getByLabel('简介').fill('面向新手的 45 秒版本');
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toContainText('公开版本已变更');
+  await expect(dialog.getByLabel('简介')).toHaveValue('面向新手的 45 秒版本');
+  expect(publishes).toEqual([{ versionId: id(2, 3), expectedRevision: 3, title: '作者标题',
+    description: '面向新手的 45 秒版本', tags: ['夜场', '挑战'] }]);
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: '返回并刷新版本' }).click();
+  await expect(page.getByRole('link', { name: /试玩大厅版 v2/ })).toBeVisible();
+  expect(publishes).toHaveLength(1);
+});
+
+test('正常发布后同步大厅版本，关闭确认窗口并将焦点交回操作按钮', async ({ page }) => {
+  await studio(page);
+  let published = false;
+  await page.route(`**/api/games/${gameId}`, route => route.fulfill({ json: {
+    id: gameId, title: '星际漫游', description: '收集星星', tags: [], status: published ? 'published' : 'draft',
+    revision: Number(published), publishedVersionId: published ? id(2, 3) : null, playUrl: `/play/${gameId}`,
+  } }));
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    published = true;
+    return route.fulfill({ json: { publishedVersionId: id(2, 3), revision: 1 } });
+  });
+  await page.getByRole('button', { name: '发布此版本' }).click();
+  await page.getByLabel('简介').fill('收集星星');
+  await page.getByRole('button', { name: '确认公开发布' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('发布成功。大厅当前开放 v3。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '编辑发布信息' })).toBeFocused();
+});
+
+test('发布响应丢失后解锁表单并只读核对已发布版本，保留输入且不重复写入', async ({ page }) => {
+  await page.clock.install();
+  await studio(page);
+  let writes = 0;
+  let checked = 0;
+  const published = { id: gameId, title: '星际漫游', description: '收集七颗星', tags: ['解谜'],
+    revision: 1, status: 'published', publishedVersionId: id(2, 3), playUrl: `/play/${gameId}` };
+  await page.route(`**/api/games/${gameId}/publish`, () => {
+    // Simulate a committed write whose HTTP response never reaches the tab.
+    writes++;
+  });
+  await page.route(`**/api/games/${gameId}`, route => {
+    checked++;
+    return route.fulfill({ json: published });
+  });
+  await page.getByRole('button', { name: '发布此版本' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('简介').fill(published.description);
+  await dialog.getByLabel('标签（用逗号分隔）').fill('解谜');
+  await dialog.getByRole('button', { name: '确认公开发布' }).click();
+  await expect.poll(() => writes).toBe(1);
+  await page.clock.fastForward(16_000);
+  await expect(dialog.getByRole('button', { name: '关闭发布表单' })).toBeEnabled();
+  await expect(dialog.getByLabel('简介')).toHaveValue(published.description);
+  await expect(dialog.getByRole('alert')).toContainText('核对大厅版本');
+  expect(checked).toBe(0);
+  await dialog.getByRole('button', { name: '核对大厅版本' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('link', { name: /试玩大厅版 v3/ })).toBeVisible();
+  expect(checked).toBeGreaterThan(0);
+  expect(writes).toBe(1);
+});
+
+test('同一版本改介绍遇到网络故障，核对失败可再查，旧介绍不会被当作成功', async ({ page }) => {
+  await studio(page);
+  let writes = 0;
+  let lookups = 0;
+  const current = { id: gameId, title: '星际漫游', description: '先前的介绍', tags: ['星球'],
+    revision: 3, status: 'published', publishedVersionId: id(2, 3), playUrl: `/play/${gameId}` };
+  await page.route(`**/api/games/${gameId}`, route => {
+    if (writes && ++lookups === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: current });
+  });
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    writes++;
+    return route.abort('connectionreset');
+  });
+  await page.reload();
+  const edit = page.getByRole('button', { name: '编辑发布信息' });
+  await edit.click();
+  const dialog = page.getByRole('dialog');
+  const description = dialog.getByLabel('简介');
+  await description.fill('穿过流星雨');
+  const confirm = dialog.getByRole('button', { name: '确认公开发布' });
+  await confirm.click();
+  const check = dialog.getByRole('button', { name: '核对大厅版本' });
+  await check.click();
+  await expect(dialog.getByRole('alert')).toContainText('暂时无法核对');
+  await check.click();
+  await expect(dialog.getByRole('alert')).toContainText('尚未显示这次修改');
+  await expect(description).toHaveValue('穿过流星雨');
+  await expect(description).toBeEditable();
+  await expect(confirm).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  expect(writes).toBe(1);
+  expect(lookups).toBe(2);
+});

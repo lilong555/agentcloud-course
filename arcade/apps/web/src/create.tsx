@@ -1,5 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ChatAttachment, ChatMessage, CreateJobRequest, CreateJobResponse, GameSpec, HistoryStart, JobStage, PreviewAccess, SSEEvent } from '@arcadeforge/contracts';
 import { limits } from '@arcadeforge/contracts';
@@ -7,8 +6,12 @@ import { api, ApiError, post, problem } from './api.js';
 import type { Game } from './api.js';
 import { Scene } from './scene.js';
 import { CrewDialog } from './crew.js';
-import { createJobPath, draftKey, readCreateEntry, readSession, rememberCreateEntry, writeSession } from './create-session.js';
-import { CreationSteps, Gamepad } from './ui.js';
+import { createJobPath, draftKey, lastProjectTask, readCreateEntry, readSession, rememberCreateEntry, writeSession } from './create-session.js';
+import { CreationSteps } from './ui.js';
+import { Icon, Pilot } from './icons.js';
+import { Publication } from './publication.js';
+import type { PublicationTarget } from './publication.js';
+import { ideas } from './ideas.js';
 
 type Attachment = ChatAttachment;
 interface DraftContent { message: string; attachments: Attachment[]; usage: string }
@@ -22,11 +25,6 @@ interface Job extends CreateJobResponse { stage: JobStage | null; cancelRequeste
   baseVersionId?: string | null; baseVersionNo?: number | null; historyFrom?: HistoryStart | null; gameTitle?: string; requestExcerpt?: string; createdAt?: string }
 const jobText = { pending: '等待创作', running: '创作中', succeeded: '草稿可试玩', failed: '生成失败', canceled: '已停止' };
 const milestones = ['正在构思玩法', '正在制作游戏', '正在准备试玩'];
-const ideas = [
-  { title: '太空闪避', detail: '驾驶飞船，穿过陨石带', message: '做一个躲陨石的太空游戏，用方向键驾驶飞船，收集星星得分，坚持 60 秒获胜。' },
-  { title: '花灯解谜', detail: '翻转花灯，点亮整片夜空', message: '做一个翻转花灯的解谜游戏，点击花灯时切换自己和相邻花灯的亮暗，在限定步数内点亮全部花灯。' },
-  { title: '星星跳跃', detail: '把握时机，跃向下一颗星', message: '做一个靠跳跃收集星星的游戏，点击画面或按空格跳跃，避开障碍，收集 10 颗星星获胜。' },
-];
 const stageMilestone: Record<JobStage, number> = { ingesting: 0, planning: 0, building: 1, static_check: 2,
   browser_check: 2, visual_review: 2, repairing: 2, uploading: 2, finalizing: 2 };
 const completed: Partial<Record<SSEEvent['kind'], Job['status']>> = {
@@ -71,16 +69,22 @@ function creatorReply(text: string) {
   });
 }
 
-function WorkspacePicker({ jobs, gameId }: { jobs: Job[]; gameId?: string }) {
+const WorkspacePicker = memo(function WorkspacePicker({ jobs, gameId, userId }: { jobs: Job[]; gameId?: string; userId: string }) {
   const navigate = useNavigate();
-  // Jobs arrive newest first. Each project opens at its most recent task.
+  // Prefer the running job. Otherwise resume the last visited branch in the
+  // current tab, provided it still belongs to this account and project.
   const projects = new Map<string, Job>();
+  const remembered = new Map<string, string | undefined>();
   for (const job of jobs) {
-    if (!projects.has(job.gameId)) projects.set(job.gameId, job);
+    const current = projects.get(job.gameId);
+    if (!current) remembered.set(job.gameId, lastProjectTask(userId, job.gameId));
+    if (!current || (!active(current) && (active(job) || remembered.get(job.gameId) === job.jobId))) {
+      projects.set(job.gameId, job);
+    }
   }
   if (!projects.size) return null;
-  return <label className="workspace-picker">我的工位
-    <select value={gameId ?? ''} onChange={event => {
+  return <label className="workspace-picker"><span>我的工位</span>
+    <select name="workspace" value={gameId ?? ''} onChange={event => {
       const target = projects.get(event.target.value);
       if (target) navigate(createJobPath(target.gameId, target.jobId));
     }}>
@@ -90,10 +94,28 @@ function WorkspacePicker({ jobs, gameId }: { jobs: Job[]; gameId?: string }) {
       </option>)}
     </select>
   </label>;
-}
+});
 
 function CreateHistory({ jobs, selectedJobId, onSelect }: { jobs: Job[]; selectedJobId?: string; onSelect: () => void }) {
   const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent | FocusEvent) => {
+      if (details.current?.open && !details.current.contains(event.target as Node)) details.current.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !details.current?.open) return;
+      details.current.open = false;
+      details.current.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
   if (!jobs.length) return null;
   return <details className="history" ref={details}>
     <summary className="button subtle">
@@ -143,6 +165,8 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   const requestedJob = query.get('job');
   const newGame = !gameId && query.get('new') === '1';
   const entering = !gameId && !newGame;
+  const selectedIdea = newGame ? ideas.find(idea => idea.id === query.get('idea')) : undefined;
+  const [offer, setOffer] = useState<typeof selectedIdea>();
   const composerKey = draftKey(userId, gameId);
   const versionKey = `${composerKey}:version:${requestedJob ?? ''}`;
   const [composer, setComposer] = useState(() => readSession<ComposerDraft>(composerKey) ?? emptyDraft);
@@ -169,7 +193,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   const dragDepth = useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [publication, setPublication] = useState(false);
+  const [publication, setPublication] = useState<PublicationTarget>();
   const [published, setPublished] = useState('');
   const lastRequest = useRef<{ text: string; id: string } | undefined>(undefined);
   const loadGeneration = useRef(0);
@@ -178,9 +202,9 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   const composeInput = useRef<HTMLTextAreaElement>(null);
   const chatLog = useRef<HTMLDivElement>(null);
   const followChat = useRef(true);
-  const publishTitle = useRef<HTMLInputElement>(null);
   const ready = versions.find(item => item.id === selected && item.status === 'ready');
   const publicVersion = versions.find(item => item.id === game?.publishedVersionId);
+  const [scrolledUp, setScrolledUp] = useState(false);
 
   const refresh = useCallback(async (preferredVersion?: string) => {
     const generation = ++loadGeneration.current;
@@ -232,7 +256,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
 
   useEffect(() => {
     setGame(undefined); setMessages([]); setVersions([]); setSelected(''); setJob(undefined); setCrewOpen(false); setPublished('');
-    setPublication(false); setError('');
+    setPublication(undefined); setError('');
     if (newGame) rememberCreateEntry(userId);
     void refresh();
     return () => { loadGeneration.current++; };
@@ -242,11 +266,22 @@ export function CreateWorkspace({ userId }: { userId: string }) {
     return () => { mounted.current = false; };
   }, []);
 
-  useEffect(() => { followChat.current = true; }, [requestedJob]);
+  useEffect(() => {
+    if (!selectedIdea) return;
+    // The link contains a preset name only. Never replace a draft left in this tab.
+    const previous = composerRef.current;
+    if (previous.message.trim() || previous.attachments.length) {
+      if (previous.message !== selectedIdea.message) setOffer(selectedIdea);
+    } else {
+      updateComposer(value => ({ ...value, message: selectedIdea.message }));
+    }
+    navigate('/create?new=1', { replace: true });
+  }, [selectedIdea, navigate]);
+
+  useEffect(() => { followChat.current = true; setScrolledUp(false); }, [requestedJob]);
   useEffect(() => {
     if (followChat.current && chatLog.current) chatLog.current.scrollTop = chatLog.current.scrollHeight;
   }, [messages, job?.stage, job?.status]);
-  useEffect(() => { if (publication) publishTitle.current?.focus(); }, [publication]);
   useEffect(() => {
     let current = true;
     void api<{ createEnabled: boolean }>('/config').then(data => { if (current) setCreateEnabled(data.createEnabled); }).catch(error => { if (current) setError(problem(error)); });
@@ -315,7 +350,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
     if (composerRef.current.history) return;
     writeSession(versionKey, versionId);
     setSelected(versionId);
-    setPublication(false);
+    setPublication(undefined);
   }
 
   function showDraft(versionId: string) {
@@ -357,7 +392,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
       beforeHistory: previous.beforeHistory ?? { message: previous.message, attachments: previous.attachments, usage: previous.usage, versionId: selected },
     }));
     setSelected(baseVersionId ?? '');
-    setPublication(false);
+    setPublication(undefined);
     setError('');
     composeInput.current?.focus();
   }
@@ -433,23 +468,6 @@ export function CreateWorkspace({ userId }: { userId: string }) {
     finally { setSubmitting(false); }
   }
 
-  async function publish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!gameId || !game || !ready) return;
-    const fields = new FormData(event.currentTarget);
-    setSubmitting(true);
-    setError('');
-    try {
-      const result = await post<{ publishedVersionId: string }>(`/games/${gameId}/publish`, { versionId: ready.id, expectedRevision: game.revision,
-        title: fields.get('title'), description: fields.get('description'), tags: String(fields.get('tags') ?? '').split(/[，,]/).map(value => value.trim()).filter(Boolean),
-      });
-      setPublished(result.publishedVersionId);
-      setPublication(false);
-      void refresh();
-    } catch (error) { setError(problem(error)); }
-    finally { setSubmitting(false); }
-  }
-
   if (entering) return <main id="main-content" tabIndex={-1} className="shell create-page">
     {error ? <div className="notice" role="alert"><p>{error}</p><button className="button subtle" onClick={() => { setError(''); void refresh(); }}>重试</button></div>
       : <div className="notice" role="status">正在打开创作台…</div>}
@@ -461,13 +479,19 @@ export function CreateWorkspace({ userId }: { userId: string }) {
       stop={() => void stopJob(job.jobId)} retry={() => void send(job.jobId)} /> : null;
 
   return <main id="main-content" tabIndex={-1} className="shell create-page">
-    <header className="create-heading"><div><h1>{ready?.gameSpec?.title || (game?.status === 'published' ? game.title : '创作台')}</h1></div>
+    <header className="create-heading">
+      <div className="project-title">
+        <h1>{ready?.gameSpec?.title || (game?.status === 'published' ? game.title : gameId ? '创作台' : '新建游戏')}</h1>
+        {ready && <span className="project-badge" data-public={ready === publicVersion}>
+          {ready === publicVersion ? '已发布' : '草稿'} v{ready.versionNo}
+        </span>}
+      </div>
+      <CreationSteps compact current={publication || (ready && ready.id === game?.publishedVersionId) ? 2 : ready || running ? 1 : 0} />
       <div className="workspace-actions">
-        <WorkspacePicker jobs={jobs} gameId={gameId} />
-        {gameId && <Link className="button subtle" to="/create?new=1">新建游戏</Link>}
+        <WorkspacePicker jobs={jobs} gameId={gameId} userId={userId} />
+        {gameId && <Link className="button subtle" to="/create?new=1"><Icon name="plus" size={16} />新建游戏</Link>}
       </div>
     </header>
-    <CreationSteps compact current={publication || (ready && ready.id === game?.publishedVersionId) ? 2 : ready || busy ? 1 : 0} />
     <nav className="studio-jump" aria-label="创作区域"><a href="#studio-conversation">编写玩法</a><a href="#studio-stage">查看草稿{ready ? ` v${ready.versionNo}` : ''}</a></nav>
     {createEnabled === false && <div className="notice">本环境的创作模型尚未配置。已发布游戏仍可试玩。</div>}
     {error && <div className="notice error-inline" role="alert">{error}</div>}
@@ -475,22 +499,27 @@ export function CreateWorkspace({ userId }: { userId: string }) {
     <div className="studio">
       <section id="studio-conversation" tabIndex={-1} className="conversation" aria-label="创作对话">
         <header className="studio-panel-header">
-          <h2>主创对话</h2>
+          <h2><Icon name="chat" />主创对话</h2>
           <div className="crew-tools">
-            {job && <button type="button" className="button subtle crew-open" onClick={() => setCrewOpen(true)}>创作现场</button>}
+            {job && <button type="button" className="button subtle crew-open" onClick={() => setCrewOpen(true)}><Icon name="crew" size={16} />创作现场</button>}
             <CreateHistory jobs={gameId ? jobs.filter(item => item.gameId === gameId) : jobs} selectedJobId={currentJobId} onSelect={cancelHistory} />
           </div>
         </header>
+        <div className="chat-scroll">
         <div ref={chatLog} className="chat-log" aria-label="聊天记录" onScroll={event => {
           const element = event.currentTarget;
           followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 72;
+          setScrolledUp(!followChat.current);
         }}>
-          {messages.length === 0 && <div className="chat-empty"><strong>想做什么游戏？</strong><p>从一个点子开始，也可以选个灵感再改写。</p>
-            {!gameId && !message.trim() && <div className="idea-starters">{ideas.map(idea =>
+          {messages.length === 0 && <div className="chat-empty"><strong>{gameId ? '主创对话' : '想做什么游戏？'}</strong>
+            <p>{gameId ? '在下方发送玩法或修改要求。' : '选一个灵感作为起点，或直接写下玩法。'}</p>
+            {!gameId && !offer && !message.trim() && <div className="idea-starters">{ideas.map(idea =>
               <button key={idea.title} type="button" className="button subtle" onClick={() => {
                 updateComposer(previous => ({ ...previous, message: idea.message }));
                 composeInput.current?.focus();
-              }}><strong>{idea.title}</strong><span>{idea.detail}</span></button>)}</div>}
+              }}>
+                <strong>{idea.title}</strong><span>{idea.detail}</span><Icon name="expand" size={17} />
+              </button>)}</div>}
           </div>}
           {messages.map(item => <Fragment key={item.id}><article className={`chat-message ${item.role}`} data-history-selected={composer.history?.messageId === item.id || undefined}
             aria-label={`${item.role === 'user' ? '你的要求' : '主创回复'}${item.versionNo ? ` · v${item.versionNo}` : ''}`}>
@@ -512,11 +541,27 @@ export function CreateWorkspace({ userId }: { userId: string }) {
           </article>{item.id === jobMessage?.id && progress}</Fragment>)}
           {!jobMessage && progress}
         </div>
+        {scrolledUp && <button type="button" className="jump-recent button subtle" onClick={() => {
+          if (chatLog.current) chatLog.current.scrollTop = chatLog.current.scrollHeight;
+          followChat.current = true;
+          setScrolledUp(false);
+          composeInput.current?.focus({ preventScroll: true });
+        }}>回到最新消息</button>}
+        </div>
         <form className="composer" data-dragging={dragging || undefined} onSubmit={event => { event.preventDefault(); void send(); }}
           onDragEnter={event => { event.preventDefault(); if (event.dataTransfer.types.includes('Files') && createEnabled && !busy && !uploading && !submitting) { dragDepth.current++; setDragging(true); } }}
           onDragOver={event => event.preventDefault()} onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }}
           onDrop={event => { event.preventDefault(); dragDepth.current = 0; setDragging(false); void uploadSelected(event.dataTransfer.files); }}>
           {dragging && <div className="drop-hint">松开以添加图片或规则文档</div>}
+          {offer && <div className="idea-offer">
+            <span>已保留原草稿，要追加「{offer.title}」吗？</span>
+            <button className="button text-button" type="button" disabled={message.length + offer.message.length + 1 > 12000} onClick={() => {
+              updateComposer(previous => ({ ...previous, message: [previous.message, offer.message].filter(Boolean).join('\n') }));
+              setOffer(undefined);
+              composeInput.current?.focus();
+            }}>追加灵感</button>
+            <button className="button text-button" type="button" onClick={() => setOffer(undefined)}>忽略</button>
+          </div>}
           {composer.history ? <section className="composer-history" aria-label="历史创作起点">
             <div><strong>{composer.history.mode === 'edit' ? '编辑历史要求' : '从这次回复继续'}{composer.history.sourceVersionNo ? ` · v${composer.history.sourceVersionNo}` : ''}</strong></div>
             <p className="history-excerpt">{composer.history.excerpt}</p>
@@ -524,14 +569,14 @@ export function CreateWorkspace({ userId }: { userId: string }) {
           </section> : ready && <p className="composer-base">基于 v{ready.versionNo} · {ready.gameSpec?.title || game?.title}
             {versions.some(version => version.status === 'ready' && version.versionNo > ready.versionNo) && <button type="button" className="button text-button"
               onClick={() => selectVersion(versions.filter(version => version.status === 'ready').sort((a, b) => b.versionNo - a.versionNo)[0].id)}>使用最新草稿</button>}</p>}
-          <label className="composer-field">玩法说明<textarea name="message" autoComplete="off" aria-describedby="composer-hint" ref={composeInput} value={message}
+          <label className="composer-field"><span className="sr-only">玩法说明</span><textarea name="message" autoComplete="off" aria-describedby="composer-hint" ref={composeInput} value={message}
             onChange={event => updateComposer(previous => ({ ...previous, message: event.target.value }))}
             onKeyDown={event => {
               if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 if (createEnabled && message.trim() && !busy && !submitting && !uploading) event.currentTarget.form?.requestSubmit();
               }
-            }} maxLength={12000} placeholder="例如：驾驶飞船躲开陨石，收集 10 颗星星获胜…" rows={4} required/></label>
+            }} maxLength={12000} placeholder={ready ? '写下修改要求，例如把倒计时改为 45 秒…' : '描述玩法，例如驾驶飞船躲开陨石，收集 10 颗星星获胜…'} rows={3} required/></label>
           {otherActiveJob && <p className="composer-base">创作任务正在进行，完成后可提交。<Link to={createJobPath(otherActiveJob.gameId, otherActiveJob.jobId)}>查看进度 ↗</Link></p>}
           {attachments.length > 0 && <ul className="attachment-list" aria-label="已添加附件">{attachments.map(attachment => <li key={attachment.assetId}>
             {attachment.kind === 'image' ? <img src={`/api/assets/${attachment.assetId}/content`} alt="" width="40" height="40" /> : <span className="attachment-file" aria-hidden="true">文</span>}
@@ -540,47 +585,48 @@ export function CreateWorkspace({ userId }: { userId: string }) {
           </li>)}</ul>}
           {uploadStatus && <p className="upload-status" role="status">{uploadStatus}</p>}
           {attachmentError && <p id="attachment-error" className="error-inline" role="alert">{attachmentError}</p>}
-          <div className="composer-tools"><label className="file-picker button subtle">{uploading ? '上传中…' : '添加附件'}
-            <input type="file" multiple aria-invalid={Boolean(attachmentError)} aria-describedby={`attachment-hint${attachmentError ? ' attachment-error' : ''}`} disabled={!createEnabled || uploading || submitting || busy || attachments.length >= limits.imageCount + limits.documentCount}
+          <div className="composer-tools"><label className="file-picker button subtle"><Icon name="attach" size={16} />{uploading ? '上传中…' : '添加附件'}
+            <input type="file" name="attachments" multiple aria-invalid={Boolean(attachmentError)} aria-describedby={`attachment-hint${attachmentError ? ' attachment-error' : ''}`} disabled={!createEnabled || uploading || submitting || busy || attachments.length >= limits.imageCount + limits.documentCount}
               accept=".png,.jpeg,.jpg,.webp,.md,.txt,.json" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void uploadSelected(files); }} />
-          </label><select aria-label="图片用途" title="图片用途" value={usage} onChange={event => updateComposer(previous => ({ ...previous, usage: event.target.value }))}>
+          </label><select name="imageUsage" aria-label="图片用途" title="图片用途" value={usage} onChange={event => updateComposer(previous => ({ ...previous, usage: event.target.value }))}>
             <option>参考素材</option><option>作为游戏内贴图</option><option>风格参考</option>
           </select>
             <div className="composer-actions">
               {composer.history && <button type="button" className="button subtle" disabled={submitting || uploading} onClick={cancelHistory}>取消</button>}
-              <button className="button primary" disabled={!createEnabled || !message.trim() || busy || submitting || uploading}>{submitting ? '正在发送…'
+              <button className="button primary" disabled={!createEnabled || !message.trim() || busy || submitting || uploading}><Icon name="send" size={16} />{submitting ? '正在发送…'
                 : composer.history?.mode === 'edit' ? '保存并重新生成' : composer.history ? '继续创作' : '发送创作'}</button>
             </div></div>
           <div className="composer-hints"><p id="composer-hint">Enter 换行 · Ctrl / ⌘ + Enter 发送</p><details><summary>附件说明</summary><p id="attachment-hint">图片可用作游戏贴图或配色参考。模型读取尺寸、颜色和用途，试玩后核对截图采样与操作结果。支持拖放。最多 5 张 PNG / JPEG / WebP 图片（每张 5 MiB），3 份 MD / TXT / JSON 文档（每份 256 KiB）。</p></details></div>
         </form>
       </section>
       <section id="studio-stage" className="studio-stage" ref={stagePanel} tabIndex={-1} aria-label="草稿舞台">
-        <header className="studio-panel-header"><h2>草稿舞台</h2>{versions.length > 0 && <label>版本 <select value={selected} disabled={Boolean(composer.history)} onChange={event => selectVersion(event.target.value)}>
+        <header className="studio-panel-header"><h2><Icon name="monitor" />草稿舞台</h2>{versions.length > 0 && <label>版本 <select name="version" value={selected} disabled={Boolean(composer.history)} onChange={event => selectVersion(event.target.value)}>
           <option value="" disabled>选择可玩版本</option>{versions.map(version => <option value={version.id} key={version.id} disabled={version.status !== 'ready'}>
             {`v${version.versionNo} · ${version.id === game?.publishedVersionId ? '已发布' : version.status === 'ready' ? '草稿' : version.status === 'failed' ? '失败' : '生成中'}`}
           </option>)}
         </select></label>}</header>
         <div className="studio-stage-body">
           {gameId && preview && preview.versionId === selected ? <Scene key={selected} gameId={gameId} access={preview.access} />
-            : <div className="studio-empty"><Gamepad /><strong>{ready ? '准备你的游戏舞台' : busy ? '创意正在变成游戏' : '你的下一款作品，从这里开始'}</strong><p>{previewError || (ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : '草稿完成后可在这里试玩。')}</p>
+            : <div className="studio-empty" data-loading={busy || Boolean(ready && !previewError)}><Pilot /><strong>{ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
               {previewError && <button className="button subtle" onClick={() => setPreviewReload(value => value + 1)}>重试预览</button>}</div>}
           {ready && <div className="publish-tools">
-            <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={submitting} aria-expanded={publication} aria-controls="publication-form" onClick={() => setPublication(value => !value)}>
-              {publication ? '关闭发布表单' : ready === publicVersion ? '编辑发布信息' : '发布此版本'}
+            <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={submitting || !game} aria-haspopup="dialog" onClick={() => game && setPublication({ game, version: ready, publicNumber: publicVersion?.versionNo })}>
+              <Icon name="publish" size={16} />
+              {ready === publicVersion ? '编辑发布信息' : '发布此版本'}
             </button>
-            {ready !== publicVersion && <span className="publish-hint">试玩满意后，将 v{ready.versionNo} 分享到大厅</span>}
+            {ready !== publicVersion && <span className="publish-hint">{publicVersion ? `正在预览 v${ready.versionNo}，大厅仍是 v${publicVersion.versionNo}` : `发布后，玩家可以在大厅试玩 v${ready.versionNo}`}</span>}
             {publicVersion && game?.playUrl && <Link className="published-link" to={game.playUrl} target="_blank" rel="noreferrer">
-              试玩大厅版 v{publicVersion.versionNo} ↗
+              试玩大厅版 v{publicVersion.versionNo} <Icon name="expand" size={16} />
             </Link>}
           </div>}
           {published && published === ready?.id && published === publicVersion?.id &&
             <p className="published-message" role="status">发布成功。大厅当前开放 v{publicVersion.versionNo}。</p>}
-          {publication && ready && <form id="publication-form" key={ready.id} className="publication" onSubmit={event => void publish(event)}>
-            <label>游戏标题<input ref={publishTitle} name="title" autoComplete="off" required maxLength={100} defaultValue={ready === publicVersion ? game?.title : ready.gameSpec?.title ?? game?.title} /></label>
-            <label>简介<textarea name="description" required maxLength={500} defaultValue={ready === publicVersion ? game?.description : ready.gameSpec?.summary ?? game?.description} /></label>
-            <label>标签（用逗号分隔）<input name="tags" autoComplete="off" defaultValue={game?.tags.join(', ') || ready.gameSpec?.genre} /></label>
-            <button className="button primary" disabled={submitting}>{submitting ? '正在发布…' : '确认公开发布'}</button>
-          </form>}
+          {publication && <Publication {...publication}
+            close={(id, reload) => {
+              setPublication(undefined);
+              if (id) setPublished(id);
+              if (reload) void refresh(id);
+            }} />}
         </div>
       </section>
     </div>
