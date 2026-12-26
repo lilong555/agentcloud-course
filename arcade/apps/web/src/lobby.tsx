@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api, problem } from './api.js';
 import type { Game } from './api.js';
-import { Icon } from './icons.js';
+import { Icon, PixelStar } from './icons.js';
 import { Gamepad } from './ui.js';
+import { HarborNight, HarborTitle, harborId, useSceneryMotion } from './harbor.js';
 import harbor from './art/harbor.png';
 import lunar from './art/lunar.png';
 import garden from './art/garden.png';
@@ -13,7 +14,7 @@ import messenger from './art/messenger.png';
 
 // Only these games have custom posters. Focus or hover reveals the published screenshot.
 const artwork = new Map([
-  ['d5dcac35-9994-471e-935e-a7dca63bbf62', harbor],
+  [harborId, harbor],
   ['4b7f3acf-1dda-4e45-b259-3d10b58cc0c2', runner],
   ['742b4b71-7e55-4ed8-9881-4c99d60fffef', messenger],
   ['e89decc9-3624-42c3-9274-a52876e40566', lunar],
@@ -110,38 +111,48 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
   const [pick, setPick] = useState(0);
   const index = pick % games.length;
   const game = games[index];
+  const isHarbor = game.id === harborId && game.title === '点亮星港';
+  const comma = game.description.indexOf('，');
+  const splitCaption = isHarbor && comma > 0 && comma < 17 && game.description.length - comma < 18;
+  const motion = useSceneryMotion();
   function cycle(offset: number) {
     setPick(current => (current + offset + games.length) % games.length);
   }
 
-  return <section className="hero" aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
+  return <section className="hero" data-harbor={isHarbor} aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
     if (event.altKey || event.ctrlKey || event.metaKey || games.length < 2) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault(); cycle(event.key === 'ArrowRight' ? 1 : -1);
     }
   }}>
-    <div key={game.id} className="hero-scene"><Artwork large game={game} /></div>
-    <div className="hero-copy">
-      <span className="feature-label"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M7 0h2v2h1v3h5v1h1v2h-2v2h-2v2h1v3h-3v-1H9v-1H7v1H6v1H3v-3h1v-2H2V8H0V6h1V5h5V2h1Z" /></svg>精选游戏</span>
-      <div aria-live="polite" aria-atomic="true" className="hero-info">
-        <p className="feature-title" title={game.title}>{game.title}</p>
-        <p className="feature-description">{game.description}</p>
+    <div key={game.id} className="hero-scene">{isHarbor ? <HarborNight paused={motion.paused} /> : <Artwork large game={game} />}</div>
+    <div className="hero-inner shell">
+      <div className="hero-copy">
+        <span className="feature-label"><PixelStar />精选游戏</span>
+        <div aria-live="polite" aria-atomic="true" className="hero-info">
+          <p className="feature-title" title={game.title}>{isHarbor ? <><span className="sr-only">{game.title}</span><HarborTitle /></> : game.title}</p>
+          <p className="feature-description">{splitCaption
+            ? <>{game.description.slice(0, comma + 1)}<br />{game.description.slice(comma + 1)}</>
+            : game.description}</p>
+        </div>
+        <div className="actions">
+          <Link to={game.playUrl} state={{ lobby: from }} aria-label={`试玩${game.title}`} className="button primary">
+            <Icon name="play" size={19} filled />立即试玩
+          </Link>
+          <Favorite game={game} library={library} />
+        </div>
       </div>
-      <div className="actions">
-        <Link to={game.playUrl} state={{ lobby: from }} aria-label={`试玩${game.title}`} className="button primary">
-          <Icon name="play" size={19} filled />立即试玩
-        </Link>
-        <Favorite game={game} library={library} />
-      </div>
+      {(games.length > 1 || (isHarbor && motion.control)) && <div className="hero-nav">
+        {isHarbor && motion.control}
+        {games.length > 1 && <>
+          <button className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
+          <div className="hero-pages">{games.map((item, i) =>
+            <button key={item.id} type="button" title={item.title} onClick={() => setPick(i)}
+              aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
+          <button className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
+        </>}
+      </div>}
     </div>
-    {games.length > 1 && <div className="hero-nav">
-      <div className="hero-pages">{games.map((item, i) =>
-        <button key={item.id} type="button" title={item.title} onClick={() => setPick(i)}
-          aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
-      <button className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
-      <button className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
-    </div>}
   </section>;
 }
 
@@ -213,12 +224,12 @@ export function Lobby() {
     setParams(update, { replace: true });
   }
 
-  return <main id="main-content" tabIndex={-1} className="shell lobby">
+  return <main id="main-content" tabIndex={-1} className="lobby">
     {games?.length ? <Spotlight games={games.slice(0, 6)} library={library} from={location.search} />
       : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
-    <section className="gallery" aria-labelledby="gallery-title">
+    <section className="gallery shell" aria-labelledby="gallery-title">
       <div className="section-heading">
-        <h1 id="gallery-title" tabIndex={-1}>游戏大厅</h1>
+        <h1 id="gallery-title" tabIndex={-1}><PixelStar />游戏大厅</h1>
         <div className="library-filter">
           <div className="search-box">
             <Icon name="search" size={19} />

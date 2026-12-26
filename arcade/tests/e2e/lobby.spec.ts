@@ -171,3 +171,31 @@ test('六款游戏的封面均可加载，键盘可轮换到第六款并回到�
   const positions = await covers.evaluateAll(items => items.map(image => image.getBoundingClientRect().y));
   expect(new Set(positions).size).toBe(2);
 });
+
+test('星港夜景支持暂停、记住偏好、减少动态效果和手机竖屏', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: '精选游戏' });
+  await expect(hero.locator('.hero-info')).toBeVisible();
+  const star = hero.getByRole('button', { name: /推荐第 .*点亮星港/ });
+  if (!await hero.locator('.harbor-night').isVisible()) await star.click();
+  const beam = hero.locator('.beacon-ray');
+  await expect(beam).toHaveCSS('animation-play-state', 'running');
+  await hero.getByRole('button', { name: '暂停背景动画' }).click();
+  await expect(beam).toHaveCSS('animation-play-state', 'paused');
+  await page.reload();
+  await expect(hero.locator('.hero-info')).toBeVisible();
+  if (!await hero.locator('.harbor-night').isVisible()) await star.click();
+  await expect(beam).toHaveCSS('animation-play-state', 'paused');
+  await hero.getByRole('button', { name: '播放背景动画' }).click();
+  await expect(beam).toHaveCSS('animation-play-state', 'running');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(beam).toHaveCSS('animation-name', 'none');
+  await expect(hero.getByRole('button', { name: /背景动画/ })).toHaveCount(0);
+  for (const width of [320, 390, 768, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(hero.getByRole('link', { name: '试玩点亮星港' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+});
