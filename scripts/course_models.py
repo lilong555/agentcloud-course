@@ -8,6 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
+ARCADE_PAGE = MODELS / "arcade.md"
+ARCADE_BLOCK = re.compile(r"^(\[可编辑图源\]\((arcade/[a-z0-9-]+\.mmd)\)\n\n```mermaid\n).*?^```$", re.M | re.S)
 
 
 def load_models():
@@ -35,18 +37,52 @@ def elements(diagram):
     return set()
 
 
+def arcade_diagrams():
+    """Read the proposed scope separately from the published SRS catalog."""
+    srs = ROOT / "docs/course/SRS_v1.1.md"
+    rows = re.findall(r"^\| (US-\d+) · M[12] [^|]+\| (FR-\d+) · \[(UC-\d+)\]\([^)]+\) · ([^|]+) \|.*$",
+                      srs.read_text(encoding="utf-8"), re.M)
+    for index in range(3):
+        assert len({row[index] for row in rows}) == len(rows), f"{srs.name} 有重复的故事、需求或用例"
+    use_cases = {row[2] for row in rows}
+    overview = (MODELS / "arcade/use-cases.mmd").read_text(encoding="utf-8")
+    assert use_cases and use_cases == set(re.findall(r"UC-\d+", overview)), "游戏工位用例图与 SRS 不一致"
+    kinds = {"use-cases": "flowchart", "domain": "class", "job": "state",
+             "architecture": "flowchart", "data": "er", "deployment": "flowchart"}
+    diagrams = [{"id": name.upper(), "kind": kind, "path": f"arcade/{name}.mmd"} for name, kind in kinds.items()]
+    domain = elements(next(d for d in diagrams if d["kind"] == "class"))
+    assert {name for *_, names in rows for name in names.split("、")} == domain, "游戏工位领域类与故事映射不一致"
+    for diagram in diagrams:
+        if diagram["kind"] == "state":
+            diagram["object"] = "DOMAIN.Job"
+    for case in sorted(use_cases):
+        diagrams.append({"id": case, "use_case": case, "kind": "sequence", "path": f"arcade/{case.lower()}.mmd"})
+    return diagrams
+
+
+def arcade_view():
+    page = ARCADE_PAGE.read_text(encoding="utf-8")
+    paths = [match[2] for match in ARCADE_BLOCK.finditer(page)]
+    assert sorted(paths) == sorted(d["path"] for d in arcade_diagrams()), "游戏工位图源与阅读页未一一对应"
+    def include(match):
+        source = (MODELS / match[2]).read_text(encoding="utf-8").rstrip()
+        return match[1] + source + "\n```"
+    return ARCADE_BLOCK.sub(include, page)
+
+
 def validate_models(data, use_cases):
     diagrams = data["diagrams"]
-    by_id = {d["id"]: d for d in diagrams}
-    assert len(by_id) == len(diagrams), "模型编号重复"
-    paths = {d["path"] for d in diagrams}
-    assert len(paths) == len(diagrams), "模型源文件重复"
+    sources = diagrams + arcade_diagrams()
+    by_id = {d["id"]: d for d in sources}
+    assert len(by_id) == len(sources), "模型编号重复"
+    paths = {d["path"] for d in sources}
+    assert len(paths) == len(sources), "模型源文件重复"
     assert paths == {str(p.relative_to(MODELS)) for p in MODELS.rglob("*.mmd")}, "模型目录与索引不一致"
     assert set(data["use_cases"]) == use_cases, "模型映射遗漏用例或存在未知用例"
     sequences = [d for d in diagrams if d["kind"] == "sequence"]
     assert len(sequences) == len(use_cases), "每个用例需要一张顺序图"
     assert {d["use_case"] for d in sequences} == use_cases
-    member_ids = {d["id"]: elements(d) for d in diagrams}
+    member_ids = {d["id"]: elements(d) for d in sources}
 
     def check_reference(reference):
         identifier, separator, member = reference.partition(".")
@@ -67,11 +103,12 @@ def validate_models(data, use_cases):
     all_classes = set().union(*(member_ids[d["id"]] for d in diagrams if d["kind"] == "class"))
     assert all_classes == covered_classes, f"存在无用例依据的类：{all_classes - covered_classes}"
 
-    for diagram in diagrams:
+    for diagram in sources:
         source = (MODELS / diagram["path"]).read_text(encoding="utf-8")
         assert diagram["id"] in source.splitlines()[0], diagram["path"]
         kind = diagram["kind"]
-        declaration = {"class": "classDiagram", "state": "stateDiagram-v2", "sequence": "sequenceDiagram"}[kind]
+        declaration = {"class": "classDiagram", "state": "stateDiagram-v2", "sequence": "sequenceDiagram",
+                       "flowchart": "flowchart", "er": "erDiagram"}[kind]
         assert declaration in source, diagram["path"]
         if kind == "state":
             check_reference(diagram["object"])
@@ -117,7 +154,7 @@ def validate_models(data, use_cases):
 
 
 def render_views(data):
-    result = {}
+    result = {ARCADE_PAGE: arcade_view()}
     for kind, filename, title in [
         ("class", "classes", "领域类图"),
         ("state", "states", "对象状态图"),
@@ -157,7 +194,8 @@ def main():
             path.write_text(expected, encoding="utf-8")
         else:
             assert path.read_text(encoding="utf-8") == expected, f"请重新生成 {path.relative_to(ROOT)}"
-    print(f"PASS: {len(data['diagrams'])} diagrams, {len(classes)} domain classes, {len(use_cases)} use cases; state reachability and references valid")
+    print(f"PASS: SRS v1.0: {len(data['diagrams'])} diagrams, {len(classes)} domain classes, {len(use_cases)} use cases")
+    print(f"PASS: ArcadeForge: {len(arcade_diagrams())} diagrams; state reachability, source views and references valid")
 
 
 if __name__ == "__main__":

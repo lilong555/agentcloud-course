@@ -1,0 +1,12 @@
+%% UC-19 · 浏览大厅
+sequenceDiagram
+  actor P as 访客
+  participant W as 大厅
+  participant A as 游戏服务
+  participant D as PostgreSQL
+  P->>W: 打开大厅或查看更多
+  W->>A: 按偏移量请求作品
+  A->>D: 查公开且版本可用的作品
+  D-->>A: 按发布时间排序的游戏
+  A-->>W: 卡片、封面地址与下一页位置
+  W-->>P: 展示可玩作品

@@ -1,0 +1,24 @@
+%% USE-CASES · 用例图
+flowchart LR
+  Guest[访客]
+  Author[创作者]
+  subgraph Product[ArcadeForge 游戏工位]
+    Login([UC-18 登录与访问])
+    Lobby([UC-19 浏览大厅])
+    Play([UC-20 试玩与重开])
+    Submit([UC-21 提交创作])
+    Team([UC-22 分工与复验])
+    Release([UC-23 基于旧稿修改并发布])
+  end
+  Model[模型服务]
+  Check[独立浏览器]
+  Guest --- Lobby
+  Guest --- Play
+  Author --- Login
+  Author --- Submit
+  Author --- Team
+  Author --- Release
+  Release -. 从历史继续 .-> Submit
+  Submit -. 受理后制作 .-> Team
+  Team --- Model
+  Team --- Check

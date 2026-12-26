@@ -167,4 +167,4 @@ make bootstrap
 make demo
 ```
 
-上述命令完成本机确定性模型与 VOLUMES 文件恢复的 HTTP 演示。`make check` 核验契约、竞态和构建；`make upstream` 后运行 `make verify-delivery` 核验上游还原；`make evidence-audit` 核验证据引用与归档。真实 Kind／gVisor、原生 Rust 与 CPU Mocker 配对、故障及 GPU 各有独立执行入口，结果保存源码 SHA、种子、配置、失败分母和清理报告。[完整运行入口](../README.md#一键运行与复核) · [规模配对](V2_EVALUATION.md#复现) · [GPU 复现](GPU_VALIDATION.md)
+上述命令完成本机确定性模型与 VOLUMES 文件恢复的 HTTP 演示。`make check` 核验契约、竞态和构建；`make upstream` 后运行 `make verify-delivery` 核验上游还原；`make evidence-audit` 核验证据引用与归档。真实 Kind／gVisor、原生 Rust 与 CPU Mocker 配对、故障及 GPU 各有独立执行入口，结果保存源码 SHA、种子、配置、失败分母和清理报告。[完整运行入口](../README.upstream.md#一键运行与复核) · [规模配对](V2_EVALUATION.md#复现) · [GPU 复现](GPU_VALIDATION.md)

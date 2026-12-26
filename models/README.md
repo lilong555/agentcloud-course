@@ -1,5 +1,9 @@
 # AgentCloud · 分析模型
 
+**ArcadeForge 游戏工位**　[用例、类图、状态与逐用例顺序图](arcade.md) · [系统架构与接口](arcade.md#系统架构) · [数据模型](arcade.md#数据模型) · [部署拓扑](arcade.md#部署图) · [12 份图源](arcade/)
+
+## SRS v1.0 基线
+
 **16 项需求，17 个用例，24 张分析图。** 本目录以 [SRS v1.0](../docs/course/SRS.md) 为需求基线，描述个人用户如何管理多个任务、共享执行资源、保存现场并查回结果。
 
 [第 12 周交付](../docs/course/WEEK12.md) · [六分钟讲解稿](../docs/course/WEEK12_BRIEFING.md) · [需求追溯矩阵](../docs/course/TRACEABILITY.md) · [模型评审](../docs/course/MODEL_REVIEW.md)
@@ -26,7 +30,7 @@
 
 ## 生成与核验
 
-`.mmd` 是图形唯一编辑源，[catalog.json](catalog.json) 保存模型编号、用例与元素引用；阅读页和追溯矩阵由脚本生成。
+`.mmd` 是图形编辑源。[catalog.json](catalog.json) 保存 v1.0 模型编号、用例与元素引用。游戏工位的领域类与用例对应关系见 [v1.1 故事表](../docs/course/SRS_v1.1.md#新增故事与验收)。渲染脚本同步两组模型的图源和阅读页。
 
 ```bash
 python3 scripts/course_models.py render
@@ -45,9 +49,10 @@ curl -fSL --retry 1 --connect-timeout 15 --max-time 90 \
   https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js \
   -o artifacts/course-models/mermaid-11.12.2.min.js
 node scripts/render_course_models.mjs
+node scripts/render_course_models.mjs --arcade
 ```
 
-脚本核对 Mermaid 固定 SHA-256，生成 `artifacts/course-models/index.html`、24 张独立 SVG 和 `render-report.json`。双击 HTML 即可离线展示；点击“打开完整图”查看原尺寸。浏览器可通过 `CHROME_BIN` 指定，已有 Mermaid 文件可通过 `MERMAID_BUNDLE` 指定。准备完成后，渲染和浏览均使用本地文件。
+脚本核对 Mermaid 固定 SHA-256。基线的 24 张图位于 `artifacts/course-models/index.html`，游戏工位的 12 张图位于 `artifacts/course-models/arcade/index.html`。两组分别保存独立 SVG 和 `render-report.json`。双击 HTML 即可离线展示，点击“打开完整图”查看原尺寸。可用 `CHROME_BIN` 指定浏览器，`MERMAID_BUNDLE` 指定已有的 Mermaid 文件。
 
 ## 阅读范围
 

@@ -9,13 +9,26 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const output = resolve(process.env.COURSE_MODELS_OUTPUT || join(root, 'artifacts/course-models'));
-const bundle = resolve(process.env.MERMAID_BUNDLE || join(output, 'mermaid-11.12.2.min.js'));
+const arcade = process.argv.includes('--arcade');
+const base = resolve(process.env.COURSE_MODELS_OUTPUT || join(root, 'artifacts/course-models'));
+const output = arcade ? join(base, 'arcade') : base;
+const bundle = resolve(process.env.MERMAID_BUNDLE || join(base, 'mermaid-11.12.2.min.js'));
 const expectedHash = 'd0830a6c05546e9edb8fe20a8f545f3e0dc7c4c3134d584bad9c13a99d7a71e0';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 if (hash(await readFile(bundle)) !== expectedHash) throw new Error('Mermaid 11.12.2 bundle SHA-256 mismatch');
-const catalog = JSON.parse(await readFile(join(root, 'models/catalog.json'), 'utf8'));
+async function arcadeCatalog() {
+  const page = await readFile(join(root, 'models/arcade.md'), 'utf8');
+  const diagrams = [];
+  for (const [, title, key] of page.matchAll(/^## (.+)\n\n\[可编辑图源\]\(arcade\/([a-z0-9-]+)\.mmd\)/gm)) {
+    const id = key.toUpperCase();
+    diagrams.push({ id, kind: key.startsWith('uc-') ? 'sequence' : 'arcade',
+      title: title.startsWith(id + ' ') ? title.slice(id.length + 1) : title, path: `arcade/${key}.mmd` });
+  }
+  if (!diagrams.length || diagrams.length !== page.match(/^```mermaid$/gm)?.length) throw new Error('请先核对游戏工位图源和阅读页');
+  return { diagrams };
+}
+const catalog = arcade ? await arcadeCatalog() : JSON.parse(await readFile(join(root, 'models/catalog.json'), 'utf8'));
 await mkdir(output, { recursive: true });
 const temporary = await mkdtemp(join(tmpdir(), 'agentcloud-models-'));
 let chrome, socket;
@@ -89,7 +102,13 @@ try {
     console.log(`PASS ${diagram.id} ${result.viewBox}`);
   }
   const toc = catalog.diagrams.map(d => `<a href="#${d.id}">${d.id} · ${escape(d.title)}</a>`).join('');
-  await writeFile(join(output, 'index.html'), `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgentCloud · 第12周分析模型</title><style>body{margin:0;background:#f5f7f5;color:#203b33;font:17px/1.7 Arial,"Droid Sans Fallback",sans-serif}main{max-width:1440px;margin:auto;padding:42px 28px}h1{font-size:38px;letter-spacing:-1px}h2{font-size:26px;margin:4px 0}.eyebrow{font-size:13px;letter-spacing:2px;color:#537365}a{color:#24644f}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:7px 24px;margin:24px 0}section{background:white;border:1px solid #dce6df;border-radius:16px;padding:24px;margin:24px 0;scroll-margin-top:16px}.diagram{overflow:auto;padding:20px 0}.diagram svg{max-width:100%;height:auto;display:block;margin:auto}@media print{nav{display:none}section{break-before:page;border:0}.diagram{overflow:visible}}@media(max-width:600px){main{padding:20px 12px}section{padding:16px}.diagram svg{max-width:none}h1{font-size:28px}}</style><main id="top"><p class="eyebrow">AGENTCLOUD · SOFTWARE ENGINEERING · WEEK 12</p><h1>从需求到分析模型</h1><p>SRS v1.0 · 16 项需求 · 17 个用例 · 24 张图。类图描述对象职责，状态图描述变化，顺序图描述一次协作。</p><nav>${toc}</nav>${cards.join('')}</main></html>`);
+  const title = arcade ? 'ArcadeForge · 游戏工位分析与设计' : 'AgentCloud · 第12周分析模型';
+  const label = arcade ? 'ARCADEFORGE · SOFTWARE ENGINEERING' : 'AGENTCLOUD · SOFTWARE ENGINEERING · WEEK 12';
+  const heading = arcade ? '从游戏创意到试玩与发布' : '从需求到分析模型';
+  const description = arcade
+    ? `SRS v1.1 评审稿 · ${catalog.diagrams.length} 张图。依次查看用户目标、对象、任务状态、逐用例协作、系统架构、数据与部署。`
+    : 'SRS v1.0 · 16 项需求 · 17 个用例 · 24 张图。类图描述对象职责，状态图描述变化，顺序图描述一次协作。';
+  await writeFile(join(output, 'index.html'), `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;background:#f5f7f5;color:#203b33;font:17px/1.7 Arial,"Droid Sans Fallback",sans-serif}main{max-width:1440px;margin:auto;padding:42px 28px}h1{font-size:38px;letter-spacing:-1px}h2{font-size:26px;margin:4px 0}.eyebrow{font-size:13px;letter-spacing:2px;color:#537365}a{color:#24644f}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:7px 24px;margin:24px 0}section{background:white;border:1px solid #dce6df;border-radius:16px;padding:24px;margin:24px 0;scroll-margin-top:16px}.diagram{overflow:auto;padding:20px 0}.diagram svg{max-width:100%;height:auto;display:block;margin:auto}@media print{nav{display:none}section{break-before:page;border:0}.diagram{overflow:visible}}@media(max-width:600px){main{padding:20px 12px}section{padding:16px}.diagram svg{max-width:none}h1{font-size:28px}}</style><main id="top"><p class="eyebrow">${label}</p><h1>${heading}</h1><p>${description}</p><nav>${toc}</nav>${cards.join('')}</main></html>`);
   await writeFile(join(output, 'render-report.json'), JSON.stringify({ renderer: 'mermaid@11.12.2', bundle_sha256: expectedHash, diagrams: records }, null, 2) + '\n');
   console.log(`已生成离线投屏页面：${join(output, 'index.html')}`);
 } finally {

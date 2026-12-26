@@ -1,0 +1,18 @@
+%% JOB · 任务状态
+stateDiagram-v2
+  state "待处理 pending" as pending
+  state "创作中 running" as running
+  state "已交付 succeeded" as succeeded
+  state "失败 failed" as failed
+  state "已取消 canceled" as canceled
+  [*] --> pending : 接收创作要求
+  pending --> running : Worker 领取且未过期
+  pending --> canceled : 作者取消
+  pending --> failed : 超过总期限
+  running --> running : 检查失败且仍有修复机会 / 反馈给主创
+  running --> succeeded : 检查通过且包已写入 / 确认草稿
+  running --> failed : 超时、预算耗尽、上传失败或执行器重启
+  running --> canceled : 检测到取消请求 / 停止本次操作
+  failed --> [*] : 记录原因与失败回执
+  canceled --> [*] : 保留历史起点
+  succeeded --> [*] : 可按版本预览

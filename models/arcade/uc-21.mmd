@@ -1,0 +1,23 @@
+%% UC-21 · 提交创作
+sequenceDiagram
+  actor C as 作者
+  participant W as 创作台
+  participant A as 任务服务
+  participant O as RustFS
+  participant D as PostgreSQL
+  C->>W: 添加规则文档并提交创意
+  W->>A: 上传素材
+  A->>O: 写入校验后的文件
+  O-->>A: 对象已保存
+  A-->>W: 素材编号与用途
+  W->>A: 请求编号、创意、素材、可选基础版本
+  A->>D: 核对身份、重复请求、素材和版本归属
+  D-->>A: 已有任务或可受理
+  alt 同编号且内容相同
+    A-->>W: 已有任务回执
+  else 新请求
+    A->>D: 同一事务保存版本、任务、消息和首条事件
+    D-->>A: 已提交
+    A-->>W: 202 和任务、游戏、版本编号
+  end
+  W-->>C: 打开对应游戏的创作现场

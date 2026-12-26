@@ -1,10 +1,10 @@
 # 需求证据索引
 
-本表区分用户需求假设、已有技术资料和课程验收目标。访谈、问卷和试用按真实采集记录补充，当前用户场景来自产品定位与已有调研计划。故事 Issue 使用本表编号关联依据。
+本表记录 SRS v1.0 故事 Issue 对应的需求假设、已有技术资料和课程验收目标。游戏工位的证据见[新增故事与验收](SRS_v1.1.md#新增故事与验收)、[实机记录](TESTING.md)与[试用计划](RESEARCH_PLAN.md)。
 
 | 编号 | 资料与定位 | 证据性质 | 支撑内容 |
 | --- | --- | --- | --- |
-| EV-01 | [需求报告：用户场景与待验证假设](RESEARCH_REPORT.md#用户场景与待验证假设) | 需求假设，待用户调研验证 | 多工位、继续任务、等待与预算需求 |
+| EV-01 | [原需求报告的用户场景与待验证假设](https://github.com/lilong555/agentcloud-course/blob/900b08776ba245b853f1114606d3506e2868349d/docs/course/RESEARCH_REPORT.md#用户场景与待验证假设) | 需求假设，待用户调研验证 | 多工位、继续任务、等待与预算需求 |
 | EV-02 | [服务 API](../API.md#接口)及[持久语义](../API.md#持久语义) | 已有接口与协议 | 会话、工具、请求、状态、身份与回执 |
 | EV-03 | [架构：安全点与恢复](../ARCHITECTURE.md#安全点与恢复)及[故障处理](../ARCHITECTURE.md#故障处理) | 已有设计与源码依据 | 工作现场连续性、安全点、未知结果与租户身份 |
 | EV-04 | [自主生命周期调度](../SCHEDULING.md) | 已有调度协议 | 等待窗口、成本决策、挂起和返回需求 |
@@ -13,7 +13,7 @@
 | EV-07 | [快照与存储成本](../STORAGE_COSTS.md#指标口径) | 已有指标口径与缺测记录 | GB·s、快照、恢复与费用估算依据 |
 | EV-08 | [正式留出结果](../V2_EVALUATION.md#正式留出结果) | 原项目历史结果 | 50/50 trial、14,400/14,400 请求；策略与基线取舍 |
 | EV-09 | [Course CI](../../.github/workflows/course.yml)、[演示脚本](../../scripts/demo.py)与[版本锁](../evidence/upstream-lock.json) | 工程交付依据 | 自动检查、VOLUMES 演示、运行来源与锁定依赖 |
-| EV-10 | [调研与工作台试用计划](RESEARCH_PLAN.md#原型与工作台试用) | 计划目标，待实际测量 | 个人任务闭环、等待容忍度和试用标准 |
+| EV-10 | [原调研与工作台试用计划](https://github.com/lilong555/agentcloud-course/blob/900b08776ba245b853f1114606d3506e2868349d/docs/course/RESEARCH_PLAN.md#原型与工作台试用) | 计划目标，待实际测量 | 个人任务闭环、等待容忍度和试用标准 |
 | EV-11 | [认证入口](../../internal/control/http.go)、[持久化](../../internal/control/persistence.go)与[工作区](../../internal/control/local.go) | 已有源码依据 | 租户身份、readiness、重启与路径访问约束 |
 | EV-12 | 《第03课-教师与学生的对话》，第 1～3 页 | 本课任务来源，用户提供 PDF | 20 条故事、GWT、负责人、用例、SRS、追溯、变更与分析建模 |
 | EV-13 | [工作台运行与验收](WORKBENCH.md)、[浏览器验收报告](../evidence/workbench-browser.json) | 当前实现与自动化验收 | 持续 Web 服务、后台任务、成果直达、文件核对、草稿保留、VOLUMES 恢复、刷新与重启 |

@@ -1,43 +1,34 @@
-# AgentCloud · 课程交付导航
+# 课程交付导航
 
-**给每个任务一个云端 AI 工位，回来接着做。**
+[项目首页](../../README.md) · [课堂汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [演示与问答](DEMO.md) · [部署与恢复](../../arcade/README.md) · [里程碑计划](PROJECT.md)
 
-面向学生与个人开发者的个人工作台，以高密度复用与成本感知调度支撑多工位、现场存档和按需恢复。
+选题为个人多 Agent 游戏创作工位。社团招新演示围绕两款作品展开。第一款在公开版本继续服务时试改倒计时，第二款查回按键计分失败和自动复验的记录。[产品故事](PRODUCT_STORY.md)
 
-[项目首页](../../README.md) · [三分钟演示](DEMO.md) · [运行工作台](WORKBENCH.md)
+第 7 课投屏用 PDF 第 1–7 页，按详细设计 3 分钟、里程碑 3 分钟、测试和风险 2 分钟讲解。第 8–9 页是讲稿，第 10–12 页供期末演示、问答与交付核对使用。第 13 页为课堂评审单，可单独横向打印，分别记录详细设计与迭代计划的结论。
 
-## 课堂展示
-
-[第 12 周分析建模交付](WEEK12.md) · [24 张模型图](../../models/README.md) · [六分钟讲解](WEEK12_BRIEFING.md) · [组间互查单](MODEL_REVIEW.md)
-
-| 资料 | 用途 |
-| --- | --- |
-| [三分钟演示与讲稿](DEMO.md) | 操作顺序、开场、收尾与现场准备 |
-| [产品故事](PRODUCT_STORY.md) | 为谁服务、解决什么问题、用户如何完成任务 |
-| [选题与交付计划](PROJECT.md) | 产品目标、核心技术、课程验收与当前重点 |
-| [第 03 课交付](LESSON03.md) · [汇报材料](LESSON03_BRIEFING.md) | 课堂要求、需求评审与发布入口 |
-
-## 从需求走到可运行产品
-
-| 阶段 | 可交付资料 | 检查重点 |
+| 课程资料 | 当前材料 | 对照依据 |
 | --- | --- | --- |
-| **需求** | [SRS v1.0](SRS.md) · [PDF](deliverables/AgentCloud-SRS-v1.0.pdf) · [24 条用户故事](USER_STORIES.md) | 用户、目标、验收条件、关联 Issue |
-| **调研** | [调研计划](RESEARCH_PLAN.md) · [调研报告](RESEARCH_REPORT.md) | 实际样本、匿名记录、用户反馈 |
-| **分析与设计** | [17 个用例](USE_CASES.md) · [分析模型](MODELING.md) · [系统架构](../ARCHITECTURE.md) | 场景、状态、类与交互是否一致 |
-| **实现** | [工作台指南](WORKBENCH.md) · [代码](../../internal/workbench/) · [Pull Requests](https://github.com/lilong555/agentcloud-course/pulls) | 操作能否完整执行，提交能否定位 |
-| **验收** | [证据索引](EVIDENCE.md) · [追溯矩阵](TRACEABILITY.md) · [Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) | 需求、实现、测试与运行记录的对应关系 |
-| **评审与发布** | [评审记录](REVIEW.md) · [变更流程](CHANGE_CONTROL.md) · [SRS 发布记录](SRS_CHANGELOG.md) | 成员评审、版本与交付材料 |
+| 调研 | [招新场景试用](RESEARCH_PLAN.md) · [调研记录](RESEARCH_REPORT.md) | 人工反馈、同类案例、工程复测与课程试用分别登记 |
+| 故事 | [基线 24 条](USER_STORIES.md) · [新增 6 条](SRS_v1.1.md#新增故事与验收) | [GitHub Issue](https://github.com/lilong555/agentcloud-course/issues) |
+| 需求 | [v1.0 Release](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0) · [当前评审稿](SRS_v1.1.md) | [原矩阵](TRACEABILITY.md) · [两项变更](SRS_v1.1.md#变更申请) |
+| 分析模型 | [游戏工位](../../models/arcade.md) · [图源](../../models/arcade/) | [v1.0 模型](../../models/README.md) · [原分析评审](MODEL_REVIEW.md) |
+| 设计 | [架构](../../models/arcade.md#系统架构) · [构件与接口](../../models/arcade.md#构件与接口) · [数据模型](../../models/arcade.md#数据模型) | [ADR-0004 至 0006](../adr/0004-0006-arcade.md) |
+| 部署 | [部署图](../../models/arcade.md#部署图) | [演示终端](../../scripts/arcade.py) · [远端管理](../../arcade/scripts/cannlab.py) |
+| 测试与 CI | [测试计划与报告](TESTING.md) · [运行数据](../evidence/arcade.json) | [测试源码](../../arcade/tests/) · [CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
+| AI 使用 | [AI 使用报告](AI_USAGE.md) | [个人职责](TEAM.md) |
 
-## 当前演示交付
+## 评审与提交
 
-工作台支持三个工位共享两个执行槽位，按页面指引完成“创建工位 → 完成任务 → 保存现场 → 回来继续”。成果文件直达、存档后内容核对、草稿保留与桌面 / 手机布局都有浏览器验收记录。
+| 项目 | 审核要点 | 记录状态 |
+| --- | --- | --- |
+| 基线 | 发布版本、故事、分析模型和变更通道 | [SRS v1.0](SRS.md) · [评审](REVIEW.md) · [发布记录](SRS_CHANGELOG.md) · [变更流程](CHANGE_CONTROL.md) |
+| 范围确认 | 复用来源是否明确，CR-01、CR-02 是否覆盖全部原故事，新增目标是否可验证 | [#40](https://github.com/lilong555/agentcloud-course/issues/40)、[#41](https://github.com/lilong555/agentcloud-course/issues/41) 已登记，课程意见按实际评审填写 |
+| 详细设计与迭代计划 | 抽查 UC-22 角色权限与失败复验、UC-23 发布一致性、部署图与现场主机、接口与数据归属。逐项确认 M1、M2 由谁操作、能看到什么、怎样验收 | 见 [#51](https://github.com/lilong555/agentcloud-course/issues/51)，两项结论均待评审人签认 |
+| 第 8 课 | M1、M2 均挂故事，首批 Issue 关联真实提交，部署图、测试计划、详细设计签认可查 | [M1](https://github.com/lilong555/agentcloud-course/milestone/1)、[M2](https://github.com/lilong555/agentcloud-course/milestone/2) 已建，[首个应用提交 8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f) 可查，签认见 [#51](https://github.com/lilong555/agentcloud-course/issues/51) |
+| 期末 | 按 [提交记录](https://github.com/lilong555/agentcloud-course/pulls)、[里程碑](https://github.com/lilong555/agentcloud-course/milestones) 和 [Tag](https://github.com/lilong555/agentcloud-course/tags) 核查 | [独立环境复现](TESTING.md#独立环境复现)和备用录屏已完成。可运行版本与 CI 见 [#52](https://github.com/lilong555/agentcloud-course/issues/52)，课程试用见 [#26](https://github.com/lilong555/agentcloud-course/issues/26) |
 
-[桌面实机画面](diagrams/workbench-shared-desktop.png) · [手机实机画面](diagrams/workbench-shared-mobile.png) · [共享槽位验收](../evidence/workbench-shared.json) · [手动流程验收](../evidence/workbench-browser.json)
+## 抽查示例
 
-用户试用和成员认领按真实参与情况登记。当前交付围绕演示可完成性、操作流畅度、文件连续性和材料可追溯性验收。
+从 US-29 的 [FR-14 验收](SRS_v1.1.md#新增故事与验收) 打开 [UC-22 顺序图](../../models/arcade.md#uc-22-分工与复验)，对应 [Worker](../../arcade/apps/worker/src/harness.ts)、[委托约束测试](../../arcade/tests/unit/delegation.test.ts) 与[邮差运行记录](../evidence/arcade.json)。在「创作现场」核对首次失败以及修复后的两局操作。从 [#46](https://github.com/lilong555/agentcloud-course/issues/46) 可定位到应用提交 [8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f) 和对应 PR。
 
-## 团队协作
-
-[分工](TEAM.md) · [贡献与评审规范](../../CONTRIBUTING.md) · [AI 使用记录](AI_USAGE.md) · [选题 Issue](https://github.com/lilong555/agentcloud-course/issues/1)
-
-通过故事 Issue 认领工作，在 PR 中提供实现与验收依据，经 CI 和成员评审交付。技术背景可从[调度设计](../SCHEDULING.md)、[API](../API.md)与[原项目技术资料](../../README.upstream.md)继续阅读。
+历史课堂材料见[第 03 课](LESSON03.md)、[第 12 周](WEEK12.md)和[原工作台指南](WORKBENCH.md)。

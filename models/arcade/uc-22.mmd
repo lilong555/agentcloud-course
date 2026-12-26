@@ -1,0 +1,40 @@
+%% UC-22 · 分工与复验
+sequenceDiagram
+  participant W as 创作台
+  participant A as API 与事件库
+  participant H as 主创执行器
+  participant Q as cannlab Qwen
+  participant B as 独立浏览器
+  participant O as RustFS
+  W->>A: 按任务号订阅进度
+  H->>A: 领取任务和基础版本
+  A-->>H: 目标与已授权输入
+  H->>Q: 选择专家、生成或沿用规则
+  Q-->>H: 委托及验收动作
+  loop 首次制作和至多两次修复
+    H->>Q: 编码任务与检查反馈
+    Q-->>H: 受限文件工具调用
+    H->>A: 记录委托和工具结果
+    A-->>W: 推送交接事件
+    opt 静态检查通过
+      H->>B: 递交候选包与固定操作
+      B-->>H: 首局、重开、截图与失败原因
+      H->>O: 按任务和轮次保存本次截图
+      O-->>H: 已保存的截图编号
+    end
+    H->>A: 记录本轮结果、具体步骤及截图编号
+    A-->>W: 分轮显示首次检查和复验
+    opt 试玩通过
+      H->>Q: 复核得分和两帧采样指标
+      Q-->>H: 返回结构化结论
+    end
+  end
+  alt 候选通过全部检查
+    H->>O: 写入版本包和清单
+    O-->>H: 写入确认
+    H->>A: 事务保存可用版本和主创回复
+    A-->>W: 草稿可试玩
+  else 已耗尽机会或失败
+    H->>A: 保存失败结果
+    A-->>W: 展示重试入口
+  end
