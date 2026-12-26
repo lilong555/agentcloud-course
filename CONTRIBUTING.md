@@ -18,7 +18,7 @@ git push -u origin feat/arcade-play-preview
 
 分支可使用 `feat/`、`fix/`、`docs/`、`test/` 前缀。PR 关联 Issue，说明交付行为、验收结果和 AI 辅助范围；保持一次 PR 聚焦一个可评审任务。
 
-`main` 通过 PR 接收贡献，要求 Course CI 通过、至少 1 位成员批准以及评审讨论解决。新的提交使旧审批失效；强制推送和分支删除受保护。
+`main` 通过 PR 接收贡献，必需审批人数为 0。分支与主线同步、`course-check` 通过且评审讨论解决后，项目负责人可自行合并。独立 Agent 的技术审查结论记录在 PR 中。主分支保留强制推送和删除保护。
 
 ## 运行与验证
 
