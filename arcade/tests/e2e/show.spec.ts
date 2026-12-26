@@ -118,8 +118,16 @@ test('制作回放查看五个角色和两轮实拍，返回大屏沿用邀请�
   await page.goto('/show');
   await expect(page.locator('.show-footer .show-score b')).toHaveText('0');
   const original = page.url();
+  const selectedScene = page.getByRole('navigation', { name: '星港之夜' }).getByRole('button', { pressed: true });
+  const palette = () => selectedScene.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+  await page.mouse.move(0, 0);
+  const active = await palette();
+  await selectedScene.hover();
+  expect(await palette()).toEqual(active);
   await page.getByRole('button', { name: '看 AI 如何做游戏' }).click();
   await expect(page.locator('.workshop-actor')).toHaveCount(5);
+  await selectedScene.hover();
+  expect(await palette()).toEqual(active);
   await page.getByRole('button', { name: '播放全程' }).click();
   await page.getByRole('button', { name: '暂停回放' }).click();
   await page.getByRole('button', { name: '实现 · 修改时长' }).click();
