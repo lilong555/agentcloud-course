@@ -317,11 +317,11 @@
     "scope": "M1",
     "requirement": "FR-12",
     "use_case": "UC-20",
-    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
-    "code": "arcade/apps/web/src/scene.tsx",
-    "test": "arcade/tests/e2e/play.spec.ts",
-    "match": "触屏试玩点亮星港，轻触中央得分后能重开",
-    "check": "触屏得分、重开"
+    "commit": "cd26f3e75c3b29449fc3345efc6f9f45a7557faa",
+    "code": "arcade/apps/web/src/show.tsx",
+    "test": "arcade/tests/e2e/show.spec.ts",
+    "match": "手机通过独立邀请加入、点灯、重开，大屏刷新仍保留本场进度",
+    "check": "扫码入场、计分、重开与大屏刷新"
   },
   {
     "story": "US-28",

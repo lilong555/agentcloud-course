@@ -2,7 +2,7 @@
 
 ## ArcadeForge 游戏工位
 
-日期 2026-12-26 · 负责人 @lilong555 · 课程实现 [8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f)
+日期 2026-12-26 至 27 日 · 负责人 @lilong555 · 课程实现 [8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f)
 
 | 工具与环节 | 输入和采用的输出 | 核验与调整依据 |
 | --- | --- | --- |
@@ -14,6 +14,7 @@
 | OpenAI Codex 辅助交互验证 | 逐一打开演示链接，使用两个登录入口和触屏模拟检查玩家的操作路径 | 星港两个历史任务复现了登录后跳到其他作品的现象。两处登录入口保留同一任务地址，触屏按游戏声明的输入方式显示提示。见[页面回归](../../arcade/tests/e2e/)和[缺陷复验](TESTING.md#自动化结果与缺陷记录) |
 | [Frontend Design](https://skills.sh/anthropics/skills/frontend-design) 与 Codex | 依据六款公开游戏的主题绘制像素插画、星港全景、标题与夜空背景。用像素绘图程序制作海岸、月光、灯塔和码头，使用 CSS 驱动灯光。宣传图用于选玩，卡片悬停或键盘聚焦显示公开游戏截图 | [游戏大厅](diagrams/arcade-home.png) · [原创像素插画](../../arcade/apps/web/src/art/) · [游戏卡片](../../arcade/apps/web/src/lobby.tsx) |
 | [Web Design Guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) 与 [Interaction Design](https://skills.sh/wshobson/agents/interaction-design) | 检查触屏操作、键盘焦点、减少动态效果、表单等待与错误恢复。独立代码审查发现发布响应中断可锁住弹窗 | [验收记录](TESTING.md#大厅与创作台验收)覆盖重新核对、取消、修订冲突和保留输入。[浏览器测试](../../arcade/tests/e2e/history-edit.spec.ts)统计发布写入次数并检查焦点 |
+| Codex 辅助演示设计与复核 | 依据星港的点灯规则与邮差复验记录编排[五幕回放](../../arcade/apps/web/src/making.tsx)。程序绘制像素工作室和五个角色，按试玩事件触发烟花。实录增加触控提示、字幕和章节，临时场次码用图示遮挡 | 对照任务号和两轮截图。独立审查发现集中扫码共享限额、放大邀请时错过烟花、窄屏头像错位。隔离库复现后分开入场限额，放大时保留反馈，补充[页面测试](../../arcade/tests/e2e/show.spec.ts)和[数据库测试](../../arcade/tests/integration/show.test.mjs) |
 
 主创、设计、实现、修复、测量复核和可选影片使用 `cannlab` 的同一模型。角色具有独立的任务和工具权限。复核输入包括浏览器检查、画布尺寸、颜色分布与前后帧变化。角色命名、检查结论与游戏代码均可能由模型生成。
 
@@ -22,7 +23,7 @@
 | 记录来源 | 人工判断 | 关联的实现与验证 |
 | --- | --- | --- |
 | 本项目负责人对选题的审阅 | 先前的 Python 单项修复场景无法展示多工位用途。负责人选定游戏创作场景，要求保留多 Agent、多工位，现场直接看成品。 | [两款作品的演示](DEMO.md) · [工位选择与历史](../../arcade/apps/web/src/create.tsx) · [工位输入恢复测试](../../arcade/tests/e2e/history-edit.spec.ts) |
-| 本项目负责人的部署约束 | 应用部署在 cannlab，所有产品模型使用该机已有模型。此要求决定了统一端点和独立浏览器接入方式。 | [Worker 启动](../../arcade/apps/worker/src/index.ts) · [部署图](../../models/arcade.md#部署图) · [模型核验](../../arcade/scripts/check-course.mjs) |
+| 本项目负责人的部署约束 | 公网应用由阿里云托管，独立课程环境部署在 cannlab。两套环境的模型调用都使用 cannlab 上的同一模型。此要求决定了统一端点和独立浏览器接入方式。 | [Worker 启动](../../arcade/apps/worker/src/index.ts) · [部署图](../../models/arcade.md#部署图) · [模型核验](../../arcade/scripts/check-course.mjs) |
 | [同源应用的人工试玩反馈](https://github.com/lilong555/ArcadeForge/blob/e02b6f43645ae46614f9df8cad5cfbd8d50b18e7/docs/evidence/ai-collaboration-log.md#L57-L65) | 玩家在《月壤温室》通关后尝试鼠标和 Enter，发现结算页无法重开。这个行为问题由人工发现。 | [修复提交](https://github.com/lilong555/ArcadeForge/commit/95b1407e367a9410db623764e39b50c9fb864189)让 SDK 独立发出重开消息，宿主核对会话和状态后加载新一局。[本版回归](../../arcade/tests/e2e/play.spec.ts)用相同作品连玩三局。 |
 | [同源应用的交互审阅](https://github.com/lilong555/ArcadeForge/blob/e02b6f43645ae46614f9df8cad5cfbd8d50b18e7/docs/evidence/ai-collaboration-log.md#L43-L45) | 编辑后应允许取消，确认后才能从该处生成新稿。 | [历史起点与取消](../../arcade/apps/web/src/create.tsx) · [分支事务](../../arcade/tests/integration/history.test.mjs) |
 
@@ -30,7 +31,7 @@
 
 **抽查一　星港计分。** [规则文件](../../arcade/examples/live-input/lantern.md)要求首座灯塔在正中。查看 [game.js](../../arcade/examples/cannlab-live/game.js) 的 `start` 和 `update`，首个目标为画布宽高的一半，命中判断后调用 `sdk.score`。浏览器在 960 × 600 逻辑画布点击 (480, 300)，首局和重开均得到 1 分。另以触屏模拟逐次得 1–5 分，核对胜利后能够重开。
 
-**抽查二　云端邮差。** 事件 175 显示独立浏览器发出右键但没有收到分数。模型调用 `read_file`、`patch_file` 和 `run_static_check` 后提交修复，事件 196 显示原操作与重开后操作均得 1 分。实际记录保留在 [jobs 第四项](../evidence/arcade.json)，测试约束见[验收步骤](../../arcade/tests/unit/gameplay.test.ts)。
+**抽查二　云端邮差。** 独立课程库事件 #175（公网 #774）显示浏览器发出右键但没有收到分数。模型调用 `read_file`、`patch_file` 和 `run_static_check` 后提交修复，事件 #196（公网 #795）显示原操作与重开后操作均得 1 分。实际记录保留在 [jobs 第四项](../evidence/arcade.json)，测试约束见[验收步骤](../../arcade/tests/unit/gameplay.test.ts)。
 
 **责任与证据。** 产品范围、部署要求和既有人工反馈由项目负责人提供。课程版的代码编写、测试设计、执行、缺陷调整和文档编排由 Codex 辅助完成，游戏源码与复核结论由 Qwen 工具调用产生。上述两项抽查来自源码核对和浏览器自动化运行。课程版两款游戏的本人独立操作和教师结论，按实际发生的日期与版本写入[评审记录](https://github.com/lilong555/agentcloud-course/issues/51)。
 

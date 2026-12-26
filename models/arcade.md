@@ -85,6 +85,7 @@ classDiagram
   }
   class PlaySession {
     startedAt
+    showId
     recordResult()
   }
   Account "1" --> "0..*" Game : owns
@@ -103,7 +104,7 @@ classDiagram
   Account "0..1" <-- "0..*" PlaySession : player
 ```
 
-一个游戏工位拥有一条或多条消息分支。新版本指向选定的基础版本，已有版本可派生多份草稿。每个游戏最多指向一个当前公开版本，预置或导入的作品可以直接附带可用版本。试玩会话固定打开时的具体版本，访客身份可为空。
+一个游戏工位拥有一条或多条消息分支。新版本指向选定的基础版本，已有版本可派生多份草稿。每个游戏最多指向一个当前公开版本，预置或导入的作品可以直接附带可用版本。试玩会话固定打开时的具体版本，访客身份可为空。扫码参与点灯时，试玩会话附带场次标识。
 
 ## 任务状态
 
@@ -191,8 +192,15 @@ sequenceDiagram
   participant A as 业务 API
   participant R as Runtime
   participant F as 隔离游戏舞台
-  P->>W: 选择作品
-  W->>A: 创建试玩会话
+  participant D as 现场大屏
+  alt 加入现场
+    D-->>P: 显示本场二维码
+    P->>W: 扫码打开星港邀请
+    W->>A: 创建会话并附上场次
+  else 普通试玩
+    P->>W: 选择作品
+    W->>A: 创建试玩会话
+  end
   A-->>W: 公开版本、清单地址与摘要
   W->>R: 获取清单和资源
   R-->>W: 核验后的包内容
@@ -203,6 +211,11 @@ sequenceDiagram
     F-->>W: 分数或结算
     W->>A: 提交试玩事件
     A-->>W: 收到事件
+    opt 本场点灯
+      D->>A: 按场次查询最近两小时的结果
+      A-->>D: 各局最高分之和、试玩局数与通关局数
+      D-->>P: 显示星星，累计每五盏庆祝一次
+    end
     P->>W: 重新开始
     W->>F: 以新加载标识重载同一版本
     F-->>W: 新一局 READY
@@ -210,6 +223,8 @@ sequenceDiagram
     W-->>P: 显示加载失败和重试入口
   end
 ```
+
+[星港之夜](https://arcade.liyinlong.me/show)以本场最近两小时内开始的会话为范围。每次加载且收到就绪事件算一局，每局取最高分。观众重开时大屏保留之前的分数。大屏重新连接后读取当前汇总，退出时清除轮询和动画。[场次验收](../docs/course/TESTING.md#星港之夜现场验收)
 
 ## UC-21 提交创作
 
@@ -331,7 +346,9 @@ sequenceDiagram
 ```mermaid
 %% ARCHITECTURE · 系统架构
 flowchart TB
-  Web["Web · 大厅与创作台"] <-->|提交、预览与发布| API["业务 API · 账号与版本"]
+  Web["Web · 大厅、试玩与创作台"] <-->|提交、预览与发布| API["业务 API · 账号与版本"]
+  Screen["星港之夜 · 现场大屏"] <-->|场次与匿名汇总| API
+  Screen -.->|扫码邀请| Web
   Web <-->|启动与计分| Stage["隔离游戏舞台"]
   Stage -->|请求版本文件| Runtime["Runtime · 资源校验"]
   API --> DB[("PostgreSQL · 任务与版本")]
@@ -363,7 +380,8 @@ flowchart TB
 | `POST /api/jobs/:id/film`、`GET /api/jobs/:id/film` | 作者申请影片，按 `afterId` 读取追加片段、状态与 `canRetry`。角色名、事件序号和交接来自已保存记录 | 审片失败后保留已完成片段，重试受次数及模型预算约束 |
 | `POST /api/games/:id/versions/:vid/preview-token` | 作者申请指定草稿的临时预览地址 | 作品或版本归属不符 404 |
 | `POST /api/games/:id/publish` | `versionId`、`expectedRevision`、标题、简介、标签，返回公开链接 | 过期修订号引发实际变更时返回 409 |
-| `POST /api/games/:id/play-sessions`、`POST /api/play-sessions/:id/events` | 锁定试玩版本，按会话、序号记录首帧、得分、结算和退出 | 客户端分批发送，按唯一序号去重 |
+| `POST /api/games/:id/play-sessions`、`POST /api/play-sessions/:id/events` | 锁定试玩版本。星港可带 `showId` 加入现场。按会话、序号记录首帧、得分、结算和退出 | 客户端分批发送，按唯一序号去重 |
+| `GET /api/shows/:id` | 返回点灯数 `lights`、就绪局数 `rounds`、通关局数 `wins`。每局贡献 0 至 5 分 | 同场并发读请求共享进行中的查询。大屏临时失联时保留上次结果，恢复后刷新 |
 
 [账户](../arcade/apps/api/src/auth.ts) · [素材](../arcade/apps/api/src/assets.ts) · [作业和 SSE](../arcade/apps/api/src/jobs.ts) · [发布与运行时](../arcade/apps/api/src/play.ts) · [契约](../arcade/packages/contracts/src/schemas.ts)
 
@@ -373,6 +391,12 @@ flowchart TB
 - 从用户原话编辑时，沿用该条要求提交前的基础版本与父消息。从主创回复继续时，选取这条回复交付的版本并纳入历史。两者都生成新任务和新版本。重复发布完全相同的内容时复用修订号，修改公开信息时核对预期修订号。
 - [清单](../arcade/examples/cannlab-live/manifest.json)声明 `arcadeforge.canvas2d.v1`、画布、控制方式、入口和文件摘要。每个版本包含 `index.html`、`runtime-sdk.js`、`style.css`、`game.js` 和 `cover.png`，可附加脚本与图片。最多 32 个文件、总计 10 MiB。公开入口为 `/g/{gameId}/v/{versionId}/manifest.json`。草稿在路径前附加由作者申请的短期预览签名。
 - 宿主页核对清单摘要后加载舞台，以 `gameId`、`versionId`、`loadId` 关联本次加载的 `READY`、`SCORE`、`GAME_OVER` 和 `ERROR`。重开产生新加载标识。公开试玩事件使用会话凭证提交，按会话与序号去重。[消息处理](../arcade/apps/web/src/scene.tsx) · [运行包校验](../arcade/packages/runtime/src/bundle.ts)
+
+### 现场演示与作者工位
+
+[现场大屏](../arcade/apps/web/src/show.tsx)生成场次和邀请地址，手机扫码后由 [Scene](../arcade/apps/web/src/scene.tsx)加载公开版本。大屏只读取三个汇总数字。正常更新间隔约为 1.2 秒，隐藏页面时暂停。手动暂停或设备设置减少动态效果时，用静态星星展示进度。
+
+[五幕制作回放](../arcade/apps/web/src/making.tsx)按公开检查记录与实拍组织讲解。完整角色事件、对话、协作影片和私有版本由原作者在创作台读取。
 
 ## 数据模型
 
@@ -407,33 +431,43 @@ erDiagram
 ```mermaid
 %% DEPLOYMENT · 部署图
 flowchart TB
-  subgraph Terminal[演示终端]
-    UI["浏览器 · localhost:13080"]
-    Frame["隔离舞台 · 127.0.0.1:14100"]
+  subgraph Client[浏览器]
+    UI["手机、作者工位与投影"]
+    Frame["游戏舞台 · sandbox"]
     UI -->|iframe| Frame
   end
+  subgraph Cloud[阿里云 · 公网版]
+    Caddy["Caddy · HTTPS"]
+    Web["Web 与静态制作回放"]
+    API["Fastify · 账号、版本与现场汇总"]
+    Runtime["Runtime · 独立游戏资源域名"]
+    Data[("PostgreSQL 16 · 任务、版本、试玩事件")]
+    Store[("RustFS · 游戏包与证据")]
+    Worker["Worker · 创作执行器"]
+    Verify["私网 Chromium · 按键与复验"]
+    Caddy -->|主站| Web
+    Web -->|/api| API
+    Caddy -->|游戏域| Runtime
+    API --> Data
+    API --> Store
+    Runtime --> Data
+    Runtime --> Store
+    Worker <--> Data
+    Worker <--> Store
+    Worker <-->|候选与结果| Verify
+  end
   subgraph Lab[cannlab · ARM64]
-    Web["Web · 13080"] -->|/api| API["Fastify · 13081"]
-    Runtime["Runtime · 14100"]
-    DB[("PostgreSQL 16 · 15432")]
-    S3[("RustFS · 19000")]
-    Worker["Worker"]
-    Q["Qwen4-35B-A3B · 18440"]
-    API --> DB
-    API --> S3
-    Runtime --> DB
-    Runtime --> S3
-    Worker --> DB
-    Worker --> S3
-    Worker -->|Responses| Q
-    Worker -->|HTTP| Socket["私有套接字 · verifier.sock"]
+    Q["Qwen4-35B-A3B"]
+    Course["独立课程环境 · 应用、数据库与对象存储"]
+    Course <-->|本机调用| Q
   end
-  subgraph Verify[aliyun · 私网容器]
-    Chromium["Verifier · Chromium 沙箱 4200"]
-  end
-  UI -->|SSH 本地转发| Web
-  Frame -->|SSH 本地转发| Runtime
-  Socket -->|经演示端反向 SSH 转发| Chromium
+  UI -->|arcade.liyinlong.me| Caddy
+  Frame -->|games.liyinlong.me| Caddy
+  Worker <-->|服务器间鉴权通道| Q
+  UI -.->|备用入口 · SSH 转发| Course
+  Course <-.->|演示端转发| Verify
 ```
 
-Web 和游戏入口分别使用 `localhost` 与 `127.0.0.1`。游戏路径只接受清单内文件，公开版按发布状态授权，预览版按短期签名授权。父页检查清单摘要、事件来源、游戏编号、版本和本次加载标识。游戏页运行于 `sandbox="allow-scripts"`，CSP 限制外连。独立验证器接收候选文件与操作脚本，模型请求由 `cannlab` 的 Worker 直接发往本机回环地址。
+公网主站为 `arcade.liyinlong.me`，游戏资源域名为 `games.liyinlong.me`。公开版按发布状态授权，预览版按短期签名授权。父页检查清单摘要、事件来源、游戏编号、版本和本次加载标识。游戏页运行于 `sandbox="allow-scripts"`，CSP 限制外连。私网验证器接收候选文件与操作脚本。
+
+[独立课程环境](../arcade/README.md#独立课程环境)提供另一套应用与存储，使用 `localhost:13080` 与 `127.0.0.1:14100` 两个入口。该环境的 Worker 通过本机回环地址访问模型，通过演示终端的 SSH 转发连接私网浏览器。公网版独立连接模型和验证器，现场投影只需浏览器。
