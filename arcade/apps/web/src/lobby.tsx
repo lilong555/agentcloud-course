@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api, problem } from './api.js';
 import type { Game } from './api.js';
 import { Icon, PixelStar } from './icons.js';
@@ -21,9 +22,45 @@ const artwork = new Map([
   ['0bdff515-95ee-43b0-8e20-546ec747529a', garden],
   ['775e04de-4fd2-43ec-8394-759961af535f', neon],
 ]);
+export const gamePoster = (id: string) => artwork.get(id);
 const libraryKey = 'arcadeforge:lobby:favorites';
 const returnKey = 'arcadeforge:lobby:return';
 const cardId = (id: string) => `game-${id}`;
+
+interface Visit { key: string; featured: string; card?: string; scroll: number }
+interface Listing { games: Game[]; nextOffset: number | null }
+// Cache at most the first public page. Revalidate it before restoring later pages.
+let previous: { visit: Visit; first?: Listing } | undefined;
+
+function plainClick(event: MouseEvent<HTMLAnchorElement>) {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function returnVisit(key: string) {
+  if (previous?.visit.key === key) return previous;
+  try {
+    const visit: Visit | null = JSON.parse(sessionStorage.getItem(returnKey) ?? 'null');
+    if (visit?.key === key && typeof visit.featured === 'string' && Number.isFinite(visit.scroll)
+      && (visit.card === undefined || typeof visit.card === 'string')) return { visit, first: undefined };
+  } catch { /* A shared link or a fresh tab starts at the top. */ }
+}
+
+// Keep the native href for shared links, new tabs and modified clicks.
+export function useLobbyLink() {
+  const { pathname, state, hash } = useLocation();
+  const navigate = useNavigate();
+  const fromLobby = pathname.startsWith('/play/') && typeof state?.lobby === 'string';
+  return {
+    to: { pathname: '/', search: fromLobby ? state.lobby : '' },
+    replace: pathname.startsWith('/play/'),
+    onClick(event: MouseEvent<HTMLAnchorElement>) {
+      if (fromLobby && !hash && window.history.state?.idx > 0 && plainClick(event)) {
+        event.preventDefault();
+        navigate(-1);
+      }
+    },
+  };
+}
 
 function readLibrary() {
   try {
@@ -73,7 +110,7 @@ function Favorite({ game, library, iconOnly }: { game: Game; library: ReturnType
 }
 
 export function Artwork({ game, large = false }: { game: Game; large?: boolean }) {
-  const poster = artwork.get(game.id);
+  const poster = gamePoster(game.id);
   const [unavailable, setUnavailable] = useState('');
   const shot = game.coverUrl && game.coverUrl !== unavailable ? game.coverUrl : undefined;
   return <>
@@ -86,12 +123,13 @@ export function Artwork({ game, large = false }: { game: Game; large?: boolean }
 
 interface GameProps {
   game: Game; library: ReturnType<typeof useLibrary>; from: string;
+  remember: (event: MouseEvent<HTMLAnchorElement>, card?: string) => void;
 }
 
-function Card({ game, library, from }: GameProps) {
+function Card({ game, library, from, remember }: GameProps) {
   return <article className="game-tile">
-    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} state={{ lobby: from, game: game.id }}
-      onClick={() => { try { sessionStorage.setItem(returnKey, game.id); } catch { /* Optional focus restoration. */ } }}>
+    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} data-game-id={game.id} state={{ lobby: from, listing: game }}
+      onClick={event => remember(event, game.id)}>
       <div className="card-cover"><Artwork game={game} />
         <span className="card-play" aria-hidden="true"><Icon name="play" size={15} filled />立即试玩</span>
       </div>
@@ -107,9 +145,9 @@ function Card({ game, library, from }: GameProps) {
   </article>;
 }
 
-function Spotlight({ games, library, from }: { games: Game[]; library: GameProps['library']; from: string }) {
-  const [pick, setPick] = useState(0);
-  const index = pick % games.length;
+function Spotlight({ games, library, from, remember, index, select }: Omit<GameProps, 'game'> & {
+  games: Game[]; index: number; select: (id: string) => void;
+}) {
   const game = games[index];
   const isHarbor = game.id === harborId && game.title === '点亮星港';
   const comma = game.description.indexOf('，');
@@ -118,7 +156,7 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
   const previousButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   function cycle(offset: number) {
-    setPick(current => (current + offset + games.length) % games.length);
+    select(games[(index + offset + games.length) % games.length].id);
   }
 
   return <section className="hero" data-harbor={isHarbor} aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
@@ -143,7 +181,8 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
             : game.description}</p>
         </div>
         <div className="actions">
-          <Link to={game.playUrl} state={{ lobby: from }} aria-label={`试玩${game.title}`} className="button primary">
+          <Link to={game.playUrl} state={{ lobby: from, listing: game }} onClick={event => remember(event)}
+            aria-label={`试玩${game.title}`} className="button primary">
             <Icon name="play" size={19} filled />立即试玩
           </Link>
           <Favorite game={game} library={library} />
@@ -154,7 +193,7 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
         {games.length > 1 && <>
           <button ref={previousButton} className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
           <div className="hero-pages">{games.map((item, i) =>
-            <button key={item.id} type="button" title={item.title} onClick={() => setPick(i)}
+            <button key={item.id} type="button" title={item.title} onClick={() => select(item.id)}
               aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
           <button ref={nextButton} className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
         </>}
@@ -164,26 +203,45 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
 }
 
 export function Lobby() {
-  const [games, setGames] = useState<Game[]>();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const [resume] = useState(() => navigation === 'POP' ? returnVisit(location.key) : undefined);
+  const first = useRef(resume?.first);
+  const [games, setGames] = useState<Game[] | undefined>(resume?.first?.games);
+  const [featured, setFeatured] = useState(resume?.visit.featured);
+  const spotlight = games?.slice(0, 6) ?? [];
+  const index = Math.max(0, spotlight.findIndex(game => game.id === featured));
+  const [restore, setRestore] = useState(resume?.visit);
+  const returnId = restore?.card;
   const [error, setError] = useState('');
-  const [next, setNext] = useState<number | null>(null);
+  const [next, setNext] = useState<number | null>(resume?.first?.nextOffset ?? null);
   const [loading, setLoading] = useState(false);
   const [failedOffset, setFailedOffset] = useState(0);
   const request = useRef<AbortController | null>(null);
   const library = useLibrary();
   const [params, setParams] = useSearchParams();
-  const location = useLocation();
-  const navigation = useNavigationType();
   const search = useRef<HTMLInputElement>(null);
   const savedOnly = params.get('saved') === '1';
   const q = params.get('q') ?? '';
   const term = q.trim().toLocaleLowerCase();
-  const [returnId, setReturnId] = useState<string | undefined>(() => {
-    if (typeof location.state?.returnGame === 'string') return location.state.returnGame;
-    if (navigation === 'POP') {
-      try { return sessionStorage.getItem(returnKey) ?? undefined; } catch { /* No remembered game. */ }
-    }
-  });
+  const featuredId = spotlight[index]?.id;
+  const view = useRef<Omit<Visit, 'scroll'> | undefined>(undefined);
+  useLayoutEffect(() => {
+    view.current = featuredId ? { key: location.key, featured: featuredId } : undefined;
+  }, [location.key, featuredId]);
+  // Snapshot the actual departure, including navigation to the studio or sign-in.
+  // A return to this entry must not resurrect an earlier play selection.
+  useLayoutEffect(() => () => {
+    if (!view.current) return;
+    // Browser Forward leaves the focused card without a new link click.
+    const card = view.current.card ?? document.activeElement?.getAttribute('data-game-id') ?? undefined;
+    const visit = { ...view.current, card, scroll: window.scrollY };
+    previous = { visit, first: first.current };
+    try { sessionStorage.setItem(returnKey, JSON.stringify(visit)); } catch { /* Memory still works in this tab. */ }
+  }, []);
+  function remember(event: MouseEvent<HTMLAnchorElement>, card?: string) {
+    if (plainClick(event) && view.current) view.current.card = card;
+  }
   const load = useCallback(async (offset: number) => {
     if (request.current) return;
     const controller = new AbortController();
@@ -191,8 +249,9 @@ export function Lobby() {
     setLoading(true);
     setError('');
     try {
-      const response = await api<{ games: Game[]; nextOffset: number | null }>(`/games?offset=${offset}`, { signal: controller.signal });
+      const response = await api<Listing>(`/games?offset=${offset}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
+      if (!offset) first.current = response;
       setGames(previous => offset ? Array.from(new Map([...(previous ?? []), ...response.games].map(game => [game.id, game])).values()) : response.games);
       setNext(response.nextOffset != null && response.nextOffset > offset ? response.nextOffset : null);
     } catch (error) { if (!controller.signal.aborted) { setError(problem(error)); setFailedOffset(offset); } }
@@ -205,26 +264,29 @@ export function Lobby() {
     [game.title, game.author, ...game.tags].some(value => value.toLocaleLowerCase().includes(term))) : collection;
   const filtered = Boolean(term) || savedOnly;
   const findMore = savedOnly ? (collection?.length ?? 0) < library.ids.size : Boolean(term);
-  const needMore = next !== null && (findMore || (returnId && !games?.some(game => game.id === returnId)));
+  const missingSpotlight = restore && spotlight.length < 6 && !spotlight.some(game => game.id === restore.featured);
+  const needMore = next !== null && (findMore || missingSpotlight || (returnId && !games?.some(game => game.id === returnId)));
   useEffect(() => {
     if (!needMore || error || loading || next === null) return;
     const timer = window.setTimeout(() => void load(next), 150);
     return () => window.clearTimeout(timer);
   }, [needMore, next, error, loading, load]);
-  useEffect(() => {
-    if (!returnId || !games || loading) return;
-    const card = document.getElementById(cardId(returnId));
-    if (!card && needMore) return;
-    if (card) {
-      card.focus({ preventScroll: true });
-      card.scrollIntoView({ block: 'nearest' });
+  useLayoutEffect(() => {
+    if (!restore || !games) return;
+    const target = returnId ? document.getElementById(cardId(returnId)) : document.querySelector<HTMLElement>('.hero .primary');
+    if (needMore && (!target || missingSpotlight)) return;
+    window.scrollTo(0, restore.scroll);
+    if (target) {
+      target.focus({ preventScroll: true });
+      const rect = target.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= innerHeight) target.scrollIntoView({ block: 'nearest' });
     }
-    setReturnId(undefined);
+    setRestore(undefined);
     try { sessionStorage.removeItem(returnKey); } catch { /* Optional. */ }
-  }, [returnId, games, loading, needMore]);
+  }, [restore, returnId, games, needMore, missingSpotlight]);
 
   function filter(value: string, saved: boolean) {
-    setReturnId(undefined);
+    setRestore(undefined);
     const update = new URLSearchParams(params);
     if (value) update.set('q', value); else update.delete('q');
     if (saved) update.set('saved', '1'); else update.delete('saved');
@@ -232,7 +294,7 @@ export function Lobby() {
   }
 
   return <main id="main-content" tabIndex={-1} className="lobby">
-    {games?.length ? <Spotlight games={games.slice(0, 6)} library={library} from={location.search} />
+    {games?.length ? <Spotlight games={spotlight} library={library} from={location.search} remember={remember} index={index} select={setFeatured} />
       : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
     <section className="gallery shell" aria-labelledby="gallery-title">
       <div className="section-heading">
@@ -261,7 +323,7 @@ export function Lobby() {
           <button className="button subtle" onClick={() => { filter('', false); search.current?.focus(); }}>查看全部游戏</button>
         </div>}
       {results && results.length > 0 && <div className="games" data-count={results.length}>{results.map(game =>
-        <Card key={game.id} game={game} library={library} from={location.search} />)}</div>}
+        <Card key={game.id} game={game} library={library} from={location.search} remember={remember} />)}</div>}
       {next !== null && !filtered && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
       {needMore && !error && <p className="search-busy">正在查找更多作品…</p>}
       <p className="sr-only" role="status">{results && `已展示 ${results.length} 款游戏`}</p>

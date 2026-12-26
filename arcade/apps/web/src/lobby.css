@@ -1,6 +1,6 @@
 /* A full-width horizon leads into the collection. Keep the light and the mast in frame. */
 .lobby {
-  min-height: calc(100dvh - 69px); padding-bottom: max(48px, env(safe-area-inset-bottom));
+  min-height: calc(100dvh - var(--nav-height)); padding-bottom: max(48px, env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #10132f 0%, #10132f 30%, #12153199 57%, #0c0f28a6 100%);
 }
 .lobby .hero {
@@ -67,8 +67,8 @@
 .hero-pages [aria-current]::after { width: 20px; background: var(--gold); }
 .cycle { border-radius: 50%; width: 44px; height: 44px; }
 .cycle:hover { background: #ffffff1f; color: var(--gold); }
-@media (min-width: 861px) {
-  .hero-nav { right: 46%; transform: translateX(50%); bottom: 12px; }
+@media (min-width: 1041px) {
+  .hero-nav { right: 50%; transform: translateX(50%); bottom: 12px; }
   .hero-nav .motion-switch:not(:last-child) {
     position: absolute; right: calc(100% + 10px); background: #111336cc; border: 1px solid #bbbaff45;
   }
@@ -201,7 +201,7 @@
   .hero::after { background: linear-gradient(140deg, #0a0d2738, transparent 47%, #10132f00 64%, #10132f 79%); }
   .hero-copy { width: 100%; }
   .feature-label {
-    position: absolute; top: 12px; left: 0; font-size: 13px; padding: 4px 10px; border-radius: 7px; background: #111333d6; gap: 6px;
+    position: absolute; top: 16px; left: 0; font-size: 13px; padding: 4px 10px; border-radius: 7px; background: #111333d6; gap: 6px;
   }
   .feature-title { font-size: 32px; margin: 0 0 10px; max-width: calc(100% - 74px); }
   .hero .harbor-title { width: clamp(216px, 49vw, 265px); margin-left: -11px; }

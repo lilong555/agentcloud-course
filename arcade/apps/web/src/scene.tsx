@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { limits, manifestSchema, runtimeMessageSchema } from '@arcadeforge/contracts';
 import type { PlayAccess, PlayEvent, PlayEventType, PreviewAccess } from '@arcadeforge/contracts';
-import { Icon } from './icons.js';
+import { Icon, Pilot } from './icons.js';
 
 interface Trace { type: PlayEventType; elapsed: number; details: string }
 interface Stage { url?: string; phase: 'manifest' | 'files' | 'initializing' | 'ready' | 'failed'; aspect?: string; keyboard?: boolean; pointer?: boolean; error?: string }
@@ -23,7 +23,13 @@ function controlHint(stage: Stage, ended: boolean) {
   return ended ? '点击画面再来一局' : '';
 }
 
-export function Scene({ access, gameId }: { access: Access; gameId: string }) {
+export function StageLoading() {
+  return <div className="stage-status stage-loading" role="status" aria-label="正在加载舞台">
+    <Pilot /><strong>正在加载游戏…</strong>
+  </div>;
+}
+
+export function Scene({ access, gameId, fullscreenBack }: { access: Access; gameId: string; fullscreenBack?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const autoStart = useRef(false);
   const stageBlock = useRef<HTMLDivElement>(null);
@@ -234,20 +240,21 @@ export function Scene({ access, gameId }: { access: Access; gameId: string }) {
     style={{ '--stage-aspect': stage.aspect ?? '8 / 5' } as CSSProperties}>
     <div className="stage-window">
       <div className="stage">
-        {stage.url && <iframe key={stage.url} ref={frame} sandbox="allow-scripts" referrerPolicy="no-referrer" title="游戏舞台" src={stage.url} />}
-        {stage.phase !== 'ready' && <div className="stage-status" role="status">
-          <span className={`status-light ${stage.phase === 'failed' ? 'failed' : ''}`} />
+        {stage.url && <iframe key={stage.url} ref={frame} sandbox="allow-scripts" referrerPolicy="no-referrer"
+          data-ready={stage.phase === 'ready' || undefined} title="游戏舞台" src={stage.url} />}
+        {stage.phase === 'failed' ? <div className="stage-status" role="alert">
           <strong>{stateLabel[stage.phase]}</strong>{stage.error && <span>{stage.error}</span>}
-          {stage.phase === 'failed' && <button className="button primary" onClick={() => setRestart(value => value + 1)}>重试</button>}
-        </div>}
+          <button type="button" className="button primary" onClick={() => setRestart(value => value + 1)}>重试</button>
+        </div> : stage.phase !== 'ready' && <StageLoading />}
       </div>
     </div>
     <div className="stage-toolbar">
-      <div><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
+      {fullscreen && fullscreenBack}
+      <div className="stage-readout"><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
         {hint && <span className="stage-keyboard-hint">{hint}</span>}
         {fullscreenError && <span className="stage-keyboard-hint" role="status">{fullscreenError}</span>}</div>
       <div className="stage-actions">
-        <button className="button subtle" onClick={() => setRestart(value => value + 1)}><Icon name="restore" size={16} />重新开始</button>
+        <button type="button" className="button subtle restart" aria-label="重新开始" title="重新开始" onClick={() => setRestart(value => value + 1)}><Icon name="restore" size={17} /><span>重新开始</span></button>
         <button type="button" className="button stage-info" aria-label={fullscreenLabel} title={fullscreenLabel}
           disabled={!fullscreen && stage.phase !== 'ready'} onClick={() => void toggleFullscreen()}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"

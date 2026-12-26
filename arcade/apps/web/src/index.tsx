@@ -1,15 +1,15 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { PlayAccess } from '@arcadeforge/contracts';
 import { api, ApiError, post, problem } from './api.js';
 import type { Game, User } from './api.js';
-import { Scene } from './scene.js';
+import { Scene, StageLoading } from './scene.js';
 import { CreateWorkspace } from './create.js';
 import { CreationSteps } from './ui.js';
 import { Icon, Pilot } from './icons.js';
-import { Artwork, Lobby } from './lobby.js';
+import { Artwork, gamePoster, Lobby, useLobbyLink } from './lobby.js';
 import { ideas } from './ideas.js';
 import harbor from './art/harbor.png';
 import './style.css';
@@ -31,6 +31,7 @@ function useLoginPath() {
 
 function Header() {
   const { user, setUser } = useContext(AccountContext);
+  const lobby = useLobbyLink();
   const loginPath = useLoginPath();
   const { pathname } = useLocation();
   const inStudio = pathname === '/create' || pathname.startsWith('/create/');
@@ -42,7 +43,7 @@ function Header() {
   }
   return <header className="site-header"><div className="nav shell"><Brand />
     <nav aria-label="主导航">
-      <NavLink to="/" end className={({ isActive }) => isActive || pathname.startsWith('/play/') ? 'active' : ''}>
+      <NavLink {...lobby} end className={({ isActive }) => isActive || pathname.startsWith('/play/') ? 'active' : ''}>
         <Icon name="lobby" size={17} />游戏大厅
       </NavLink>
       <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
@@ -145,6 +146,7 @@ function ShareGame() {
 function Play() {
   const { id = '' } = useParams();
   const { state } = useLocation();
+  const lobby = useLobbyLink();
   const { user } = useContext(AccountContext);
   const [game, setGame] = useState<Game>();
   const [access, setAccess] = useState<PlayAccess>();
@@ -161,24 +163,37 @@ function Play() {
     }).catch(error => { if (!controller.signal.aborted) setError(problem(error)); });
     return () => controller.abort();
   }, [id, retry]);
-  const back = <Link className="back-link" to={{ pathname: '/', search: typeof state?.lobby === 'string' ? state.lobby : '' }}
-    state={{ returnGame: state?.game }}><Icon name="back" size={16} />返回大厅</Link>;
-  return <main id="main-content" tabIndex={-1} className="shell play-page">
-    {error ? <div>{back}<Failure message={error} retry={() => setRetry(value => value + 1)} /></div> : access && game ? <>
-      <div className="play-info">
-        {back}
-        <div className="play-art"><Artwork game={game} large /></div>
-        <div className="play-intro"><h1>{game.title}</h1><span>{game.author}</span></div>
-        <div className="tags">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
-        <p className="play-description">{game.description}</p>
-        {access.controlsHint && <div className="play-controls"><h2>操作说明</h2><p className="controls">{access.controlsHint}</p></div>}
+  const back = <Link {...lobby} className="button play-back"><Icon name="return" size={19} />返回大厅</Link>;
+  const listing: Game | undefined = game ?? (!error && state?.listing?.id === id ? state.listing : undefined);
+  const poster = gamePoster(id);
+  return <main id="main-content" tabIndex={-1} className="shell play-page"
+    style={poster ? { '--game-poster': `url("${poster}")` } as CSSProperties : undefined}>
+    <header className="play-heading">
+      {back}
+      <div className="play-intro">
+        <h1 title={listing?.title}>{listing?.title || (error ? '游戏暂时无法打开' : '正在打开游戏…')}</h1>
+        {listing && <span title={listing.author}>{listing.author}</span>}
+      </div>
+    </header>
+    {error ? <Failure message={error} retry={() => setRetry(value => value + 1)} /> : <>
+      {access && game ? <Scene key={access.playSessionId} access={access} gameId={game.id} fullscreenBack={back} />
+        : <div className="stage-block stage-placeholder">
+          <div className="stage-window"><div className="stage"><StageLoading /></div></div>
+        </div>}
+      {listing ? <aside className="play-info" aria-label="游戏信息">
+        <div className="play-guide">
+          <div className="play-art"><Artwork game={listing} large /></div>
+          <div className="play-description"><h2>游戏简介</h2><p>{listing.description}</p>
+            {listing.tags.length > 0 && <div className="tags">{listing.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
+          </div>
+          {access?.controlsHint && <div className="play-controls"><h2>操作说明</h2><p>{access.controlsHint}</p></div>}
+        </div>
         <div className="play-links">
           <ShareGame key={id} />
-          {user && game.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}
+          {user && game?.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}
         </div>
-      </div>
-      <Scene key={access.playSessionId} access={access} gameId={game.id} />
-    </> : <div className="skeleton stage" role="status" aria-label="正在加载舞台" />}
+      </aside> : <div className="play-info skeleton" aria-hidden="true"><div className="play-art" /></div>}
+    </>}
   </main>;
 }
 
@@ -200,7 +215,7 @@ function StudioEntrance({ loginPath, returning }: { loginPath: string; returning
       </div>
     </div>
     <section className="idea-preview" aria-label="创作示例">
-      <img alt="" width="640" height="192" src={selected?.image ?? harbor} />
+      <img key={selected?.id} alt="" width="640" height="192" src={selected?.image ?? harbor} />
       <div aria-live="polite">
         <h2>{selected ? selected.title : returning ? '创作流程' : '点亮星港'}</h2>
         {returning ? <CreationSteps /> : <>
@@ -224,11 +239,11 @@ function Create() {
 function RouteFocus() {
   const { pathname } = useLocation();
   const previous = useRef(pathname);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
     document.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
   return null;
 }

@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ChatAttachment, ChatMessage, CreateJobRequest, CreateJobResponse, GameSpec, HistoryStart, JobStage, PreviewAccess, SSEEvent } from '@arcadeforge/contracts';
 import { limits } from '@arcadeforge/contracts';
@@ -279,8 +279,8 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
     navigate('/create?new=1', { replace: true });
   }, [selectedIdea, navigate]);
 
-  useEffect(() => { followChat.current = true; setScrolledUp(false); }, [requestedJob]);
-  useEffect(() => {
+  useLayoutEffect(() => { followChat.current = true; setScrolledUp(false); }, [requestedJob]);
+  useLayoutEffect(() => {
     if (followChat.current && chatLog.current) chatLog.current.scrollTop = chatLog.current.scrollHeight;
   }, [messages, job?.stage, job?.status]);
   useEffect(() => {
@@ -474,6 +474,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
       : <div className="notice" role="status">正在打开创作台…</div>}
   </main>;
 
+  const opening = Boolean(gameId && !game && !error);
   const jobMessage = job && messages.find(item => item.role === 'user' && item.jobId === job.jobId);
   const progress = job && (job.status !== 'succeeded' || !messages.some(item => item.role === 'assistant' && item.jobId === job.jobId))
     ? <JobProgress job={job} reconnecting={reconnecting} submitting={submitting || !createEnabled || Boolean(composer.history) || Boolean(otherActiveJob)}
@@ -515,7 +516,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
           followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 72;
           setScrolledUp(!followChat.current);
         }}>
-          {messages.length === 0 && <div className="chat-empty"><strong>{gameId ? '主创对话' : '想做什么游戏？'}</strong>
+          {opening ? <div className="chat-empty">正在读取对话…</div> : messages.length === 0 && <div className="chat-empty"><strong>{gameId ? '主创对话' : '想做什么游戏？'}</strong>
             <p>{gameId ? '在下方发送玩法或修改要求。' : '选一个灵感作为起点，或直接写下玩法。'}</p>
             {!gameId && !offer && !message.trim() && <div className="idea-starters">{ideas.map(idea =>
               <button key={idea.title} type="button" className="button subtle" onClick={() => {
@@ -611,7 +612,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
         </select></label>}</header>
         <div className="studio-stage-body">
           {gameId && preview && preview.versionId === selected ? <Scene key={selected} gameId={gameId} access={preview.access} />
-            : <div className="studio-empty" data-loading={busy || Boolean(ready && !previewError)}><Pilot /><strong>{ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
+            : <div className="studio-empty" data-loading={opening || busy || Boolean(ready && !previewError)}><Pilot /><strong>{opening || ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (opening ? '正在读取版本…' : ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
               {previewError && <button className="button subtle" onClick={() => setPreviewReload(value => value + 1)}>重试预览</button>}</div>}
           {ready && <div className="publish-tools">
             <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={!canCreate || submitting || !game} aria-haspopup="dialog" onClick={() => game && setPublication({ game, version: ready, publicNumber: publicVersion?.versionNo })}>

@@ -22,6 +22,7 @@
 
 | 记录来源 | 人工判断 | 关联的实现与验证 |
 | --- | --- | --- |
+| [项目负责人反馈 #66](https://github.com/lilong555/agentcloud-course/issues/66) | 进入游戏后难以找到返回按钮，部分页面对齐和切换体验欠佳。 | Codex 辅助实现试玩区返回、浏览位置恢复与自适应布局。用[浏览器回归](TESTING.md#大厅与创作台验收)核对首屏、全屏退出、长文案和减少动态效果。 |
 | 本项目负责人对选题的审阅 | 先前的 Python 单项修复场景无法展示多工位用途。负责人选定游戏创作场景，要求保留多 Agent、多工位，现场直接看成品。 | [两款作品的演示](DEMO.md) · [工位选择与历史](../../arcade/apps/web/src/create.tsx) · [工位输入恢复测试](../../arcade/tests/e2e/history-edit.spec.ts) |
 | 本项目负责人的部署约束 | 公网应用由阿里云托管，独立课程环境部署在 cannlab。两套环境的模型调用都使用 cannlab 上的同一模型。此要求决定了统一端点和独立浏览器接入方式。 | [Worker 启动](../../arcade/apps/worker/src/index.ts) · [部署图](../../models/arcade.md#部署图) · [模型核验](../../arcade/scripts/check-course.mjs) |
 | [同源应用的人工试玩反馈](https://github.com/lilong555/ArcadeForge/blob/e02b6f43645ae46614f9df8cad5cfbd8d50b18e7/docs/evidence/ai-collaboration-log.md#L57-L65) | 玩家在《月壤温室》通关后尝试鼠标和 Enter，发现结算页无法重开。这个行为问题由人工发现。 | [修复提交](https://github.com/lilong555/ArcadeForge/commit/95b1407e367a9410db623764e39b50c9fb864189)让 SDK 独立发出重开消息，宿主核对会话和状态后加载新一局。[本版回归](../../arcade/tests/e2e/play.spec.ts)用相同作品连玩三局。 |
