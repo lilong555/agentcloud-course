@@ -65,6 +65,7 @@ const replacement = z.strictObject({ oldText: fileText.min(1), newText: fileText
 export function workspaceTools(files: Map<string, Buffer>, materials: Map<string, Material>, spec: GameSpec, onRead: (path: string) => void,
   finishName: 'finish_build' | 'finish_repair', finish: (summary: string) => AgentToolResult) {
   function set(path: string, bytes: Buffer) {
+    if (files.get(path)?.equals(bytes)) return bad('no_change', '文件内容完全相同。请检查实际报错行，提交与原文不同的修改。原文件仍然有效。');
     const old = files.get(path)?.length ?? 0;
     const size = [...files.values()].reduce((total, item) => total + item.length, -old + bytes.length);
     if ((!files.has(path) && files.size >= limits.payloadFiles - 4) || size > limits.payloadBytes) return bad('workspace_limit', '候选文件数量或总字节数超出限制');
@@ -75,6 +76,7 @@ export function workspaceTools(files: Map<string, Buffer>, materials: Map<string
   function patch(path: string, edits: Array<{ oldText: string; newText: string }>) {
     const original = files.get(path)?.toString('utf8');
     if (!original) return bad('file_not_found', '工作区没有该文件');
+    if (edits.every(edit => edit.oldText === edit.newText)) return bad('no_change', 'oldText 和 newText 相同。请修改出错的表达式或边界条件。原文件保持原样。');
     const ranged = edits.map(edit => ({ ...edit, index: original.indexOf(edit.oldText) }));
     if (ranged.some(edit => edit.index < 0 || original.indexOf(edit.oldText, edit.index + 1) >= 0)) {
       return bad('ambiguous_replacement', '每个旧片段须恰好匹配一次原始文件');
@@ -126,7 +128,7 @@ export function workspaceTools(files: Map<string, Buffer>, materials: Map<string
         return set(targetPath, asset.content);
       }),
     tool('run_static_check', 'Parse the current JS/CSS and check supported files and imports.', currentWorkspace, () => {
-      const result = validateEditable(files);
+      const result = validateEditable(files, { checkSceneControls: true });
       return { ok: result.passed, code: result.passed ? 'ok' : 'static_check_failed', summary: result.passed ? '静态检查通过' : '候选文件需要修改', data: result.errors };
     }),
     tool(finishName, 'Hand off the complete candidate for independent verification and summarize actual changes.',

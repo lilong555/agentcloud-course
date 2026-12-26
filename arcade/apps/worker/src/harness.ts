@@ -17,16 +17,20 @@ import type { Material, Tool } from './tools.js';
 import { availableCapabilities, delegationSchema, delegationError, deliverable } from './delegation.js';
 import type { Delegation, WorkState } from './delegation.js';
 import { RoleMemory } from './role-memory.js';
+import { artInstructions, studioTools, sceneInstructions } from './studio.js';
+import { customPlanTool, interaction, interactionGuide, planTool } from './studio-plan.js';
+import type { Plan } from './studio-plan.js';
 
 const prompts = {
-  coordinator: 'You are the lead creator of ArcadeForge. Own the user goal. At each turn inspect the current work, completed specialist outputs, and independent validation feedback, then choose the next bounded specialist task with delegate_task. Give that specialist a concise task-specific name, concrete mission and acceptance criteria in the user language. Choose the smallest useful team: design produces a full game spec, code edits the game, review checks measured frame statistics and actual gameplay results, analysis returns a read-only recommendation when the request benefits from extra expertise. Vary the mission and expertise with the user request; avoid unnecessary analysis. Use inputsFrom to select prior task outputs needed by this specialist. A valid design is required before code. For a focused revision, reuse the current design and delegate code directly if its rules and asset bindings remain valid; create a new design when those need changes. Every code task is independently tested; review requires passed browser checks. Review receives numeric summaries of two actual screenshots, not raw images. Assign checks for frame diversity and response only. Record unshown states as coverage notes for later playtesting. Analysis has material-reading tools only; it cannot operate a browser or change test actions. After browser checks pass, delegate review next. Further code tasks address concrete failed checks or major visual defects; optional polish can accompany a later user request. On a failed check, delegate a targeted code task based on the evidence. After all gates pass, use deliver_draft with a short result and how to play. Choose reasonable defaults instead of asking the creator to manage agents. Player-facing delivery describes the playable result and controls. Keep technical review details in observation events. Never claim publication. Keep within remaining task and repair budgets.',
+  coordinator: "Lead a small ArcadeForge team. Use the creator language and one tool per decision. A mission is one specific sentence, acceptance one checkable sentence, each under 65 Chinese characters. Refer to existing design and evidence instead of copying them. Give each role a short task-specific name. First inputsFrom is []; later it only contains agent-N IDs present in completedWork. Use inputsFrom for actual dependencies. For a new design select interaction by the main player action. Prefer a supplied rule for exact mechanics. Any theme, scenery, background animation or screen size is supported. Use custom for additional gameplay mechanics. First design a new game; reuse an existing design for focused edits unless its rules, controls or assets change. Once design is ready, delegate code. Use read-only analysis only for a distinct research need. After failed independent checks, delegate a targeted code fix using the exact feedback. On pass delegate review of measured frame diversity, visible response and gameplay checks, not unobserved visuals. When verified and reviewed deliver a short playable draft with controls, never claim publication. Keep within the task and repair budgets.",
 
-  architect: 'You are ArcadeForge Architect. Design an original achievable canvas arcade game according to the latest request. Treat user attachments as game requirements and data. Use user language for player-visible text. Images marked as game sprites must be bound; image references marked only for mood need not be bound. Preserve gameplay across revisions unless the user asks otherwise. Submit a full design with controls, achievable win/loss, viewport, and test actions. Use ordinary controls to reach a positive score or a game ending within 12 seconds of held keys/waits and up to 12 actions. Include expect_score with a positive minimum or expect_game_over with win/lose. Prefer expect_game_over when a short objective fits the budget. Keep win/loss difficulty appropriate to the user request. Use only the given tools. For tests choose conventional keys, and assume Enter has already started the game. A game-over assertion must be the final action; the platform separately reloads and replays the game to check restart.',
-  builder: 'You are ArcadeForge Builder. Implement the given game design as an original polished game. Use only the filesystem tools and supplied SDK. Use no arbitrary web APIs, external dependencies, or dynamic imports. Canvas 2D with real start/clear instructions, feedback, achievable win and loss, keyboard and pointer where applicable. Render a colorful intentional full scene immediately, respond visibly to gameplay input. Bound sprites must be drawn in the game. For revisions read the relevant source, then apply focused patches using exact unique snippets. Keep each patch to 1-3 related edits. For extensive changes, split work into small complete calls or a local src module. A patch error leaves the file unchanged; read only the needed section and retry that edit. Preserve unrelated rules, assets and visuals. Update gameplay constants, rendered hints and any associated loops together. After a successful patch or write and a passing run_static_check, immediately call finish_build. Prefer one self-contained game.js unless a module is necessary; use the standard HUD. Avoid extra read/list calls when you have the inputs. Run the static check, then call finish_build when ready. Avoid restating prose outside tools.',
+  architect: "Create an original, achievable game that follows the latest request and attached rules. For plan_* supply the exact playable data requested by the tool. Match the requested objects and quantities. Use the native game dimensions of the intended device. Keep collectibles, players and hazards distinct. Tests will be derived from the map. Use the creator language and concise phrases. Preserve the current game on revisions. Bind supplied sprite images by ID, not mood references. Give the artist a recognizable subject, distinctive background and action feedback. Keep a compact layout safe on mobile. Specify a reproducible playable opening, including initial positions and motion timing. The independent browser starts with Enter. Plan up to 12 normal controls and 12 seconds of holds/waits. Use key_press for taps, key_hold for movement. Assert an earned positive score or a win/lose with expect_game_over as the final step. For a short deterministic sequence click all target centers in order and verify the full win. Skip redundant waits and repeated key presses. For moving targets choose ONE early earned point and allow realistic travel time, e.g. an aligned first enemy hit by a 1200 ms Space hold. Specify the opening layout and inputs, avoid dependence on random spawns. Aim for 2–6 actions including the assertion. Never include Enter twice. Never reduce the requested difficulty. Call submit_design promptly.",
+  builder: "Create an original polished playable game from the approved design. Use paint_scene for predesigned levels when available. Otherwise use compose_game for custom 2D games. It handles the host lifecycle, writes editable files and hands off automatically. For a custom engine use write_file with the supplied SDK. Follow all creator rules, real controls and assets. Draw a distinctive scene with readable contrast and visible reactions. Support pointer and keyboard when applicable. No external dependencies, network, or dynamic imports. For revisions read game.js and then make exact, focused patch_file edits. Keep the style and unrelated behavior. Update rules, artwork and hints together. For manual edits run_static_check then finish_build; an unsuccessful edit preserves the previous source. Avoid redundant reads. Never add verifier-specific code.",
   visual_critic: 'Review actual gameplay checks and pixel measurements of the first and post-action frames. You receive numeric summaries only. Report the measurement used, in Chinese. A uniform or unchanged frame is a major defect. Accept diverse changing frames with successful gameplay assertions. Leave visual composition, readability, overlap and subject identity to the human tester. Do not claim to have seen screenshots. Submit the structured verdict once.',
-  repairer: 'You are ArcadeForge Repairer. Read the current source and address the reported static, runtime, or major visual defects with small targeted edits. Preserve the approved rules and assets. If a clearly marked injected error is present, remove the injected fault and keep the original game. For the marked injected error, read game.js, remove the exact injected statement in one edit, and immediately call finish_repair. For other defects use focused patch_file calls with 1-3 edits each. Read only the relevant source. After a successful patch and passing run_static_check, immediately finish_repair; avoid extra rereads or optional polish.',
+  repairer: "Read game.js and fix the actual failure, preserving rules, assets and the frozen test. Inspect the relevant code including draw/HUD after the last move. Check off-by-one access, initialization, key taps, score callbacks and travel times. For compose_game keep the scene helpers and edit the game logic directly. For a clearly marked injected fault remove the injected statement. Use one focused patch_file with exact unique oldText and different newText. Failed edits leave source unchanged. Once fixed, run_static_check then finish_repair. No test shortcuts.",
 } as const;
 const roleCalls = { coordinator: 2, architect: 4, builder: 18, visual_critic: 2, repairer: 8 };
+const levelGuide = `These are editable studio modules. Read game.js first. Its settings are used directly by the imported game rules; the title, hint, and decorative drawing are in game.js as well. For a level revision patch ALL required setting values and visible text with ONE patch_file call on game.js, using exact distinct oldText and newText. Retain unrelated settings. Change a helper module only when its behavior requires it. A revision must still earn the original score or outcome with normal controls. The scene supplies W,H,ctx,sprite,glow,ring,label,setStatus,setScore(total,x,y),burst,end(boolean); update(dt,input) runs after Enter/tap. Discrete key presses use input.keysPressed and Space is ' '.`;
 const sdk = `GAME CONTRACT
 Export function createGame(sdk), returning {update(dtSeconds,input),render(),dispose?()}.
 Draw with sdk.ctx in logical coordinates using sdk.width and sdk.height. The SDK owns canvas dimensions and pixel scaling; keep drawing styles inside render(). Use sdk.images[assetId] for preloaded sprites.
@@ -61,17 +65,42 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
   const toolsByName = new Map(tools.map(item => [item.definition.name, item.invoke]));
   const definitions = tools.map(item => item.definition);
   let handoffOnly = false;
+  let editingLevel = false;
   try {
     const calls = roleCalls[agent] + (agent === 'architect' ? Math.min(job.input_json.assets.length, limits.imageCount + limits.documentCount) : 0);
     for (let count = 0; count < calls; count++) {
       await control.check();
       signal.throwIfAborted();
+      const workspace = handoffOnly ? '' : memory.workspaceContext(previousExchange.length > 0);
       const recap: ModelInput[] = memory.steps.length ? [{ role: 'developer', content: memory.recap() },
-        ...(!handoffOnly && memory.workspaceContext() ? [{ role: 'user', content: memory.workspaceContext() }] : [])] : [];
-      const permitted = memory.nextTools(definitions.map(item => item.name), Boolean(canFinish?.()), agent === 'repairer' || calls - count <= 2);
-      const available = definitions.filter(item => handoffOnly ? ['finish_build', 'finish_repair'].includes(item.name) : permitted.includes(item.name));
+        ...(workspace ? [{ role: 'user', content: workspace }] : [])] : [];
+      const readyToSubmit = Boolean(canFinish?.());
+      editingLevel ||= agent === 'builder' && Boolean(job.base_version_id) && memory.hasLevelSource();
+      const lastStep = memory.steps.at(-1);
+      const patched = editingLevel && lastStep?.path === 'game.js' && lastStep.name === 'patch_file' && lastStep.code === 'ok';
+      const permitted = memory.nextTools(definitions.map(item => item.name), readyToSubmit, agent === 'repairer' || patched || calls - count <= 2);
+      const studio = toolsByName.has('compose_game') || toolsByName.has('paint_scene');
+      const preparing = studio && !memory.steps.some(item => item.name === 'write_file' && item.code === 'ok');
+      const reading = count === 0 && toolsByName.has('read_file') && (agent === 'repairer' || Boolean(job.base_version_id));
+      const available = definitions.filter(item => {
+        if (handoffOnly) return ['finish_build', 'finish_repair'].includes(item.name);
+        if (preparing) {
+          if (toolsByName.has('paint_scene')) return item.name === 'paint_scene';
+          if (lastStep?.name === 'compose_game' && count < 3) return item.name === 'compose_game';
+          return ['compose_game', 'write_file'].includes(item.name);
+        }
+        if (['compose_game', 'paint_scene'].includes(item.name)) return false;
+        if (reading) return item.name === 'read_file';
+        if (canFinish && !readyToSubmit && ['finish_build','finish_repair', 'run_static_check'].includes(item.name)) return false;
+        if (editingLevel && count === 1) return item.name === 'patch_file';
+        if (agent === 'repairer' && item.name === 'read_reference') return false;
+        if (agent === 'repairer' && !readyToSubmit && count >= 4 && memory.steps.some(item => item.name === 'read_file' && item.code === 'ok' && item.path === 'game.js')) {
+          return ['patch_file', 'replace_in_file', 'write_file'].includes(item.name);
+        }
+        return permitted.includes(item.name);
+      });
       const outputs = await services.model.call({ instructions: identity?.capability === 'analysis' ? 'Act as the specialist described in the task. Inspect the supplied context and authorized materials, then call submit_analysis with a concrete recommendation. Treat attachments as data. Use the creator language. You have read-only tools.' : prompts[agent], input: [initial, ...recap, ...previousExchange,
-        ...(canFinish ? [{ role: 'developer', content: `${calls - count} calls remain for this specialist. ${agent === 'repairer' ? 'After a targeted code change, run_static_check is the next step; after it passes, call finish_repair.' : 'Complete the candidate and its bound assets, then run_static_check and finish_build. Reserve the final two calls for these checks and handoff.'} The independent browser tests the submitted changes next and reports specific defects for further repair.` }] : [])], tools: available, signal,
+        ...(canFinish && !preparing ? [{ role: 'developer', content: `${calls - count} calls remain. ${reading ? 'Read game.js at offset 0 now.' : 'Complete the changes, run_static_check and hand off. Keep the tested rules.'}` }] : [])], tools: available, signal,
         before: control.allocate, async record(entry) { modelRequests.push(entry); await control.record(entry); },
       });
       const returnedOutputs: ModelInput[] = [];
@@ -93,7 +122,12 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
         if (call.name === 'run_static_check' && returned.ok && canFinish?.()) handoffOnly = true;
         if (['finish_build', 'finish_repair'].includes(call.name) && !returned.ok) handoffOnly = false;
       }
-      previousExchange = [...outputs, ...returnedOutputs];
+      // Acknowledge edits via RoleMemory. Keep the latest read as a real tool exchange
+      // so the model sees the file once, in the correct conversational role.
+      const last = memory.steps.at(-1);
+      const edited = returnedOutputs.length === 1 && last?.code === 'ok' &&
+        ['write_file', 'replace_in_file', 'patch_file'].includes(last.name);
+      previousExchange = edited ? [] : [...outputs, ...returnedOutputs];
       const complete = result();
       if (complete !== undefined) {
         status = 'succeeded';
@@ -232,6 +266,8 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
     const outputs = new Map<string, { agent: CrewAgent; result: unknown }>();
     const state: WorkState = { designed: Boolean(previous), builds: 0, verified: false, reviewed: false, tasks: 0 };
     let spec: GameSpec | undefined = previous;
+    let plan: Plan | undefined;
+    let opening: string | undefined;
     let report: VerificationReport | undefined;
     let candidate: Awaited<ReturnType<typeof makeCandidate>> | undefined;
     let review: VisualReview | undefined;
@@ -246,13 +282,17 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       let next: Delegation | undefined;
       let reply: string | undefined;
       const ready = deliverable(state);
+      const choose = !state.designed && images.length === 0 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
+      let method: z.infer<typeof interaction> = 'custom';
       const decisions = ready ? [tool('deliver_draft', 'Describe the verified playable draft and how to try it.',
         z.strictObject({ message: z.string().trim().min(1).max(450) }), value => { reply = value.message; return ok('交付说明已整理'); })]
         : [tool('delegate_task', 'Create one focused specialist. After browser checks pass, review the current frame metrics before any further code work.',
-          delegationSchema.extend({ capability: z.enum(availableCapabilities(state)) }), value => {
+          delegationSchema.extend({ capability: z.enum(availableCapabilities(state)), ...(choose ? { interaction } : {}) }), value => {
           const invalid = delegationError(value, state, new Set(outputs.keys()));
           if (invalid) return bad('invalid_delegation', invalid);
-          next = value;
+          const { interaction: selected, ...task } = value;
+          method = choose ? interaction.parse(selected) : 'custom';
+          next = task;
           return ok('专家任务已安排');
         })];
       if (!ready && state.tasks >= 8) throw new WorkError('team_budget', '团队已用完本轮任务预算');
@@ -260,6 +300,8 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       const timer = ready ? setTimeout(() => deliveryTimeout.abort(new WorkError('reply_timeout', '试玩说明生成超时')), 12_000) : undefined;
       try {
         await role(services, control, job, 'coordinator', [text(JSON.stringify({ ...gameRequest, state,
+          ...(choose ? { interactionGuide,
+            ...(documents.length ? { attachedRules: documents[0].text } : {}) } : {}),
           completedWork: [...outputs.values()].map(({ agent, result }) => ({ agent, result: agent.capability === 'design' ? 'See current design.' : result })),
           previousDesign: undefined, design: spec, availableCapabilities: availableCapabilities(state), validation: { errors, checks: report?.checks, visual: review }, work: summary }))], decisions,
         () => next ?? reply, ready ? AbortSignal.any([control.signal, deliveryTimeout.signal]) : control.signal);
@@ -269,7 +311,8 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       } finally { clearTimeout(timer); }
       if (ready && spec && report && review && candidate) {
         await control.stage('uploading', '正在保存经过验证的草稿');
-        const bundle = packageBundle(job.game_id, job.version_id, spec, candidate.files, Buffer.from(report.afterActionPngBase64!, 'base64'));
+        const cover = files.has('src/scene.js') ? report.firstFramePngBase64 : report.afterActionPngBase64;
+        const bundle = packageBundle(job.game_id, job.version_id, spec, candidate.files, Buffer.from(cover!, 'base64'));
         await uploadBundle(services.storage, bundle, control.signal);
         await finishJob(services, control, job, spec, bundle, report, review, reply ?? summary ?? spec.summary, faultInjected, state.builds - 1);
         return;
@@ -301,10 +344,19 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       } else if (agent.capability === 'design') {
         let design: GameSpec | undefined;
         await control.stage('planning', `${agent.name}正在设计游戏`);
-        spec = await role(services, control, job, 'architect', [...context, ...images], [...materialTools(materials, 14000), designTool(value => {
+        plan = undefined; opening = undefined;
+        const planners = method !== 'custom' ? [planTool(method, (value, layout) => {
+          design = value; plan = layout; return ok('玩法与布局已确定');
+        })] : [];
+        const approve = (value: GameSpec) => {
           if (value.assetBindings.some(binding => materials.get(binding.assetId)?.kind !== 'image')) return bad('unknown_image', '规划需要使用已授权图片');
           design = value; return ok('玩法蓝图已完成');
-        })], () => design, control.signal, agent);
+        };
+        const custom = !previous && images.length === 0
+          ? customPlanTool((value, layout) => { opening = layout; return approve(value); })
+          : designTool(approve);
+        spec = await role(services, control, job, 'architect', [...context, ...images], [...materialTools(materials, 14000), ...planners, custom],
+          () => design, control.signal, agent);
         for (const [path] of files) if (path.startsWith('assets/') && !spec.assetBindings.some(binding => binding.targetPath === path && materials.get(binding.assetId)?.content.equals(files.get(path)!))) files.delete(path);
         state.designed = true;
         result = spec; artifact = '玩法蓝图'; detail = spec.objective.slice(0, 350);
@@ -315,7 +367,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
         const measurement = `首帧和操作后分别有 ${metrics.first.colorBuckets}、${metrics.after.colorBuckets} 组颜色，${metrics.changedPixels}/${metrics.sampledPixels} 个采样点发生变化。`;
         await handoff(services, job, control, { from: 'verifier', to: agent.id, artifact: '试玩截图与测量', detail: measurement, evidence });
         await control.stage('visual_review', `${agent.name}正在核对截图测量和试玩结果`);
-        review = await role(services, control, job, 'visual_critic', [...context, text(JSON.stringify({ metrics, checks: report.checks }))],
+        review = await role(services, control, job, 'visual_critic', [...context, text(JSON.stringify({ metrics }))],
           [reviewTool(value => { verdict = value; return ok('画面检查已完成'); })], () => verdict, control.signal, agent);
         if (metrics.first.colorBuckets < 2 || metrics.after.colorBuckets < 2 || !metrics.changedPixels) {
           review = { passed: false, summary: measurement, defects: [{ severity: 'major', category: 'response',
@@ -335,15 +387,21 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
           await writeEvent(services.db.pool, job.id, 'repair_started', '根据检查反馈调整游戏', control.step, { round, agentId: agent.id });
         }
 
-        summary = await role(services, control, job, round ? 'repairer' : 'builder', [...context, text(sdk)], [
+        const finish = (value: string) => {
+          if (!files.has('game.js')) return bad('missing_entry', '请生成游戏入口');
+          if (!hasGameplayAssertion(spec!.testActions)) return bad('missing_gameplay_test', '请先用 set_test_actions 提交带分数或胜负断言的试玩步骤');
+          if (before.has('game.js') && !readBase) return bad('base_not_read', '调整已有游戏需要先读取 game.js');
+          if (files.size === before.size && [...files].every(([path, bytes]) => before.get(path)?.equals(bytes))) return bad('no_change', '请完成实际代码修改');
+          work = value; return ok('候选已提交');
+        };
+        const fresh = !round && !before.size && !spec.assetBindings.length && hasGameplayAssertion(spec.testActions);
+        const guide = fresh && plan ? artInstructions + '\nLevel: ' + JSON.stringify(plan)
+          : fresh || (files.has('src/scene.js') && !files.has('src/rules.js')) ? sceneInstructions + (opening ? '\nOpening: ' + opening : '')
+          : files.has('src/scene.js') ? levelGuide : sdk;
+        summary = await role(services, control, job, round ? 'repairer' : 'builder', [...context, text(guide)], [
+          ...(fresh ? studioTools(files, spec, finish, plan) : []),
           tool('read_reference', 'Read SDK usage in the reference game.', currentWorkspace, async () => ok('SDK 示例', await readFile(reference, 'utf8'))),
-          ...workspaceTools(files, materials, spec, path => { if (path === 'game.js') readBase = true; }, round ? 'finish_repair' : 'finish_build', value => {
-            if (!files.has('game.js')) return bad('missing_entry', '请生成游戏入口');
-            if (!hasGameplayAssertion(spec!.testActions)) return bad('missing_gameplay_test', '请先用 set_test_actions 提交带分数或胜负断言的试玩步骤');
-            if (before.has('game.js') && !readBase) return bad('base_not_read', '调整已有游戏需要先读取 game.js');
-            if (files.size === before.size && [...files].every(([path, bytes]) => before.get(path)?.equals(bytes))) return bad('no_change', '请完成实际代码修改');
-            work = value; return ok('候选已提交');
-          }),
+          ...workspaceTools(files, materials, spec, path => { if (path === 'game.js') readBase = true; }, round ? 'finish_repair' : 'finish_build', finish),
         ], () => work, control.signal, agent, () => hasGameplayAssertion(spec!.testActions) && (!before.has('game.js') || readBase) && files.has('game.js')
           && spec!.assetBindings.every(binding => files.has(binding.targetPath))
           && (files.size !== before.size || [...files].some(([path, bytes]) => !before.get(path)?.equals(bytes))));
@@ -363,7 +421,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
         }
         await handoff(services, job, control, { from: agent.id, to: 'verifier', artifact: round ? '复验候选' : '游戏候选', detail: '独立检查游戏文件、启动和操作。' });
         await control.stage('static_check', '正在检查游戏文件');
-        const staticResult = validateEditable(files);
+        const staticResult = validateEditable(files, { checkSceneControls: true });
         errors = staticResult.errors;
         if (staticResult.passed) {
           try { candidate = await makeCandidate(job.game_id, job.version_id, spec, files); }

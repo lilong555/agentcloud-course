@@ -14,9 +14,30 @@ const restricted = new Set([
   'postMessage', 'globalThis', 'BroadcastChannel',
 ]);
 
-function parseJs(path: string, contents: string, files: BundleFiles) {
+function parseJs(path: string, contents: string, files: BundleFiles, checkSceneControls: boolean) {
   let exported = false;
   const tree = parse(contents, { sourceType: 'module', ecmaVersion: 'latest', locations: true });
+  if (checkSceneControls && path === 'game.js' && files.has('src/scene.js')) {
+    // A timed simulation can score on its own. Reject a scene callback which drops
+    // the input argument completely, even when its score would pass a short playtest.
+    simple(tree, {
+      ReturnStatement(node) {
+        const result = node.argument;
+        if (result?.type !== 'ObjectExpression') return;
+        const methods = new Map(result.properties.flatMap(prop => prop.type === 'Property' && prop.key.type === 'Identifier'
+          ? [[prop.key.name, prop.value] as const] : []));
+        if (!methods.has('draw')) return;
+        const fn = methods.get('update');
+        if (!fn) return;
+        if (fn.type !== 'FunctionExpression' && fn.type !== 'ArrowFunctionExpression') return;
+        const input = fn.params[1];
+        if (input && input.type !== 'Identifier') return;
+        let reads = false;
+        simple(fn.body, { Identifier(id) { if (id.name === input?.name) reads = true; } });
+        if (!reads) throw new Error('update(dt,input) 未读取玩家输入，请保留键盘或触控操作并在实际互动后计分');
+      },
+    });
+  }
   function checkModule(source: string) {
     const prefix = path === 'game.js' ? /^\.\/src\/[A-Za-z0-9_-]+\.js$/ : /^\.\/[A-Za-z0-9_-]+\.js$/;
     if (!prefix.test(source)) throw new Error(`模块引用只支持 src/ 中的相对文件 ${source.slice(0, 100)}`);
@@ -68,7 +89,7 @@ function parseCss(contents: string) {
   });
 }
 
-export function validateEditable(files: BundleFiles) {
+export function validateEditable(files: BundleFiles, options: { checkSceneControls?: boolean } = {}) {
   const errors: Array<{ code: string; message: string }> = [];
   try {
     checkFiles(files, ['game.js'], limits.payloadFiles - 4);
@@ -83,7 +104,7 @@ export function validateEditable(files: BundleFiles) {
     }
     try {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (path.endsWith('.js')) parseJs(path, text, files);
+      if (path.endsWith('.js')) parseJs(path, text, files, Boolean(options.checkSceneControls));
       else parseCss(text);
     } catch (error) {
       errors.push({ code: 'static_check', message: `${path} ${String((error as Error).message).slice(0, 350)}` });

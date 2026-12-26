@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RoleMemory } from '../../apps/worker/src/role-memory.ts';
 
+test('最后一次源码读取只出现在工具结果里，翻页完整后引导重复读取转向编辑', () => {
+  const memory = new RoleMemory();
+  const names = ['read_file', 'patch_file', 'list_files'];
+  const read = (offset: number, nextOffset: number | null) => memory.remember('read_file',
+    { ok: true, code: 'ok', summary: '已读取', data: { content: 'chunk-' + offset, offset, nextOffset } }, 'game.js');
+  read(0, 10);
+  assert.equal(memory.workspaceContext(true), '');
+  read(10, 20);
+  assert.deepEqual(memory.nextTools(names, false, false), names);
+  read(20, null);
+  assert.match(memory.workspaceContext(true), /chunk-10/);
+  assert.doesNotMatch(memory.workspaceContext(true), /chunk-20/);
+  assert.deepEqual(memory.nextTools(names, false, false), names);
+  read(20, null);
+  assert.deepEqual(memory.nextTools(names, false, false), ['patch_file']);
+  memory.remember('patch_file', { ok: false, code: 'no_change', summary: '修改内容相同' }, 'game.js');
+  assert.match(memory.workspaceContext(true), /chunk-20/);
+  assert.deepEqual(memory.nextTools(names, false, false), names);
+});
+
 test('读取源码后保留未解决的检查反馈，实际修改后允许复验', () => {
   const memory = new RoleMemory();
   memory.remember('run_static_check', { ok: false, code: 'static_check_failed', summary: '候选需要修改', data: [{ code: 'parse_error', message: 'game.js:27 Unexpected token' }] });
@@ -80,4 +100,17 @@ test('完整候选修改后进入检查与交接，失败反馈继续开放定�
   assert.deepEqual(memory.nextTools(tools, true, true), ['run_static_check']);
   memory.remember('run_static_check', { ok: true, code: 'ok', summary: '静态检查通过' });
   assert.ok(memory.nextTools(tools, true, true).includes('finish_repair'));
+});
+
+test('受约束的布局两次被拒后，剩余预算允许完整自定义设计并保留附件工具', () => {
+  const memory = new RoleMemory();
+  const names = ['plan_board', 'inspect_asset', 'submit_design'];
+  const next = () => memory.nextTools(names, false, false);
+  assert.deepEqual(next(), ['plan_board', 'inspect_asset']);
+  memory.remember('inspect_asset', { ok: true, code: 'ok', summary: '规则' });
+  memory.remember('plan_board', { ok: false, code: 'board_layout', summary: '位置不连通' });
+  assert.deepEqual(next(), ['plan_board', 'inspect_asset']);
+  memory.remember('plan_board', { ok: false, code: 'invalid_arguments', summary: '地图格式错误' });
+  assert.deepEqual(next(), ['inspect_asset', 'submit_design']);
+  assert.deepEqual(memory.nextTools(['submit_design'], false, false), ['submit_design']);
 });

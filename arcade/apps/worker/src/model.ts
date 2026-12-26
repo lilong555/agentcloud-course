@@ -3,15 +3,30 @@ import { z } from 'zod';
 
 export const budget = { physicalCalls: 40, reportedTokens: 100000, repairRounds: 2, concurrency: 2, timeoutMs: 90_000 };
 export interface NativeTool { type: 'function'; name: string; description: string; parameters: Record<string, unknown>; strict: boolean }
-export interface ModelRecord { sequence: number; durationMs: number; status?: number; requestId?: string; tokens: number | null; code?: string }
+export interface ModelRecord {
+  sequence: number; durationMs: number; status?: number; requestId?: string; tokens: number | null; code?: string;
+  inputTokens?: number; outputTokens?: number; cachedInputTokens?: number;
+}
 export type ModelInput = Record<string, unknown>;
+// A compact layout or verdict should not consume an entire source-code response on malformed output.
+function outputLimit(tools: NativeTool[], maximum = 8192) {
+  if (tools.length !== 1) return maximum;
+  const name = tools[0].name;
+  if (name.startsWith('plan_')) return Math.min(1200, maximum);
+  if (name === 'paint_scene') return Math.min(2600, maximum);
+  if (['delegate_task', 'deliver_draft', 'submit_visual_review'].includes(name)) return Math.min(1024, maximum);
+  return maximum;
+}
 export class WorkError extends Error {
   readonly code: string;
   constructor(code: string, message: string) { super(message); this.code = code; }
 }
 
+const count = z.int().nonnegative().nullish();
 const responseSchema = z.looseObject({ output: z.array(z.looseObject({ type: z.string() })), id: z.string().optional(),
-  status: z.string().optional(), usage: z.object({ total_tokens: z.number().int().nonnegative().optional() }).nullable().optional(),
+  status: z.string().optional(), usage: z.object({ total_tokens: count, input_tokens: count, output_tokens: count,
+    input_tokens_details: z.object({ cached_tokens: count }).nullish(),
+  }).nullish(),
 });
 
 export function createModel(base: string, key: string, model: string,
@@ -36,7 +51,7 @@ export function createModel(base: string, key: string, model: string,
           signal: AbortSignal.any([options.signal, requestTimeout]),
           headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' },
           body: JSON.stringify({ model, instructions: options.instructions, input: retryInput, tools: options.tools,
-            tool_choice: 'required', parallel_tool_calls: false, temperature: 0.25, chat_template_kwargs: { enable_thinking: false }, max_output_tokens: settings.maxOutputTokens ?? 8192, store: false,
+            tool_choice: 'required', parallel_tool_calls: false, temperature: 0.25, chat_template_kwargs: { enable_thinking: false }, max_output_tokens: outputLimit(options.tools, settings.maxOutputTokens), store: false,
           }),
         });
         log.status = response.status;
@@ -51,7 +66,12 @@ export function createModel(base: string, key: string, model: string,
           if (!parsed.success) throw new WorkError('invalid_model_response', '模型响应缺少有效的 Responses 输出');
           const body = parsed.data;
           if (!log.requestId && body.id && /^[a-z0-9._-]{1,120}$/i.test(body.id)) log.requestId = body.id;
-          log.tokens = body.usage?.total_tokens ?? null;
+          const usage = body.usage;
+          if (usage?.input_tokens != null) log.inputTokens = usage.input_tokens;
+          if (usage?.output_tokens != null) log.outputTokens = usage.output_tokens;
+          if (usage?.input_tokens_details?.cached_tokens != null) log.cachedInputTokens = usage.input_tokens_details.cached_tokens;
+          log.tokens = usage?.total_tokens ?? (log.inputTokens !== undefined && log.outputTokens !== undefined
+            ? log.inputTokens + log.outputTokens : null);
           if (body.status === 'incomplete') {
             retryable = true;
             throw new WorkError('model_output_incomplete', '模型输出超出单次预算或未完成');

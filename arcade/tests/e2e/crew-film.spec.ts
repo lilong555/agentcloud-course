@@ -71,12 +71,20 @@ test('连续动作跨片段接续、原播放器追加、暂停冻结与逐帧�
   all[0].clip.elements.find(element => element.id === 'actor-name')!.pose.y = 190;
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   const { dialog, film, slider } = await workspace(page, () => response);
-  await expect(slider).toBeEnabled();
+  await expect(slider).toBeEnabled({ timeout: 24000 });
+  await expect(slider).toHaveAttribute('max', '6');
   expect(await film.locator('#world').locator('..').evaluate(node => node.getBoundingClientRect().width)).toBe(1000);
   await dialog.getByRole('button', { name: '暂停', exact: true }).click();
   await slider.fill('3');
+  await expect(film.locator('#film')).toHaveAttribute('data-sequence', '2');
   await expect(film.locator('#actor')).toHaveAttribute('transform', 'translate(270 220) rotate(0) scale(1)');
-  await film.getByRole('button', { name: '主创 · 待命' }).click();
+  const actor = film.getByRole('button', { name: '主创 · 待命' });
+  // Wait until the actual hit area covers the gap, including when the player was just resized.
+  await expect.poll(() => actor.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node;
+  })).toBe(true);
+  await actor.click();
   await expect(dialog.getByRole('complementary', { name: '成员详情' })).toContainText('主创');
   await dialog.getByRole('button', { name: '收起详情' }).click();
   await film.locator('#film').evaluate(() => { (window as Window & { filmIdentity?: number }).filmIdentity = 42; });
