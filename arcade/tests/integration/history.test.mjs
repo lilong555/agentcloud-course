@@ -72,7 +72,7 @@ test('历史消息分支的迁移、事务、权限与分页', async t => {
   const third = await turn(second, '后来的要求：改成蓝色', '第三版结果');
   const originals = [first, second, third].flatMap(turn => [turn.userId, turn.assistantId]);
   await t.test('现有数据按真实版本回填父链，重复迁移保持幂等', async () => {
-    assert.deepEqual(await db.migrate(), ['003_conversation_branches.sql', '004_crew_films.sql']);
+    assert.deepEqual(await db.migrate(), ['003_conversation_branches.sql', '004_crew_films.sql', '005_harbor_show.sql']);
     assert.deepEqual(await db.migrate(), []);
     const { rows } = await db.pool.query('SELECT id,parent_message_id FROM chat_messages WHERE id=ANY($1::uuid[])', [originals]);
     const parent = id => rows.find(row => row.id === id).parent_message_id;
@@ -86,7 +86,7 @@ test('历史消息分支的迁移、事务、权限与分页', async t => {
     const clean = createDatabase(cleanUrl.href);
     await admin.pool.query(`CREATE SCHEMA "${cleanSchema}"`);
     try {
-      assert.deepEqual(await clean.migrate(), ['001_initial.sql', '002_coordinator_role.sql', '003_conversation_branches.sql', '004_crew_films.sql']);
+      assert.deepEqual(await clean.migrate(), ['001_initial.sql', '002_coordinator_role.sql', '003_conversation_branches.sql', '004_crew_films.sql', '005_harbor_show.sql']);
       assert.deepEqual(await clean.migrate(), []);
     } finally {
       await clean.close();

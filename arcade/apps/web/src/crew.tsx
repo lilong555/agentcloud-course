@@ -6,6 +6,7 @@ import { agentActivity, crewTimeline, verificationDetails } from './crew-state.j
 import type { CrewFrame } from './crew-state.js';
 import { crewText, roleOf } from './crew-map.js';
 import { Icon } from './icons.js';
+import { crewPortrait } from './roles.js';
 
 const isCheck = (event: SSEEvent) => event.kind === 'verification_passed' || event.kind === 'verification_failed';
 
@@ -79,9 +80,8 @@ function CrewRecords({ frame, events, jobId }: { frame: CrewFrame; events: SSEEv
       <h3>本轮成员</h3>
       {Object.entries(crew).filter(([id]) => id !== 'creator').map(([id, person]) =>
         <button key={id} type="button" data-role={person.capability ?? id} aria-pressed={id === selected} onClick={() => setFocus(id === selected ? undefined : id)}>
-          <Icon name={id === 'verifier' ? 'monitor' : id === 'coordinator' ? 'crew' : id === 'repairer' ? 'repair'
-            : id === 'architect' || person.capability === 'design' ? 'design' : person.capability === 'analysis' ? 'search'
-              : id === 'visual_critic' || person.capability === 'review' ? 'eye' : 'code'} />
+          <span className="crew-portrait" aria-hidden="true"
+            style={{ backgroundImage: `url("${crewPortrait(id, person.capability, person.name)}")` }} />
           <strong>{person.name}</strong><span data-working={id === current.working}>{current.states[id] ?? '已接单'}</span>
         </button>)}
       {!inspecting && frames.length > 0 && <div className="crew-images">{frames.map(item => <figure key={item.id}>

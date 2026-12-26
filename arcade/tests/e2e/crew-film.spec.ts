@@ -35,6 +35,7 @@ async function workspace(page: Page, result: () => CrewFilmResponse) {
   await expect(records).toContainText('你 → 主创');
   await expect(records).toContainText('<img src=x onerror=alert(1)>作为文字');
   await expect(records.locator('img')).toHaveCount(0);
+  await expect(records.locator('.crew-portrait').first()).toHaveAttribute('aria-hidden', 'true');
   await records.getByRole('button', { name: /主创/ }).click();
   await expect(records).toContainText('开始工作');
   await dialog.getByRole('button', { name: '协作影片' }).click();

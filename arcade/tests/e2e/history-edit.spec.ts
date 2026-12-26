@@ -86,6 +86,19 @@ test('试玩记录按轮次展示失败与复验，切换截图时保留原轮�
     path: new URL('../../examples/live-input/seed-crystal.png', import.meta.url).pathname,
   }));
   await page.getByRole('button', { name: '创作现场' }).click();
+  const roster = page.locator('.crew-roster button');
+  await expect(roster.first()).toBeVisible();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await roster.evaluateAll(cards => cards.every(card => {
+      const avatar = card.querySelector('.crew-portrait')!.getBoundingClientRect();
+      const name = card.querySelector('strong')!.getBoundingClientRect();
+      const state = card.querySelector('[data-working]')!.getBoundingClientRect();
+      return avatar.width > 0 && avatar.right <= name.x && avatar.right <= state.x &&
+        name.bottom <= state.y + 1 && card.scrollWidth <= card.clientWidth;
+    }))).toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('button', { name: /已发起 2 轮修复/ }).click();
   const rounds = page.getByRole('region', { name: '各轮检查' });
   const first = rounds.getByRole('article', { name: '首次检查' });
