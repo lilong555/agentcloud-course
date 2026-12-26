@@ -96,6 +96,12 @@ test('从筛选结果进入试玩，复制受限时可手动取链接，返回�
   await expect(page.getByRole('searchbox')).toHaveValue('星轨花园');
   await expect(selected).toBeFocused();
   await expect(selected).toBeInViewport();
+  await page.goForward();
+  await expect(page.getByRole('link', { name: '返回大厅', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('searchbox')).toHaveValue('星轨花园');
+  await expect(selected).toBeFocused();
+  await expect(selected).toBeInViewport();
 });
 
 test('从推荐试玩后返回同一款，浏览器后退不会重新打开游戏', async ({ page }) => {

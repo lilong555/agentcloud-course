@@ -128,7 +128,7 @@ interface GameProps {
 
 function Card({ game, library, from, remember }: GameProps) {
   return <article className="game-tile">
-    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} state={{ lobby: from, listing: game }}
+    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} data-game-id={game.id} state={{ lobby: from, listing: game }}
       onClick={event => remember(event, game.id)}>
       <div className="card-cover"><Artwork game={game} />
         <span className="card-play" aria-hidden="true"><Icon name="play" size={15} filled />立即试玩</span>
@@ -233,7 +233,9 @@ export function Lobby() {
   // A return to this entry must not resurrect an earlier play selection.
   useLayoutEffect(() => () => {
     if (!view.current) return;
-    const visit = { ...view.current, scroll: window.scrollY };
+    // Browser Forward leaves the focused card without a new link click.
+    const card = view.current.card ?? document.activeElement?.getAttribute('data-game-id') ?? undefined;
+    const visit = { ...view.current, card, scroll: window.scrollY };
     previous = { visit, first: first.current };
     try { sessionStorage.setItem(returnKey, JSON.stringify(visit)); } catch { /* Memory still works in this tab. */ }
   }, []);
