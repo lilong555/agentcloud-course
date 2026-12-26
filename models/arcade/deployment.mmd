@@ -1,14 +1,14 @@
 %% DEPLOYMENT · 部署图
 flowchart TB
   subgraph Client[浏览器]
-    UI["手机、作者工位与投影"]
+    UI["游戏大厅、试玩页与作者工位"]
     Frame["游戏舞台 · sandbox"]
     UI -->|iframe| Frame
   end
   subgraph Cloud[阿里云 · 公网版]
     Caddy["Caddy · HTTPS"]
-    Web["Web 与静态制作回放"]
-    API["Fastify · 账号、版本与现场汇总"]
+    Web["Web · 页面与交互"]
+    API["Fastify · 账号、版本与试玩会话"]
     Runtime["Runtime · 独立游戏资源域名"]
     Data[("PostgreSQL 16 · 任务、版本、试玩事件")]
     Store[("RustFS · 游戏包与证据")]

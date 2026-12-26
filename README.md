@@ -1,38 +1,29 @@
 # ArcadeForge · 多 Agent 游戏创作工位
 
-**[开启星港之夜](https://arcade.liyinlong.me/show)**　·　[看制作回放](https://arcade.liyinlong.me/show?scene=studio)　·　[玩六款游戏](https://arcade.liyinlong.me/)　·　[进入创作台](https://arcade.liyinlong.me/create)
+**[打开创作台](https://arcade.liyinlong.me/create)**　·　[逛游戏大厅](https://arcade.liyinlong.me/)　·　[试玩《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)
 
-一个人负责社团招新，两个摊位都在等游戏。手机区的同学想多玩 15 秒，键盘区的邮差却收不到第一封信。**每款游戏一个工位，AI 分工制作和复验，负责人试玩后决定发布哪一版。**
+写下玩法，让 AI 分工设计、编写和试玩小游戏。每款作品都有独立的工位，保存对话、版本和检查记录。你可以先玩新稿，满意后再把它发给玩家。
 
-<a href="https://arcade.liyinlong.me/show">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/course/diagrams/arcade-night.webp">
-    <img src="docs/course/diagrams/arcade-night.gif" width="100%" alt="星港之夜实录，右边是触屏模拟，左边是同一场投影。第五盏灯亮起，海湾上空绽放烟花。">
-  </picture>
-</a>
+[![ArcadeForge 游戏大厅，点击即可试玩](docs/course/diagrams/arcade-home.png)](https://arcade.liyinlong.me/)
 
-**[汇报与答辩 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)**　·　**[实机录屏 MP4 · 1 分 49 秒](https://github.com/lilong555/agentcloud-course/releases/download/v1.2.0/ArcadeForge-show.mp4)**　·　[12 分钟演示](docs/course/DEMO.md)　·　[版本 v1.2.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.2.0)　·　[部署指南](arcade/README.md)
+**[实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)**　·　[版本 v1.3.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.3.0)　·　[部署指南](arcade/README.md)　·　[课程汇报 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)　·　[操作提纲](docs/course/DEMO.md)
 
-## 先玩一局
+## 从一句玩法开始
 
-**一起点灯。** 投影打开[星港之夜](https://arcade.liyinlong.me/show)，点二维码放大。观众扫码后轻触画面开始，再点中央的灯塔。全场每集齐五盏灯，海湾就放一次烟花。独自演示时点「在这里玩」。
+> 做一款 30 秒的海边点灯游戏。第一座灯塔在正中央，点亮后换个位置。点满五座就获胜，误点保留分数。
 
-**看它怎么做出来。** 在同一页切到「制作回放」，用方向键或翻页笔走过五个环节。点「实现」对照两个时长，点「修复」看两轮计分结果。回到大屏，继续刚才那一场。两种体验都可免登录使用。
-
-| [在大厅挑一款游戏](https://arcade.liyinlong.me/) | [走进像素工作室](https://arcade.liyinlong.me/show?scene=studio) |
-| --- | --- |
-| [![游戏大厅的灯塔海湾、游戏搜索和收藏](docs/course/diagrams/arcade-home.png)](https://arcade.liyinlong.me/) | [![主创、设计、实现、试玩、修复五个角色的制作回放](docs/course/diagrams/arcade-studio.webp)](https://arcade.liyinlong.me/show?scene=studio) |
+在[创作台](https://arcade.liyinlong.me/create)写下操作规则、胜负条件，或附上[玩法文件](arcade/examples/live-input/lantern.md)。主创按任务分配设计和实现工作。独立浏览器实际操作游戏，检查得分与重开。作者可以从历史版本继续修改，查看一轮创作中谁做了什么。
 
 ## 两个工位，两次决定
 
-| 《点亮星港》要给新手多留 15 秒 | 《云端邮差》按右键能得分吗 |
+| 《点亮星港》给新手多留 15 秒 | 《云端邮差》按右键能得分吗 |
 | --- | --- |
-| [![作者工位里的星港 45 秒草稿](docs/course/diagrams/arcade-create.png)](https://arcade.liyinlong.me/show?scene=studio&step=3) | [![同一次向右操作的首次失败和修复复验](docs/course/diagrams/arcade-team.png)](https://arcade.liyinlong.me/show?scene=studio&step=4) |
-| [大厅版](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)继续开放 30 秒。作者可以先试玩 45 秒稿，比较两版后再发布。 | 首次检查时浏览器按下右方向键，得分尚未上报。主创委托修复，复验时首局和重开各得 1 分。 |
+| [![星港工位的 45 秒草稿](docs/course/diagrams/arcade-create.png)](docs/course/diagrams/arcade-create.png) | [![邮差首次检查与修复复验](docs/course/diagrams/arcade-team.png)](docs/course/diagrams/arcade-team.png) |
+| [玩家打开的链接](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)继续提供 30 秒版。作者先试玩 45 秒稿，再决定是否换版。 | 第一次向右飞，浏览器没有收到分数。修复后重试相同操作，首局和重开各得 1 分。 |
 
-获授权的作者可在[星港工位](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)写下一条想法，用「我的工位」切到[邮差工位](https://arcade.liyinlong.me/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)查看两轮检查，再切回来找回输入。[产品故事](docs/course/PRODUCT_STORY.md) · [创作记录](docs/evidence/arcade.json)
+在[星港工位](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)写下一条新想法，通过「我的工位」切到[邮差工位](https://arcade.liyinlong.me/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)核对两轮检查，再切回来，刚才的输入仍在。[产品故事](docs/course/PRODUCT_STORY.md) · [任务记录](docs/evidence/arcade.json)
 
-公网应用部署在阿里云，游戏由独立域名加载。创作、改稿、修复和复核统一使用 `cannlab` 上的 **Qwen4-35B-A3B**。五幕演示回放取自已有任务。独立课程环境保留四款游戏与课堂样例。[公网验收](docs/course/TESTING.md#公网试玩与创作授权) · [场次与点灯](docs/course/TESTING.md#星港之夜现场验收) · [公开游戏包](arcade/examples/cannlab-live/)
+访客可免登录试玩、收藏和分享公开作品。查看本人私稿需要登录，提交创作和发布需要创作者权限。公网应用由阿里云托管，游戏从独立域名加载，模型请求统一交给 `cannlab` 的 **Qwen4-35B-A3B**。[公网验收](docs/course/TESTING.md#公网试玩与创作授权) · [独立课程环境](arcade/README.md#独立课程环境) · [公开游戏包](arcade/examples/cannlab-live/)
 
 ## 课程交付
 
@@ -44,7 +35,7 @@
 | 分析模型源文件 | [用例、类图、状态与顺序图](models/arcade.md) · [Mermaid 源文件](models/arcade/) · [v1.0 模型库](models/) |
 | 设计与 ADR | [系统架构](models/arcade.md#系统架构) · [构件与接口](models/arcade.md#构件与接口) · [数据模型](models/arcade.md#数据模型) · [架构决策](docs/adr/0004-0006-arcade.md) · [评审记录](https://github.com/lilong555/agentcloud-course/issues/51) |
 | 部署 | [部署图](models/arcade.md#部署图) · [运行指南](arcade/README.md) |
-| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [界面验收](docs/course/TESTING.md#大厅与创作台验收) · [102 项自动化测试](https://github.com/lilong555/agentcloud-course/actions/runs/51992064771) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
+| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [界面验收](docs/course/TESTING.md#大厅与创作台验收) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
 | AI 使用报告 | [工具、提示、审核与实测](docs/course/AI_USAGE.md) · [个人分工](docs/course/TEAM.md) |
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)　[里程碑计划](docs/course/PROJECT.md) · [M1](https://github.com/lilong555/agentcloud-course/milestone/1) · [M2](https://github.com/lilong555/agentcloud-course/milestone/2) · [Tags](https://github.com/lilong555/agentcloud-course/tags) · [课程导航](docs/course/README.md)

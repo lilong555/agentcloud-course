@@ -5,15 +5,8 @@ sequenceDiagram
   participant A as 业务 API
   participant R as Runtime
   participant F as 隔离游戏舞台
-  participant D as 现场大屏
-  alt 加入现场
-    D-->>P: 显示本场二维码
-    P->>W: 扫码打开星港邀请
-    W->>A: 创建会话并附上场次
-  else 普通试玩
-    P->>W: 选择作品
-    W->>A: 创建试玩会话
-  end
+  P->>W: 选择作品
+  W->>A: 创建试玩会话
   A-->>W: 公开版本、清单地址与摘要
   W->>R: 获取清单和资源
   R-->>W: 核验后的包内容
@@ -24,11 +17,6 @@ sequenceDiagram
     F-->>W: 分数或结算
     W->>A: 提交试玩事件
     A-->>W: 收到事件
-    opt 本场点灯
-      D->>A: 按场次查询最近两小时的结果
-      A-->>D: 各局最高分之和、试玩局数与通关局数
-      D-->>P: 显示星星，累计每五盏庆祝一次
-    end
     P->>W: 重新开始
     W->>F: 以新加载标识重载同一版本
     F-->>W: 新一局 READY

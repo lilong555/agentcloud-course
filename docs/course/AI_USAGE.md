@@ -14,7 +14,7 @@
 | OpenAI Codex 辅助交互验证 | 逐一打开演示链接，使用两个登录入口和触屏模拟检查玩家的操作路径 | 星港两个历史任务复现了登录后跳到其他作品的现象。两处登录入口保留同一任务地址，触屏按游戏声明的输入方式显示提示。见[页面回归](../../arcade/tests/e2e/)和[缺陷复验](TESTING.md#自动化结果与缺陷记录) |
 | [Frontend Design](https://skills.sh/anthropics/skills/frontend-design) 与 Codex | 依据六款公开游戏的主题绘制像素插画、星港全景、标题与夜空背景。用像素绘图程序制作海岸、月光、灯塔和码头，使用 CSS 驱动灯光。宣传图用于选玩，卡片悬停或键盘聚焦显示公开游戏截图 | [游戏大厅](diagrams/arcade-home.png) · [原创像素插画](../../arcade/apps/web/src/art/) · [游戏卡片](../../arcade/apps/web/src/lobby.tsx) |
 | [Web Design Guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) 与 [Interaction Design](https://skills.sh/wshobson/agents/interaction-design) | 检查触屏操作、键盘焦点、减少动态效果、表单等待与错误恢复。独立代码审查发现发布响应中断可锁住弹窗 | [验收记录](TESTING.md#大厅与创作台验收)覆盖重新核对、取消、修订冲突和保留输入。[浏览器测试](../../arcade/tests/e2e/history-edit.spec.ts)统计发布写入次数并检查焦点 |
-| Codex 辅助演示设计与复核 | 依据星港的点灯规则与邮差复验记录编排[五幕回放](../../arcade/apps/web/src/making.tsx)。程序绘制像素工作室和五个角色，按试玩事件触发烟花。实录增加触控提示、字幕和章节，临时场次码用图示遮挡 | 对照任务号和两轮截图。独立审查发现集中扫码共享限额、放大邀请时错过烟花、窄屏头像错位。隔离库复现后分开入场限额，放大时保留反馈，补充[页面测试](../../arcade/tests/e2e/show.spec.ts)和[数据库测试](../../arcade/tests/integration/show.test.mjs) |
+| Codex 辅助回归和实录 | 根据公开试玩、任务历史与两轮复验设计浏览器操作，录制大厅与作者工位，增加点击标记、中文字幕和章节 | 用[会话测试](../../arcade/tests/integration/play.test.mjs)核对版本、凭证与事件去重。在[真实工位](TESTING.md#公网试玩与创作授权)核查未发送输入、两轮计分结果和发布前确认 |
 
 主创、设计、实现、修复、测量复核和可选影片使用 `cannlab` 的同一模型。角色具有独立的任务和工具权限。复核输入包括浏览器检查、画布尺寸、颜色分布与前后帧变化。角色命名、检查结论与游戏代码均可能由模型生成。
 
