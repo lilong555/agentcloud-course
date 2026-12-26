@@ -4,7 +4,7 @@
 
 ## 开场准备
 
-准备两个浏览器窗口。访客窗口打开[游戏大厅](https://arcade.liyinlong.me/)，作者窗口提前登录有权限的课程账号，确认[星港工位](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=ba134552-aacb-45b1-835f-c9e079c2b844)与[邮差工位](https://arcade.liyinlong.me/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)可以试玩。在同一个作者标签页用「我的工位」切换作品，便于核对未发送输入。
+用无痕窗口以访客身份打开[游戏大厅](https://arcade.liyinlong.me/)，在普通窗口提前登录已授权的作者账号，确认[星港工位](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=ba134552-aacb-45b1-835f-c9e079c2b844)与[邮差工位](https://arcade.liyinlong.me/create/bf0f4f65-d5ea-41b5-b99c-e1533a30f7fb?job=083033e1-13a5-4036-9973-68b63a91f5dd)可以试玩。在同一个作者标签页用「我的工位」切换作品，便于核对未发送输入。
 
 [汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) 第 1–7 页用于投屏，第 8–9 页是讲稿，第 10 页可直接打开作品，第 11–13 页是问答、核对清单与评审单。[下载实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)
 
@@ -13,7 +13,7 @@
 | 时间 | 操作 | 讲解要点 |
 | --- | --- | --- |
 | 0:00–1:30 | 在大厅搜索「星港」，收藏并打开[《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)。点画面开始，再点中央的灯塔，沿光圈继续玩 | 这是玩家收到的公开链接。30 秒内点满五座获胜。重开后分数复位 |
-| 1:30–2:30 | 打开运行诊断核对版本，点击「复制游戏链接」。进入[创作台](https://arcade.liyinlong.me/create)，展示玩法输入与登录入口 | 同一款游戏有公开版本，也有作者自己能试玩的草稿 |
+| 1:30–2:30 | 打开运行诊断核对版本，点击「复制游戏链接」。进入[创作台](https://arcade.liyinlong.me/create)，展示创作灵感与登录入口，登录后再输入玩法 | 同一款游戏有公开版本，也有作者自己能试玩的草稿 |
 | 2:30–4:00 | 作者从星港 v1 打开「创作现场」，看原始要求、星港规则设计、核心实现和试玩检查 | 首稿有 14 次交接。验收依据是实际点击中央灯塔后应收到 1 分，重开后再做一次 |
 | 4:00–5:00 | 从「任务历史」选择 45 秒稿，查看作者当时发出的要求和主创回复 | 这轮从指定的 v1 继续，保留原有计分和画风。需要现场生成时可使用下方输入 |
 | 5:00–7:00 | 试玩[星港 v2](https://arcade.liyinlong.me/create/d5dcac35-9994-471e-935e-a7dca63bbf62?job=2614c79e-dd20-42dd-a1c1-05a9b04d2ed2)，再点「试玩大厅版 v1」。回到工位写下下一条想法，留在输入框里 | 作者可对照两版时长。玩家打开原链接仍是 30 秒版 |
