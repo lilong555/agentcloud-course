@@ -197,7 +197,7 @@ function Stage({ room, making, changeScene, newRoom, fullscreen }: {
     <div className="show-content" ref={home} tabIndex={-1}>
       {making ? <MakingOf paused={motion.paused} returnToShow={() => to(false)} /> : <>
         <div className="show-scenery">
-          <HarborNight paused={motion.paused} />
+          <HarborNight paused={motion.paused || Boolean(dialog)} />
           <LightShow lights={summary?.lights} paused={motion.paused || Boolean(dialog)} />
         </div>
         <section className="show-bill" aria-labelledby="harbor-name">
@@ -229,8 +229,17 @@ function Stage({ room, making, changeScene, newRoom, fullscreen }: {
       </>}
     </div>
     {dialog === 'code' && <Modal label="扫码一起点灯" close={close}>
-      <Ticket link={link} />
-      <p>{local ? '当前链接仅供本机访问，请在公网版扫码。' : '手机扫码后轻触画面，再点中央的第一座灯塔。'}</p>
+      <div className="invite-board">
+        <Ticket link={link} />
+        <div className="invite-live">
+          <div className="invite-sky">
+            <HarborNight paused={motion.paused} />
+            <LightShow lights={summary?.lights} paused={motion.paused} />
+          </div>
+          <Progress stats={summary} retrying={retrying} />
+          <p>{local ? '当前链接仅供本机访问，请在公网版扫码。' : '扫码后轻触画面开始，再点中央的第一座灯塔。'}</p>
+        </div>
+      </div>
     </Modal>}
     {dialog === 'play' && <Modal label="点亮星港" close={close}>
       <HouseGame room={room} /><Progress stats={summary} retrying={retrying} />

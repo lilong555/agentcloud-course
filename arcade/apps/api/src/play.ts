@@ -46,13 +46,20 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
   const { db, config } = services;
   const playLimit = rateLimiter(60, 60_000);
   const eventLimit = rateLimiter(240, 60_000);
-  const showLimit = rateLimiter(1200, 60_000);
+  // A lecture hall often shares one proxy IP. Keep arrivals separate from regular
+  // plays and allow 25 projectors to poll every 1.2 seconds with reconnect headroom.
+  const joinLimit = rateLimiter(240, 60_000);
+  const showLimit = rateLimiter(3000, 60_000);
+  const reading = new Map<string, Promise<HarborSummary>>();
   app.get('/api/shows/:id', async (request, reply) => {
     showLimit(request.ip);
     const { id } = gamePath.parse(request.params);
+    reply.header('Cache-Control', 'no-store');
+    const pending = reading.get(id);
+    if (pending) return pending;
     // Each restart sends a new load_started in the same ordered, deduplicated event stream.
     // Sum each playable round's peak, so scores 1, 2, 3 contribute three lights.
-    const { rows: [summary] } = await db.pool.query<HarborSummary>(`
+    const query = db.pool.query<HarborSummary>(`
       WITH ordered AS (
         SELECT e.play_session_id, e.event_type, e.payload_json,
           count(*) FILTER (WHERE e.event_type='load_started')
@@ -68,8 +75,10 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
         FROM ordered WHERE run>0 GROUP BY play_session_id,run HAVING bool_or(event_type='ready')
       )
       SELECT coalesce(sum(best),0)::int AS lights, count(*) FILTER (WHERE won)::int AS wins,
-        count(*)::int AS rounds FROM rounds`, [id, harborGameId]);
-    return reply.header('Cache-Control', 'no-store').send(summary);
+        count(*)::int AS rounds FROM rounds`, [id, harborGameId]).then(result => result.rows[0]);
+    reading.set(id, query);
+    try { return await query; }
+    finally { reading.delete(id); }
   });
   app.get('/api/games', async request => {
     const { limit, offset } = listing.parse(request.query);
@@ -89,10 +98,11 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
   });
   app.post('/api/games/:id/play-sessions', async (request, reply) => {
     checkOrigin(request, config);
-    playLimit(request.ip);
     const { id } = gamePath.parse(request.params);
     const { showId } = showAccess.parse(request.body ?? {});
     if (showId && id !== harborGameId) throw new HttpError(400, 'invalid_show', '请从星港点灯入口加入');
+    if (showId) joinLimit(request.ip);
+    else playLimit(request.ip);
     const user = await userFor(request, services);
     const clientToken = randomBytes(32).toString('base64url');
     const { rows: [session] } = await db.pool.query<{ id: string; version_id: string; manifest_sha256: string; manifest_json: unknown }>(`

@@ -793,8 +793,8 @@ body:has(.stage-block[data-expanded]) { overflow: hidden; }
   .crew-roster { border-right: 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .crew-roster h3, .crew-images { grid-column: 1 / -1; }
   .crew-roster button { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1px 7px; margin: 0; padding: 9px 10px; font-size: 14px; }
-  .crew-roster button svg { grid-row: 1 / span 2; width: 16px; }
-  .crew-roster button span { grid-column: 2; }
+  .crew-roster button .crew-portrait { grid-area: 1 / 1 / 3 / 2; width: 28px; height: 28px; }
+  .crew-roster button [data-working] { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
   .crew-roster span { font-size: 12px; }
   .crew-images { grid-template-columns: 1fr 1fr; margin-top: 8px; }
   .verification-frames button { min-height: 44px; }

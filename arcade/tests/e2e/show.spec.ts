@@ -85,6 +85,33 @@ test('投影断网保留数字，恢复后播放跨越五盏的烟花，减少�
   await expect(page.locator('.harbor-fireworks')).toHaveCount(0);
 });
 
+test('放大二维码时同步进度并庆祝，关闭后保留进度且烟花只播一次', async ({ page }) => {
+  let lights = 0;
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route('**/api/shows/*', route => route.fulfill({ json: { lights, wins: 0, rounds: 3 } }));
+  await page.goto('/show');
+  const total = page.locator('.show-footer .show-score b');
+  await expect(total).toHaveText('0');
+  await page.getByRole('button', { name: '放大入场二维码' }).click();
+  const invite = page.getByRole('dialog');
+  await expect(invite.locator('.show-score b')).toHaveText('0');
+  lights = 5;
+  await expect(invite.locator('.show-score b')).toHaveText('5');
+  const celebration = invite.locator('canvas[data-size=festival]');
+  await expect(celebration).toBeVisible();
+  const code = (await invite.locator('.show-code').boundingBox())!;
+  const sky = (await celebration.boundingBox())!;
+  expect(code.x + code.width <= sky.x || code.y + code.height <= sky.y).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(total).toHaveText('5');
+  await expect(page.locator('.harbor-fireworks')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: '放大入场二维码' }).click();
+  lights = 10;
+  await expect(invite.locator('.show-score b')).toHaveText('10');
+  await expect(page.locator('.harbor-fireworks')).toHaveCount(0);
+});
+
 test('制作回放查看五个角色和两轮实拍，返回大屏沿用邀请，全程无需登录或生成', async ({ page }) => {
   const writes: string[] = [];
   page.on('request', req => { if (req.method() === 'POST') writes.push(new URL(req.url()).pathname); });

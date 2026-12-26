@@ -84,4 +84,18 @@ test('现场点灯按场次、试玩与重开分组，保留两小时汇总', as
   await db.pool.query("UPDATE play_sessions SET started_at=now()-interval '121 minutes' WHERE show_id=$1", [first]);
   assert.deepEqual(await stats(first), empty);
   assert.deepEqual(await stats(other), { lights: 2, wins: 0, rounds: 1 });
+
+  await t.test('同一代理后 80 次集中入场与 25 个大屏的轮询保留普通试玩名额', async () => {
+    const hall = randomUUID();
+    const responses = await Promise.all(Array.from({ length: 80 }, () => open(hall)));
+    assert.equal(responses.filter(r => r.statusCode === 200).length, 80);
+    assert.equal((await open()).statusCode, 200);
+    await Promise.all(responses.map(r => send(r.json(), [...start(1), score(3, 1)])));
+    // One minute at the presentation's 1.2 s polling cadence, using the same proxy IP.
+    for (let tick = 0; tick < 50; tick++) {
+      const snapshots = await Promise.all(Array.from({ length: 25 }, () => stats(hall)));
+      for (const snapshot of snapshots) assert.deepEqual(snapshot, { lights: 80, wins: 0, rounds: 80 });
+    }
+    assert.equal((await open()).statusCode, 200);
+  });
 });
