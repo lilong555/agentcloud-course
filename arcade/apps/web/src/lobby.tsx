@@ -126,7 +126,7 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       const forward = event.key === 'ArrowRight';
-      if (event.target instanceof Element && event.target.closest('.motion-switch')) {
+      if (event.target instanceof Element && event.target.closest('.motion-switch, .show-invite')) {
         (forward ? nextButton : previousButton).current?.focus({ preventScroll: true });
       }
       cycle(forward ? 1 : -1);
@@ -146,6 +146,7 @@ function Spotlight({ games, library, from }: { games: Game[]; library: GameProps
           <Link to={game.playUrl} state={{ lobby: from }} aria-label={`试玩${game.title}`} className="button primary">
             <Icon name="play" size={19} filled />立即试玩
           </Link>
+          {isHarbor && <Link className="button show-invite" to="/show"><Icon name="qr" size={19} />一起点灯</Link>}
           <Favorite game={game} library={library} />
         </div>
       </div>
