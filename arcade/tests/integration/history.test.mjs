@@ -191,11 +191,31 @@ test('历史消息分支的迁移、事务、权限与分页', async t => {
   });
 
   await t.test('校验所有者、同游戏来源、角色、版本状态与伪造基础版本', async () => {
+    // Prove that each private resource exists before checking both denied readers.
+    const privatePaths = [`/games/${gameId}/versions`, ...[first, second, third].flatMap(({ jobId }) => [
+      `/jobs/${jobId}`, `/jobs/${jobId}/events`, `/games/${gameId}/chat?jobId=${jobId}`,
+    ])];
+    const privateMarkers = [gameId, owner.id, asset.id, ...originals, ...[first, second, third].flatMap(t => [t.jobId, t.versionId]),
+      '最初的要求', '旧要求', '后来的要求', 'rules.txt'];
+    const denials = { 401: 0, 404: 0 };
+    for (const path of privatePaths) {
+      assert.equal((await inject('GET', path)).statusCode, 200, path);
+      for (const [reader, status, code] of [[other, 404, 'not_found'], [{ cookie: '' }, 401, 'authentication_required']]) {
+        const response = await inject('GET', path, undefined, reader);
+        assert.equal(response.statusCode, status, path);
+        const body = response.json();
+        assert.deepEqual(Object.keys(body).sort(), ['error', 'requestId']);
+        assert.equal(body.error.code, code);
+        assert.ok(privateMarkers.every(marker => !response.body.includes(marker)), path);
+        denials[status]++;
+      }
+    }
+    assert.deepEqual(denials, { 401: 10, 404: 10 });
+    assert.deepEqual((await inject('GET', `/jobs?gameId=${gameId}`, undefined, other)).json(), { jobs: [], nextOffset: null });
     const historyFrom = { messageId: second.userId, mode: 'edit' };
     assert.equal((await submit({ historyFrom }, other)).statusCode, 404);
     assert.equal((await submit({ gameId: otherGameId, historyFrom })).statusCode, 404);
     assert.equal((await inject('GET', `/games/${otherGameId}/chat?jobId=${first.jobId}`)).statusCode, 404);
-    assert.equal((await inject('GET', `/games/${gameId}/chat?jobId=${first.jobId}`, undefined, other)).statusCode, 404);
     assert.equal((await submit({ historyFrom: { messageId: second.assistantId, mode: 'edit' } })).statusCode, 409);
     assert.equal((await submit({ historyFrom: { messageId: second.userId, mode: 'continue' } })).statusCode, 409);
     assert.equal((await submit({ historyFrom, baseVersionId: third.versionId })).statusCode, 409);
