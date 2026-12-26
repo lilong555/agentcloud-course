@@ -126,3 +126,48 @@ test('登录带回选中的创作灵感，已有输入需确认追加，全程�
   await expect(page.getByRole('button', { name: '追加灵感' })).toHaveCount(0);
   expect(submissions).toBe(0);
 });
+
+test('玩家可留存想法并返回大厅，发送、附件和快捷键遵守创作者权限', async ({ page }) => {
+  const user = { id: 'player', displayName: '游戏玩家', canCreate: false };
+  const writes: string[] = [];
+  await page.route('**/api/auth/session', route => route.fulfill({ json: { user } }));
+  await page.route('**/api/config', route => route.fulfill({ json: { createEnabled: true } }));
+  await page.route('**/api/jobs', route => route.fulfill({ json: { jobs: [] } }));
+  page.on('request', request => {
+    if (request.method() === 'POST') writes.push(request.url());
+  });
+  await page.goto('/create?new=1');
+  await expect(page.getByRole('status')).toContainText('当前是玩家账号');
+  const prompt = page.getByLabel('玩法说明');
+  await prompt.fill('想加一个隐藏关卡');
+  await prompt.press('Control+Enter');
+  await expect(page.getByRole('button', { name: '发送创作' })).toBeDisabled();
+  await expect(page.locator('input[type=file]')).toBeDisabled();
+  await page.reload();
+  await expect(prompt).toHaveValue('想加一个隐藏关卡');
+  await page.getByRole('link', { name: '去大厅试玩' }).click();
+  await expect(page.getByRole('heading', { name: '游戏大厅' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '开始创作' })).toHaveCount(0);
+  expect(writes).toHaveLength(0);
+});
+
+test('六款游戏的封面均可加载，键盘可轮换到第六款并回到首款', async ({ page }) => {
+  const ids = ['d5dcac35-9994-471e-935e-a7dca63bbf62', '4b7f3acf-1dda-4e45-b259-3d10b58cc0c2',
+    '742b4b71-7e55-4ed8-9881-4c99d60fffef', 'e89decc9-3624-42c3-9274-a52876e40566',
+    '0bdff515-95ee-43b0-8e20-546ec747529a', '775e04de-4fd2-43ec-8394-759961af535f'];
+  const games = ids.map((id, i) => ({ id, title: '游戏' + (i + 1), description: '试玩', author: '作者', tags: [], playUrl: '/play/' + id }));
+  await page.route('**/api/games?offset=*', route => route.fulfill({ json: { games, nextOffset: null } }));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  const covers = page.locator('.game-card .poster');
+  await expect(covers).toHaveCount(6);
+  await expect.poll(() => covers.evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const next = page.getByRole('button', { name: '下一款推荐' });
+  await next.press('ArrowLeft');
+  await expect(page.getByRole('link', { name: '试玩游戏6' })).toBeVisible();
+  await next.press('ArrowRight');
+  await expect(page.getByRole('link', { name: '试玩游戏1' })).toBeVisible();
+  const positions = await covers.evaluateAll(items => items.map(image => image.getBoundingClientRect().y));
+  expect(new Set(positions).size).toBe(2);
+});

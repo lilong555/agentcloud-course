@@ -48,7 +48,7 @@ export function assetRoutes(app: FastifyInstance, services: Services) {
   app.post('/api/assets', async (request, reply) => {
     checkOrigin(request, config);
     const user = await requireUser(request, services);
-    if (!config.appIsLocal && !config.allowedCreators.has(user.email)) throw new HttpError(403, 'create_restricted', '该账户未获创作许可');
+    if (!user.canCreate) throw new HttpError(403, 'create_restricted', '该账户未获创作许可');
     throttle(user.id);
     if (!request.isMultipart()) throw inputError('请使用表单上传文件');
     let upload: { name: string; bytes: Buffer } | undefined;

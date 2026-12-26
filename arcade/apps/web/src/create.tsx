@@ -159,7 +159,7 @@ function JobProgress({ job, reconnecting, submitting, stop, retry }: {
   </div>;
 }
 
-export function CreateWorkspace({ userId }: { userId: string }) {
+export function CreateWorkspace({ userId, canCreate }: { userId: string; canCreate: boolean }) {
   const { gameId } = useParams();
   const [query] = useSearchParams();
   const requestedJob = query.get('job');
@@ -184,7 +184,8 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   const [preview, setPreview] = useState<{ versionId: string; access: PreviewAccess }>();
   const [previewError, setPreviewError] = useState('');
   const [previewReload, setPreviewReload] = useState(0);
-  const [createEnabled, setCreateEnabled] = useState<boolean>();
+  const [modelEnabled, setModelEnabled] = useState<boolean>();
+  const createEnabled = canCreate && modelEnabled;
   const [uploading, setUploading] = useState(false);
   const uploadBusy = useRef(false);
   const [uploadStatus, setUploadStatus] = useState('');
@@ -284,7 +285,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   }, [messages, job?.stage, job?.status]);
   useEffect(() => {
     let current = true;
-    void api<{ createEnabled: boolean }>('/config').then(data => { if (current) setCreateEnabled(data.createEnabled); }).catch(error => { if (current) setError(problem(error)); });
+    void api<{ createEnabled: boolean }>('/config').then(data => { if (current) setModelEnabled(data.createEnabled); }).catch(error => { if (current) setError(problem(error)); });
     return () => { current = false; };
   }, []);
 
@@ -442,7 +443,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
   }
 
   async function send(retryOfJobId?: string) {
-    if (submitting || uploading || busy) return;
+    if (!createEnabled || submitting || uploading || busy) return;
     setError('');
     setSubmitting(true);
     const entryBeforeSubmit = gameId ? createJobPath(gameId, requestedJob || job?.jobId) : '/create?new=1';
@@ -493,7 +494,10 @@ export function CreateWorkspace({ userId }: { userId: string }) {
       </div>
     </header>
     <nav className="studio-jump" aria-label="创作区域"><a href="#studio-conversation">编写玩法</a><a href="#studio-stage">查看草稿{ready ? ` v${ready.versionNo}` : ''}</a></nav>
-    {createEnabled === false && <div className="notice">本环境的创作模型尚未配置。已发布游戏仍可试玩。</div>}
+    {!canCreate ? <div className="notice" role="status">
+      <p>当前是玩家账号。你可以在这里写下想法，发送创作和发布游戏需要创作者权限。</p>
+      <Link className="button primary" to="/">去大厅试玩</Link>
+    </div> : modelEnabled === false && <div className="notice">本环境的创作模型尚未配置。已发布游戏仍可试玩。</div>}
     {error && <div className="notice error-inline" role="alert">{error}</div>}
     {crewOpen && job && <CrewDialog key={job.jobId} jobId={job.jobId} status={job.status} close={() => setCrewOpen(false)} />}
     <div className="studio">
@@ -610,7 +614,7 @@ export function CreateWorkspace({ userId }: { userId: string }) {
             : <div className="studio-empty" data-loading={busy || Boolean(ready && !previewError)}><Pilot /><strong>{ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
               {previewError && <button className="button subtle" onClick={() => setPreviewReload(value => value + 1)}>重试预览</button>}</div>}
           {ready && <div className="publish-tools">
-            <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={submitting || !game} aria-haspopup="dialog" onClick={() => game && setPublication({ game, version: ready, publicNumber: publicVersion?.versionNo })}>
+            <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={!canCreate || submitting || !game} aria-haspopup="dialog" onClick={() => game && setPublication({ game, version: ready, publicNumber: publicVersion?.versionNo })}>
               <Icon name="publish" size={16} />
               {ready === publicVersion ? '编辑发布信息' : '发布此版本'}
             </button>

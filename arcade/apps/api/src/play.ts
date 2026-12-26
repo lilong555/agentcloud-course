@@ -113,7 +113,7 @@ export function gameRoutes(app: FastifyInstance, services: Services) {
   app.post('/api/games/:id/publish', async request => {
     checkOrigin(request, config);
     const user = await requireUser(request, services);
-    if (!config.appIsLocal && !config.allowedCreators.has(user.email)) throw new HttpError(403, 'create_restricted', '该账户未获发布许可');
+    if (!user.canCreate) throw new HttpError(403, 'create_restricted', '该账户未获发布许可');
     const { id } = gamePath.parse(request.params);
     const input = publishSchema.parse(request.body);
     return db.tx(async client => {

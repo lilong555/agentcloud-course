@@ -1,4 +1,4 @@
-export interface User { id: string; email: string; displayName: string }
+export interface User { id: string; email: string; displayName: string; canCreate?: boolean }
 export interface Game {
   id: string; title: string; description: string; coverUrl: string | null; author: string; tags: string[];
   publishedAt: string | null; playUrl: string; publishedVersionId: string | null; revision: number; status: string; isOwner?: boolean;

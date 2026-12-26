@@ -8,11 +8,14 @@ import harbor from './art/harbor.png';
 import lunar from './art/lunar.png';
 import garden from './art/garden.png';
 import neon from './art/neon.png';
+import runner from './art/runner.png';
+import messenger from './art/messenger.png';
 
-// Hand-drawn promotional art belongs to the four bundled projects only.
-// The public release always provides the actual gameplay screenshot.
+// Only these games have custom posters. Focus or hover reveals the published screenshot.
 const artwork = new Map([
   ['d5dcac35-9994-471e-935e-a7dca63bbf62', harbor],
+  ['4b7f3acf-1dda-4e45-b259-3d10b58cc0c2', runner],
+  ['742b4b71-7e55-4ed8-9881-4c99d60fffef', messenger],
   ['e89decc9-3624-42c3-9274-a52876e40566', lunar],
   ['0bdff515-95ee-43b0-8e20-546ec747529a', garden],
   ['775e04de-4fd2-43ec-8394-759961af535f', neon],
@@ -211,7 +214,7 @@ export function Lobby() {
   }
 
   return <main id="main-content" tabIndex={-1} className="shell lobby">
-    {games?.length ? <Spotlight games={games.slice(0, 5)} library={library} from={location.search} />
+    {games?.length ? <Spotlight games={games.slice(0, 6)} library={library} from={location.search} />
       : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
     <section className="gallery" aria-labelledby="gallery-title">
       <div className="section-heading">
@@ -239,7 +242,7 @@ export function Lobby() {
           <p>{term ? '试试其他名称或标签，或查看全部作品。' : '点击封面上的爱心，就能在这个浏览器里找到喜欢的游戏。'}</p>
           <button className="button subtle" onClick={() => { filter('', false); search.current?.focus(); }}>查看全部游戏</button>
         </div>}
-      {results && results.length > 0 && <div className="games">{results.map(game =>
+      {results && results.length > 0 && <div className="games" data-count={results.length}>{results.map(game =>
         <Card key={game.id} game={game} library={library} from={location.search} />)}</div>}
       {next !== null && !filtered && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
       {needMore && !error && <p className="search-busy">正在查找更多作品…</p>}

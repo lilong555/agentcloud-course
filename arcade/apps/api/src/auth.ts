@@ -23,9 +23,12 @@ function authInput<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 
 const fakeHash = `scrypt:${Buffer.alloc(16).toString('hex')}:${Buffer.alloc(64).toString('hex')}`;
-export interface User { id: string; email: string; displayName: string }
+export interface User { id: string; email: string; displayName: string; canCreate: boolean }
 interface UserRow { id: string; email_norm: string; display_name: string; password_hash: string | null }
-export const publicUser = (row: UserRow): User => ({ id: row.id, email: row.email_norm, displayName: row.display_name });
+function publicUser(row: UserRow, config: Services['config']): User {
+  return { id: row.id, email: row.email_norm, displayName: row.display_name,
+    canCreate: config.appIsLocal || config.allowedCreators.has(row.email_norm) };
+}
 
 function derive(password: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -49,7 +52,7 @@ export async function userFor(request: FastifyRequest, services: Services) {
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const { rows: [row] } = await services.db.pool.query<UserRow>(`SELECT u.id, u.email_norm, u.display_name FROM sessions s
     JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()`, [digest(token)]);
-  return row ? publicUser(row) : null;
+  return row ? publicUser(row, services.config) : null;
 }
 
 export async function requireUser(request: FastifyRequest, services: Services) {
@@ -82,7 +85,7 @@ export function authRoutes(app: FastifyInstance, services: Services) {
       const { rows: [row] } = await client.query<UserRow>(`INSERT INTO users(email_norm,password_hash,display_name)
         VALUES ($1,$2,$3) ON CONFLICT(email_norm) DO NOTHING RETURNING *`, [input.email, stored, input.displayName]);
       if (!row) throw new HttpError(409, 'email_in_use', '该邮箱已注册，请登录');
-      return { user: publicUser(row), token: await newSession(client, request, row.id, config.sessionTtl) };
+      return { user: publicUser(row, config), token: await newSession(client, request, row.id, config.sessionTtl) };
     });
     setSession(reply, result.token, config);
     return reply.code(201).header('Cache-Control', 'no-store').send({ user: result.user });
@@ -94,7 +97,7 @@ export function authRoutes(app: FastifyInstance, services: Services) {
     const { rows: [row] } = await db.pool.query<UserRow>('SELECT * FROM users WHERE email_norm=$1', [input.email]);
     if (!await verifyPassword(input.password, row?.password_hash) || !row) throw new HttpError(401, 'invalid_credentials', '邮箱或密码有误');
     setSession(reply, await db.tx(client => newSession(client, request, row.id, config.sessionTtl)), config);
-    return reply.header('Cache-Control', 'no-store').send({ user: publicUser(row) });
+    return reply.header('Cache-Control', 'no-store').send({ user: publicUser(row, config) });
   });
   app.get('/api/auth/session', async (request, reply) => reply.header('Cache-Control', 'no-store').send({ user: await requireUser(request, services) }));
   app.post('/api/auth/logout', async (request, reply) => {
