@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -7,14 +7,19 @@ import { api, ApiError, post, problem } from './api.js';
 import type { Game, User } from './api.js';
 import { Scene } from './scene.js';
 import { CreateWorkspace } from './create.js';
-import { CreationSteps, Gamepad } from './ui.js';
+import { CreationSteps } from './ui.js';
+import { Icon, Pilot } from './icons.js';
+import { Artwork, Lobby } from './lobby.js';
+import { ideas } from './ideas.js';
+import harbor from './art/harbor.png';
 import './style.css';
+import './lobby.css';
 
 interface Account { user: User | null | undefined; setUser: (user: User | null) => void }
 const AccountContext = createContext<Account>({ user: undefined, setUser: () => undefined });
 
 function Brand() {
-  return <Link to="/" className="brand" aria-label="ArcadeForge 首页" translate="no"><span className="brand-mark" aria-hidden="true">✦</span><span>Arcade<span className="brand-end">Forge</span></span></Link>;
+  return <Link to="/" className="brand" aria-label="ArcadeForge 首页" translate="no"><Pilot /><span>ArcadeForge</span></Link>;
 }
 
 function useLoginPath() {
@@ -27,6 +32,8 @@ function useLoginPath() {
 function Header() {
   const { user, setUser } = useContext(AccountContext);
   const loginPath = useLoginPath();
+  const { pathname } = useLocation();
+  const inStudio = pathname === '/create' || pathname.startsWith('/create/');
   const navigate = useNavigate();
   const [error, setError] = useState('');
   async function signOut() {
@@ -34,75 +41,28 @@ function Header() {
     catch (error) { setError(problem(error)); }
   }
   return <header className="site-header"><div className="nav shell"><Brand />
-    <nav aria-label="主导航"><NavLink to="/" end>游戏大厅</NavLink><NavLink to="/create">创作台</NavLink></nav>
-    <div className="nav-account">{user ? <><span className="account-name">{user.displayName}</span><button className="button subtle" onClick={() => void signOut()}>退出</button></>
-      : <Link to={loginPath} className="button subtle">登录</Link>}{error && <span role="alert" className="error-inline">{error}</span>}</div>
-  </div></header>;
-}
-
-function Card({ game }: { game: Game }) {
-  return <Link to={game.playUrl} className="game-card">
-    <div className="card-cover">{game.coverUrl ? <img src={game.coverUrl} alt="" width="800" height="500" loading="lazy" /> : <Gamepad />}
-      <span className="card-play" aria-hidden="true">▶ 立即试玩</span></div>
-    <div className="card-body"><div className="card-title"><h3>{game.title}</h3></div>
-      <p>{game.description}</p>
-      <div className="card-meta"><span>{game.author}{game.publishedAt && ` · ${new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(new Date(game.publishedAt))}`}</span>
-        <div className="tags">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div>
+    <nav aria-label="主导航">
+      <NavLink to="/" end className={({ isActive }) => isActive || pathname.startsWith('/play/') ? 'active' : ''}>
+        <Icon name="lobby" size={17} />游戏大厅
+      </NavLink>
+      <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
+    </nav>
+    <div className="nav-account">
+      {!inStudio && pathname !== '/auth' && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
+        <Icon name="plus" size={18} />开始创作
+      </Link>}
+      {user ? <><span className="account-name">{user.displayName}</span>
+        <button className="button subtle sign-out" onClick={() => void signOut()} title="退出" aria-label="退出">
+          <Icon name="exit" size={17} /><span>退出</span>
+        </button></>
+        : <Link to={loginPath} className="button subtle sign-in"><Icon name="person" size={17} />登录</Link>}
+      {error && <span role="alert" className="error-inline">{error}</span>}
     </div>
-  </Link>;
+  </div></header>;
 }
 
 function Failure({ message, retry }: { message: string; retry: () => void }) {
   return <div className="notice" role="alert"><p>{message}</p><button className="button subtle" onClick={retry}>重试</button></div>;
-}
-
-function Home() {
-  const [games, setGames] = useState<Game[]>();
-  const [error, setError] = useState('');
-  const [next, setNext] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [failedOffset, setFailedOffset] = useState(0);
-  const request = useRef<AbortController | null>(null);
-  const load = useCallback(async (offset: number) => {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setLoading(true);
-    setError('');
-    try {
-      const response = await api<{ games: Game[]; nextOffset: number | null }>(`/games?offset=${offset}`, { signal: controller.signal });
-      if (controller.signal.aborted) return;
-      setGames(previous => offset ? Array.from(new Map([...(previous ?? []), ...response.games].map(game => [game.id, game])).values()) : response.games);
-      setNext(response.nextOffset);
-    } catch (error) { if (!controller.signal.aborted) { setError(problem(error)); setFailedOffset(offset); } }
-    finally { if (request.current === controller) { request.current = null; setLoading(false); } }
-  }, []);
-  useEffect(() => { void load(0); return () => { request.current?.abort(); request.current = null; }; }, [load]);
-  const featured = games?.find(game => game.coverUrl);
-  return <main id="main-content" tabIndex={-1} className="shell lobby">
-    <section className="hero" aria-labelledby="home-title">
-      <div className="hero-copy"><h1 id="home-title">下一局，<br />由你创造。</h1>
-        <p>先玩一局，再让灵感上场。<br />把一句话变成自己的小游戏。</p>
-        <div className="actions"><Link to="/create" className="button primary">开始创作</Link>
-          <a href="#gallery-title" className="button subtle">逛逛游戏大厅</a></div>
-        <span className="hero-note">试玩无需登录</span>
-      </div>
-      {featured ? <Link to={featured.playUrl} className="hero-feature" aria-label={`试玩${featured.title}`}>
-        <div className="feature-screen"><img src={featured.coverUrl!} alt={`${featured.title}游戏画面`} width="800" height="500" fetchPriority="high" />
-          <span className="feature-play" aria-hidden="true">▶</span></div>
-        <div className="feature-caption"><div><span>现在开玩</span><h2>{featured.title}</h2></div><span className="button primary" aria-hidden="true">试玩游戏</span></div>
-      </Link> : <div className="hero-placeholder" aria-hidden="true"><Gamepad /></div>}
-    </section>
-    <section className="gallery" aria-labelledby="gallery-title"><div className="section-heading"><div><h2 id="gallery-title" tabIndex={-1}>游戏大厅</h2><p>挑一款喜欢的，点开就能玩。</p></div></div>
-      {error && <Failure message={error} retry={() => void load(failedOffset)} />}
-      {!games && !error && <div className="games" role="status" aria-label="正在加载游戏"><div className="skeleton" /><div className="skeleton" /></div>}
-      {games?.length === 0 && <div className="notice"><p>游戏大厅等候第一款作品。</p><Link to="/create" className="button primary">创作第一款游戏</Link></div>}
-      {games && <div className="games">{games.map(game => <Card key={game.id} game={game} />)}</div>}
-      {next !== null && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
-      <p className="sr-only" role="status">{games && `已展示 ${games.length} 款游戏`}</p>
-    </section>
-    <aside className="create-invitation"><Gamepad /><div><h2>有个想玩的点子？</h2><p>描述玩法、试玩调整，再把作品分享给大家。</p></div><Link to="/create" className="button subtle">打开创作台</Link></aside>
-  </main>;
 }
 
 function Auth() {
@@ -137,7 +97,11 @@ function Auth() {
   }
 
   return <main id="main-content" tabIndex={-1} className="shell auth-layout">
-    <aside className="auth-intro"><Gamepad /><h2>把你的创意，<br />做成一款游戏。</h2><p>登录后保存草稿，继续创作自己的游戏。</p><CreationSteps /><Link to="/" className="back-link">先去大厅玩一局</Link></aside>
+    <aside className="auth-intro">
+      <h2>从一句玩法，<br />到一款能玩的游戏。</h2>
+      <p>在创作台写规则、看分工，先试玩再发布。</p>
+      <Link to="/" className="back-link"><Icon name="back" size={16} />先去大厅玩一局</Link>
+    </aside>
     <section className="auth-panel" aria-labelledby="auth-title"><h1 id="auth-title">{register ? '创建账户' : '登录 ArcadeForge'}</h1><p className="auth-description">{register ? '保存你的第一个创意。' : '你的创意和草稿，都在这里。'}</p>
     {providers.length > 0 && <><div className="auth-providers">{providers.map(provider => <a className="button subtle" key={provider} href={`/api/auth/oauth/${provider}/start?next=${encodeURIComponent(next)}`}>使用 {provider === 'github' ? 'GitHub' : 'Google'} 登录</a>)}</div><div className="auth-divider">或使用邮箱</div></>}
     <form onSubmit={event => void authenticate(event)} aria-busy={submitting}>
@@ -147,15 +111,40 @@ function Auth() {
         aria-describedby={register ? 'register-password-hint' : undefined} /><button type="button" className="button text-button" aria-label={showPassword ? '隐藏密码' : '显示密码'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? '隐藏' : '显示'}</button></div>
         {register && <span id="register-password-hint">至少 8 个字符</span>}</div>
       {error && <p ref={errorMessage} tabIndex={-1} className="error-inline" role="alert">{error}</p>}
-      <button className="button primary" disabled={submitting}>{submitting ? '正在验证…' : register ? '注册' : '登录'}</button>
+      <button className="button primary" disabled={submitting}>{submitting && <span className="wait-ring" aria-hidden="true" />}{submitting ? '正在验证…' : register ? '注册' : '登录'}</button>
     </form>
     {query.get('oauth') === 'declined' && <p className="error-inline" role="status">登录授权已取消。</p>}
     <button className="button text-button auth-switch" disabled={submitting} onClick={() => { setRegister(value => !value); setShowPassword(false); setError(''); }}>{register ? '已有账户，去登录' : '没有账户，去注册'}</button>
   </section></main>;
 }
 
+function ShareGame() {
+  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const field = useRef<HTMLInputElement>(null);
+  const link = window.location.origin + window.location.pathname;
+  useEffect(() => {
+    if (state === 'manual') field.current?.select();
+    if (state !== 'copied') return;
+    const timer = window.setTimeout(() => setState('idle'), 2200);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setState('copied'); }
+    catch { setState('manual'); }
+  }
+  return <>
+    <button className="button subtle" onClick={() => void copy()} type="button" aria-live="polite">
+      <Icon name={state === 'copied' ? 'check' : 'link'} />{state === 'copied' ? '链接已复制' : '复制游戏链接'}
+    </button>
+    {state === 'manual' && <label className="share-manual">选择并复制游戏链接
+      <input ref={field} value={link} name="playUrl" onClick={event => event.currentTarget.select()} readOnly /></label>}
+  </>;
+}
+
 function Play() {
   const { id = '' } = useParams();
+  const { state } = useLocation();
+  const { user } = useContext(AccountContext);
   const [game, setGame] = useState<Game>();
   const [access, setAccess] = useState<PlayAccess>();
   const [error, setError] = useState('');
@@ -170,11 +159,54 @@ function Play() {
     }).catch(error => { if (active) setError(problem(error)); });
     return () => { active = false; };
   }, [id, retry]);
-  return <main id="main-content" tabIndex={-1} className="shell play-page"><Link className="back-link" to="/">← 游戏大厅</Link>
-    {error ? <Failure message={error} retry={() => setRetry(value => value + 1)} /> : access && game ? <>
-      <div className="play-intro"><div><h1>{game.title}</h1><p>{game.description}</p></div><div className="tags">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div>
-      <p className="controls">{access.controlsHint}</p><Scene key={access.playSessionId} access={access} gameId={game.id} />
+  const back = <Link className="back-link" to={{ pathname: '/', search: typeof state?.lobby === 'string' ? state.lobby : '' }}
+    state={{ returnGame: state?.game }}><Icon name="back" size={16} />返回大厅</Link>;
+  return <main id="main-content" tabIndex={-1} className="shell play-page">
+    {error ? <div>{back}<Failure message={error} retry={() => setRetry(value => value + 1)} /></div> : access && game ? <>
+      <div className="play-info">
+        {back}
+        <div className="play-art"><Artwork game={game} large /></div>
+        <div className="play-intro"><h1>{game.title}</h1><span>{game.author}</span></div>
+        <div className="tags">{game.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+        <p className="play-description">{game.description}</p>
+        {access.controlsHint && <div className="play-controls"><h2>操作说明</h2><p className="controls">{access.controlsHint}</p></div>}
+        <div className="play-links">
+          <ShareGame key={id} />
+          {user && game.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}
+        </div>
+      </div>
+      <Scene key={access.playSessionId} access={access} gameId={game.id} />
     </> : <div className="skeleton stage" role="status" aria-label="正在加载舞台" />}
+  </main>;
+}
+
+function StudioEntrance({ loginPath, returning }: { loginPath: string; returning: boolean }) {
+  const [query, setQuery] = useSearchParams();
+  const selected = !returning && query.get('new') === '1' ? ideas.find(item => item.id === query.get('idea')) : undefined;
+  return <main id="main-content" tabIndex={-1} className="shell create-welcome">
+    <div className="welcome-copy">
+      <h1>{returning ? '回到你的游戏工位' : '想做一款什么游戏？'}</h1>
+      <p>{returning ? '登录后回到这次任务，继续查看对话、试玩和修改。' : '从一句玩法开始。让 AI 分工制作和测试，由你试玩、修改和发布。'}</p>
+      {!returning && <div role="group" aria-label="选择创作灵感" className="idea-options">
+        {ideas.map(item => <button className="button subtle" key={item.id} aria-pressed={item === selected}
+          onClick={() => setQuery(item === selected ? {} : { new: '1', idea: item.id }, { replace: true })}>
+          {item === selected && <Icon name="check" size={16} />}{item.title}
+        </button>)}
+      </div>}
+      <div className="actions"><Link className="button primary" to={loginPath}>登录创作</Link>
+        <Link className="button subtle" to="/">先玩一局</Link>
+      </div>
+    </div>
+    <section className="idea-preview" aria-label="创作示例">
+      <img alt="" width="640" height="192" src={selected?.image ?? harbor} />
+      <div aria-live="polite">
+        <h2>{selected ? selected.title : returning ? '创作流程' : '点亮星港'}</h2>
+        {returning ? <CreationSteps /> : <>
+          <p>{selected?.message ?? '做一个海边点灯的游戏。点击金色光圈，在 30 秒内点亮 5 座灯塔就能获胜。'}</p>
+          <span>{selected ? '登录后，确认玩法再发送。' : '可选一个灵感，登录后带入创作台。'}</span>
+        </>}
+      </div>
+    </section>
   </main>;
 }
 
@@ -183,8 +215,7 @@ function Create() {
   const loginPath = useLoginPath();
   const { gameId } = useParams();
   if (user === undefined) return <main id="main-content" tabIndex={-1} className="shell"><div className="notice" role="status">正在检查登录状态…</div></main>;
-  if (!user) return <main id="main-content" tabIndex={-1} className="shell create-welcome"><Gamepad /><h1>让你的点子，成为下一局。</h1><p>说说你想玩的游戏，试玩、调整，再分享自己的作品。</p>
-    <CreationSteps /><div className="actions"><Link className="button primary" to={loginPath}>登录创作</Link><Link className="button subtle" to="/">先玩一局</Link></div><p className="welcome-note">登录后即可保存草稿与创作记录。</p></main>;
+  if (!user) return <StudioEntrance loginPath={loginPath} returning={Boolean(gameId)} />;
   return <CreateWorkspace key={`${user.id}:${gameId ?? 'new'}`} userId={user.id} />;
 }
 
@@ -214,7 +245,7 @@ function App() {
   }, []);
   return <BrowserRouter><AccountContext.Provider value={{ user, setUser }}><a href="#main-content" className="skip-link">跳到主要内容</a><Header /><RouteFocus />
     {authError && <div className="shell error-inline" role="status">{authError}</div>}
-    <Routes><Route path="/" element={<Home />} /><Route path="/auth" element={<Auth />} />
+    <Routes><Route path="/" element={<Lobby />} /><Route path="/auth" element={<Auth />} />
       <Route path="/play/:id" element={<Play />} /><Route path="/create/:gameId?" element={<Create />} />
       <Route path="*" element={<main id="main-content" tabIndex={-1} className="shell"><div className="notice"><p>找不到该页面。</p><Link to="/">返回游戏大厅</Link></div></main>} /></Routes>
   </AccountContext.Provider></BrowserRouter>;

@@ -1,0 +1,248 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { api, problem } from './api.js';
+import type { Game } from './api.js';
+import { Icon } from './icons.js';
+import { Gamepad } from './ui.js';
+import harbor from './art/harbor.png';
+import lunar from './art/lunar.png';
+import garden from './art/garden.png';
+import neon from './art/neon.png';
+
+// Hand-drawn promotional art belongs to the four bundled projects only.
+// The public release always provides the actual gameplay screenshot.
+const artwork = new Map([
+  ['d5dcac35-9994-471e-935e-a7dca63bbf62', harbor],
+  ['e89decc9-3624-42c3-9274-a52876e40566', lunar],
+  ['0bdff515-95ee-43b0-8e20-546ec747529a', garden],
+  ['775e04de-4fd2-43ec-8394-759961af535f', neon],
+]);
+const libraryKey = 'arcadeforge:lobby:favorites';
+const returnKey = 'arcadeforge:lobby:return';
+const cardId = (id: string) => `game-${id}`;
+
+function readLibrary() {
+  try {
+    const entries: unknown = JSON.parse(localStorage.getItem(libraryKey) ?? '[]');
+    if (Array.isArray(entries)) return new Set<string>(entries.filter(id => typeof id === 'string'));
+  } catch { /* Storage may be unavailable in a private browser. */ }
+  return new Set<string>();
+}
+
+function useLibrary() {
+  const [ids, setIds] = useState(readLibrary);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key === libraryKey || event.key === null) setIds(readLibrary());
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 2800);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+
+  function toggle(game: Game) {
+    const adding = !ids.has(game.id);
+    const next = new Set(ids);
+    if (adding) next.add(game.id); else next.delete(game.id);
+    try { localStorage.setItem(libraryKey, JSON.stringify([...next])); }
+    catch {
+      setMessage('浏览器未允许保存收藏，请检查存储设置。');
+      return;
+    }
+    setIds(next);
+    setMessage(adding ? `《${game.title}》已收藏到当前浏览器` : `已取消收藏《${game.title}》`);
+  }
+  return { ids, message, toggle };
+}
+
+function Favorite({ game, library, iconOnly }: { game: Game; library: ReturnType<typeof useLibrary>; iconOnly?: boolean }) {
+  const liked = library.ids.has(game.id);
+  return <button type="button" className={iconOnly ? 'save-game compact' : 'save-game'} aria-pressed={liked}
+    title={liked ? '取消收藏' : '收藏到当前浏览器'} aria-label={`收藏《${game.title}》`} onClick={() => library.toggle(game)}>
+    <Icon name="heart" size={19} filled={liked} />{!iconOnly && <span>{liked ? '已收藏' : '收藏'}</span>}
+  </button>;
+}
+
+export function Artwork({ game, large = false }: { game: Game; large?: boolean }) {
+  const poster = artwork.get(game.id);
+  const [unavailable, setUnavailable] = useState('');
+  const shot = game.coverUrl && game.coverUrl !== unavailable ? game.coverUrl : undefined;
+  return <>
+    {poster && <img className="poster" src={poster} alt="" width="640" height="192" fetchPriority={large ? 'high' : 'auto'} draggable="false" />}
+    {shot && (!large || !poster) && <img className={poster ? 'cover shot' : 'cover'} src={shot} alt=""
+      onError={() => setUnavailable(shot)} width="800" height="500" loading={large ? 'eager' : 'lazy'} />}
+    {!shot && !poster && <Gamepad className="default-cover" />}
+  </>;
+}
+
+interface GameProps {
+  game: Game; library: ReturnType<typeof useLibrary>; from: string;
+}
+
+function Card({ game, library, from }: GameProps) {
+  return <article className="game-tile">
+    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} state={{ lobby: from, game: game.id }}
+      onClick={() => { try { sessionStorage.setItem(returnKey, game.id); } catch { /* Optional focus restoration. */ } }}>
+      <div className="card-cover"><Artwork game={game} />
+        <span className="card-play" aria-hidden="true"><Icon name="play" size={15} filled />立即试玩</span>
+      </div>
+      <div className="card-body">
+        <h2>{game.title}</h2>
+        <div className="card-meta"><span className="card-author">{game.author}</span>
+          <div className="tags">{game.tags.slice(0, 2).map(tag => <span key={tag}>{tag}</span>)}</div>
+        </div>
+        <p>{game.description}</p>
+      </div>
+    </Link>
+    <Favorite game={game} library={library} iconOnly />
+  </article>;
+}
+
+function Spotlight({ games, library, from }: { games: Game[]; library: GameProps['library']; from: string }) {
+  const [pick, setPick] = useState(0);
+  const index = pick % games.length;
+  const game = games[index];
+  function cycle(offset: number) {
+    setPick(current => (current + offset + games.length) % games.length);
+  }
+
+  return <section className="hero" aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || games.length < 2) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault(); cycle(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  }}>
+    <div key={game.id} className="hero-scene"><Artwork large game={game} /></div>
+    <div className="hero-copy">
+      <span className="feature-label"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M7 0h2v2h1v3h5v1h1v2h-2v2h-2v2h1v3h-3v-1H9v-1H7v1H6v1H3v-3h1v-2H2V8H0V6h1V5h5V2h1Z" /></svg>精选游戏</span>
+      <div aria-live="polite" aria-atomic="true" className="hero-info">
+        <p className="feature-title" title={game.title}>{game.title}</p>
+        <p className="feature-description">{game.description}</p>
+      </div>
+      <div className="actions">
+        <Link to={game.playUrl} state={{ lobby: from }} aria-label={`试玩${game.title}`} className="button primary">
+          <Icon name="play" size={19} filled />立即试玩
+        </Link>
+        <Favorite game={game} library={library} />
+      </div>
+    </div>
+    {games.length > 1 && <div className="hero-nav">
+      <div className="hero-pages">{games.map((item, i) =>
+        <button key={item.id} type="button" title={item.title} onClick={() => setPick(i)}
+          aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
+      <button className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
+      <button className="cycle" type="button" aria-label="下一款推荐" onClick={() => cycle(1)}><Icon name="next" /></button>
+    </div>}
+  </section>;
+}
+
+export function Lobby() {
+  const [games, setGames] = useState<Game[]>();
+  const [error, setError] = useState('');
+  const [next, setNext] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failedOffset, setFailedOffset] = useState(0);
+  const request = useRef<AbortController | null>(null);
+  const library = useLibrary();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const search = useRef<HTMLInputElement>(null);
+  const savedOnly = params.get('saved') === '1';
+  const q = params.get('q') ?? '';
+  const term = q.trim().toLocaleLowerCase();
+  const [returnId, setReturnId] = useState<string | undefined>(() => {
+    if (typeof location.state?.returnGame === 'string') return location.state.returnGame;
+    if (navigation === 'POP') {
+      try { return sessionStorage.getItem(returnKey) ?? undefined; } catch { /* No remembered game. */ }
+    }
+  });
+  const load = useCallback(async (offset: number) => {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api<{ games: Game[]; nextOffset: number | null }>(`/games?offset=${offset}`, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setGames(previous => offset ? Array.from(new Map([...(previous ?? []), ...response.games].map(game => [game.id, game])).values()) : response.games);
+      setNext(response.nextOffset);
+    } catch (error) { if (!controller.signal.aborted) { setError(problem(error)); setFailedOffset(offset); } }
+    finally { if (request.current === controller) { request.current = null; setLoading(false); } }
+  }, []);
+  useEffect(() => { void load(0); return () => { request.current?.abort(); request.current = null; }; }, [load]);
+
+  const results = games?.filter(game => (!savedOnly || library.ids.has(game.id)) &&
+    (!term || [game.title, game.author, ...game.tags].some(value => value.toLocaleLowerCase().includes(term))));
+  const filtered = term || savedOnly;
+  const needMore = next !== null && (Boolean(filtered) || (returnId && !games?.some(game => game.id === returnId)));
+  useEffect(() => {
+    if (!needMore || error || loading || next === null) return;
+    const timer = window.setTimeout(() => void load(next), 150);
+    return () => window.clearTimeout(timer);
+  }, [needMore, next, error, loading, load]);
+  useEffect(() => {
+    if (!returnId || !games || loading) return;
+    const card = document.getElementById(cardId(returnId));
+    if (!card && needMore) return;
+    if (card) {
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'nearest' });
+    }
+    setReturnId(undefined);
+    try { sessionStorage.removeItem(returnKey); } catch { /* Optional. */ }
+  }, [returnId, games, loading, needMore]);
+
+  function filter(value: string, saved: boolean) {
+    setReturnId(undefined);
+    const update = new URLSearchParams(params);
+    if (value) update.set('q', value); else update.delete('q');
+    if (saved) update.set('saved', '1'); else update.delete('saved');
+    setParams(update, { replace: true });
+  }
+
+  return <main id="main-content" tabIndex={-1} className="shell lobby">
+    {games?.length ? <Spotlight games={games.slice(0, 5)} library={library} from={location.search} />
+      : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
+    <section className="gallery" aria-labelledby="gallery-title">
+      <div className="section-heading">
+        <h1 id="gallery-title" tabIndex={-1}>游戏大厅</h1>
+        <div className="library-filter">
+          <div className="search-box">
+            <Icon name="search" size={19} />
+            <input type="search" name="q" placeholder="搜索游戏、作者或标签…" aria-label="搜索游戏、作者或标签"
+              ref={search} autoComplete="off" value={q} maxLength={100} onChange={event => filter(event.target.value, savedOnly)} />
+            {q && <button aria-label="清空搜索" onClick={() => { filter('', savedOnly); search.current?.focus(); }}><Icon name="close" /></button>}
+          </div>
+          <button type="button" className="filter-saved" onClick={() => filter(q, !savedOnly)} aria-pressed={savedOnly}>
+            <Icon name="heart" size={17} filled={savedOnly} />我的收藏
+          </button>
+        </div>
+      </div>
+      {error && <div className="notice" role="alert"><p>{error}</p><button className="button subtle" onClick={() => void load(failedOffset)}>重试</button></div>}
+      {!games && !error && <div className="games" role="status" aria-label="正在加载游戏">{[1,2,3,4].map(key => <div key={key} className="skeleton" />)}</div>}
+      {games?.length === 0 && <div className="gallery-empty"><Gamepad /><h2>大厅等候第一款作品</h2>
+        <Link to="/create" className="button primary">创作第一款游戏</Link></div>}
+      {games && games.length > 0 && !results?.length && !error && !needMore &&
+        <div className="gallery-empty">
+          <Icon name={term ? 'search' : 'heart'} size={32} />
+          <h2>{term ? '没有找到匹配的游戏' : '还没有收藏游戏'}</h2>
+          <p>{term ? '试试其他名称或标签，或查看全部作品。' : '点击封面上的爱心，就能在这个浏览器里找到喜欢的游戏。'}</p>
+          <button className="button subtle" onClick={() => { filter('', false); search.current?.focus(); }}>查看全部游戏</button>
+        </div>}
+      {results && results.length > 0 && <div className="games">{results.map(game =>
+        <Card key={game.id} game={game} library={library} from={location.search} />)}</div>}
+      {next !== null && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
+      {needMore && !error && <p className="search-busy">正在查找更多作品…</p>}
+      <p className="sr-only" role="status">{results && `已展示 ${results.length} 款游戏`}</p>
+    </section>
+    <div role="status" className="feedback">{library.message}</div>
+  </main>;
+}

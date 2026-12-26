@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { limits, manifestSchema, runtimeMessageSchema } from '@arcadeforge/contracts';
 import type { PlayAccess, PlayEvent, PlayEventType, PreviewAccess } from '@arcadeforge/contracts';
+import { Icon } from './icons.js';
 
 interface Trace { type: PlayEventType; elapsed: number; details: string }
 interface Stage { url?: string; phase: 'manifest' | 'files' | 'initializing' | 'ready' | 'failed'; aspect?: string; keyboard?: boolean; pointer?: boolean; error?: string }
@@ -242,11 +243,11 @@ export function Scene({ access, gameId }: { access: Access; gameId: string }) {
       </div>
     </div>
     <div className="stage-toolbar">
-      <div><span>{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
+      <div><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
         {hint && <span className="stage-keyboard-hint">{hint}</span>}
         {fullscreenError && <span className="stage-keyboard-hint" role="status">{fullscreenError}</span>}</div>
       <div className="stage-actions">
-        <button className="button subtle" onClick={() => setRestart(value => value + 1)}>重新开始</button>
+        <button className="button subtle" onClick={() => setRestart(value => value + 1)}><Icon name="restore" size={16} />重新开始</button>
         <button type="button" className="button stage-info" aria-label={fullscreenLabel} title={fullscreenLabel}
           disabled={!fullscreen && stage.phase !== 'ready'} onClick={() => void toggleFullscreen()}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
