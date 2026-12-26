@@ -52,7 +52,10 @@
 .save-game[aria-pressed=true] { border-color: #ff9cabe0; color: #ff9db0; background: #351e30ee; }
 .hero-nav { position: absolute; bottom: 22px; right: 24px; display: flex; align-items: center; gap: 9px; }
 .hero-pages { display: flex; align-items: center; margin-right: 6px; }
-.hero-pages button { width: 24px; height: 44px; border-radius: 6px; }
+.hero-pages button { width: 30px; height: 44px; border-radius: 6px; }
+@media (pointer: coarse) {
+  .hero-pages button { width: 44px; }
+}
 .hero-pages button::after {
   content: ''; width: 7px; height: 7px; border-radius: 8px; background: #f3fbff92; box-shadow: 0 0 0 1px #0a10224d;
 }
@@ -166,14 +169,13 @@
   .hero::before { background: linear-gradient(0deg, #131c35 0%, #131c35 47%, transparent 68%); }
   .hero-copy { width: 100%; padding: 0 19px 20px; }
   .feature-label { position: absolute; top: 12px; left: 12px; font-size: 12px; padding: 4px 9px; border-radius: 6px; background: #111831c9; gap: 6px; }
-  .feature-title { font-size: 28px; margin: -9px 0 10px; padding-right: 86px; }
+  .feature-title { font-size: 28px; margin: -9px 0 10px; padding-right: 94px; }
   .feature-description { font-size: 14px; line-height: 1.6; max-width: none; }
   .hero .actions { margin-top: 16px; flex-wrap: nowrap; gap: 9px; }
   .hero .primary { flex: 1; padding-inline: 10px; min-height: 44px; font-size: 15px; }
   .hero .save-game { min-height: 44px; padding-inline: 14px; font-size: 14px; }
   .hero-nav { top: calc((100vw - 32px) / 2.35 - 15px); bottom: auto; right: 14px; gap: 6px; }
   .hero-pages { display: none; }
-  .cycle { height: 40px; width: 40px; }
   .section-heading { align-items: stretch; flex-direction: column; gap: 12px; margin-bottom: 14px; }
   .section-heading h1 { font-size: 21px; }
   .search-box { width: auto; flex: 1; padding-left: 10px; gap: 6px; }

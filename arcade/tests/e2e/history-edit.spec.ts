@@ -320,3 +320,91 @@ test('发布前核对大厅与草稿，取消不写入，修订冲突保留输�
   await expect(page.getByRole('link', { name: /试玩大厅版 v2/ })).toBeVisible();
   expect(publishes).toHaveLength(1);
 });
+
+test('正常发布后同步大厅版本，关闭确认窗口并将焦点交回操作按钮', async ({ page }) => {
+  await studio(page);
+  let published = false;
+  await page.route(`**/api/games/${gameId}`, route => route.fulfill({ json: {
+    id: gameId, title: '星际漫游', description: '收集星星', tags: [], status: published ? 'published' : 'draft',
+    revision: Number(published), publishedVersionId: published ? id(2, 3) : null, playUrl: `/play/${gameId}`,
+  } }));
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    published = true;
+    return route.fulfill({ json: { publishedVersionId: id(2, 3), revision: 1 } });
+  });
+  await page.getByRole('button', { name: '发布此版本' }).click();
+  await page.getByLabel('简介').fill('收集星星');
+  await page.getByRole('button', { name: '确认公开发布' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('发布成功。大厅当前开放 v3。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '编辑发布信息' })).toBeFocused();
+});
+
+test('发布响应丢失后解锁表单并只读核对已发布版本，保留输入且不重复写入', async ({ page }) => {
+  await page.clock.install();
+  await studio(page);
+  let writes = 0;
+  let checked = 0;
+  const published = { id: gameId, title: '星际漫游', description: '收集七颗星', tags: ['解谜'],
+    revision: 1, status: 'published', publishedVersionId: id(2, 3), playUrl: `/play/${gameId}` };
+  await page.route(`**/api/games/${gameId}/publish`, () => {
+    // Simulate a committed write whose HTTP response never reaches the tab.
+    writes++;
+  });
+  await page.route(`**/api/games/${gameId}`, route => {
+    checked++;
+    return route.fulfill({ json: published });
+  });
+  await page.getByRole('button', { name: '发布此版本' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('简介').fill(published.description);
+  await dialog.getByLabel('标签（用逗号分隔）').fill('解谜');
+  await dialog.getByRole('button', { name: '确认公开发布' }).click();
+  await expect.poll(() => writes).toBe(1);
+  await page.clock.fastForward(16_000);
+  await expect(dialog.getByRole('button', { name: '关闭发布表单' })).toBeEnabled();
+  await expect(dialog.getByLabel('简介')).toHaveValue(published.description);
+  await expect(dialog.getByRole('alert')).toContainText('核对大厅版本');
+  expect(checked).toBe(0);
+  await dialog.getByRole('button', { name: '核对大厅版本' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('link', { name: /试玩大厅版 v3/ })).toBeVisible();
+  expect(checked).toBeGreaterThan(0);
+  expect(writes).toBe(1);
+});
+
+test('同一版本改介绍遇到网络故障，核对失败可再查，旧介绍不会被当作成功', async ({ page }) => {
+  await studio(page);
+  let writes = 0;
+  let lookups = 0;
+  const current = { id: gameId, title: '星际漫游', description: '先前的介绍', tags: ['星球'],
+    revision: 3, status: 'published', publishedVersionId: id(2, 3), playUrl: `/play/${gameId}` };
+  await page.route(`**/api/games/${gameId}`, route => {
+    if (writes && ++lookups === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: current });
+  });
+  await page.route(`**/api/games/${gameId}/publish`, route => {
+    writes++;
+    return route.abort('connectionreset');
+  });
+  await page.reload();
+  const edit = page.getByRole('button', { name: '编辑发布信息' });
+  await edit.click();
+  const dialog = page.getByRole('dialog');
+  const description = dialog.getByLabel('简介');
+  await description.fill('穿过流星雨');
+  const confirm = dialog.getByRole('button', { name: '确认公开发布' });
+  await confirm.click();
+  const check = dialog.getByRole('button', { name: '核对大厅版本' });
+  await check.click();
+  await expect(dialog.getByRole('alert')).toContainText('暂时无法核对');
+  await check.click();
+  await expect(dialog.getByRole('alert')).toContainText('尚未显示这次修改');
+  await expect(description).toHaveValue('穿过流星雨');
+  await expect(description).toBeEditable();
+  await expect(confirm).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  expect(writes).toBe(1);
+  expect(lookups).toBe(2);
+});

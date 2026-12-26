@@ -63,6 +63,23 @@ test('收藏写入失败有明确反馈，原游戏仍可打开', async ({ page 
   await expect(page.locator('.game-card').first()).toHaveAttribute('href', '/play/1');
 });
 
+test('空收藏直接给出引导，找到全部收藏后停止翻页，返回全部仍可加载', async ({ page }) => {
+  const offsets = await lobby(page);
+  const filter = page.getByRole('button', { name: '我的收藏' });
+  const more = page.getByRole('button', { name: '查看更多' });
+  await filter.click();
+  await expect(page.getByText('还没有收藏游戏')).toBeVisible();
+  await expect(more).toBeHidden();
+  await page.getByRole('region', { name: '精选游戏' }).getByRole('button', { name: '收藏《花园》' }).click();
+  await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.getByText('正在查找更多作品…')).toBeHidden();
+  expect(offsets).toEqual([0]);
+  await filter.click();
+  await more.click();
+  await expect(page.locator('.game-card')).toHaveCount(3);
+  expect(offsets).toEqual([0, 2]);
+});
+
 test('从筛选结果进入试玩，复制受限时可手动取链接，返回后找回作品', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new DOMException('denied')) } });

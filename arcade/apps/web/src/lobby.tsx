@@ -173,16 +173,18 @@ export function Lobby() {
       const response = await api<{ games: Game[]; nextOffset: number | null }>(`/games?offset=${offset}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
       setGames(previous => offset ? Array.from(new Map([...(previous ?? []), ...response.games].map(game => [game.id, game])).values()) : response.games);
-      setNext(response.nextOffset);
+      setNext(response.nextOffset != null && response.nextOffset > offset ? response.nextOffset : null);
     } catch (error) { if (!controller.signal.aborted) { setError(problem(error)); setFailedOffset(offset); } }
     finally { if (request.current === controller) { request.current = null; setLoading(false); } }
   }, []);
   useEffect(() => { void load(0); return () => { request.current?.abort(); request.current = null; }; }, [load]);
 
-  const results = games?.filter(game => (!savedOnly || library.ids.has(game.id)) &&
-    (!term || [game.title, game.author, ...game.tags].some(value => value.toLocaleLowerCase().includes(term))));
-  const filtered = term || savedOnly;
-  const needMore = next !== null && (Boolean(filtered) || (returnId && !games?.some(game => game.id === returnId)));
+  const collection = savedOnly ? games?.filter(game => library.ids.has(game.id)) : games;
+  const results = term ? collection?.filter(game =>
+    [game.title, game.author, ...game.tags].some(value => value.toLocaleLowerCase().includes(term))) : collection;
+  const filtered = Boolean(term) || savedOnly;
+  const findMore = savedOnly ? (collection?.length ?? 0) < library.ids.size : Boolean(term);
+  const needMore = next !== null && (findMore || (returnId && !games?.some(game => game.id === returnId)));
   useEffect(() => {
     if (!needMore || error || loading || next === null) return;
     const timer = window.setTimeout(() => void load(next), 150);
@@ -239,7 +241,7 @@ export function Lobby() {
         </div>}
       {results && results.length > 0 && <div className="games">{results.map(game =>
         <Card key={game.id} game={game} library={library} from={location.search} />)}</div>}
-      {next !== null && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
+      {next !== null && !filtered && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
       {needMore && !error && <p className="search-busy">正在查找更多作品…</p>}
       <p className="sr-only" role="status">{results && `已展示 ${results.length} 款游戏`}</p>
     </section>
