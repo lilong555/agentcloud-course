@@ -26,6 +26,12 @@ export function collector(kit, { player, prize, hazard, goal, lives, duration, s
   for (let i = 1; i < Math.min(5, goal); i++) place();
   for (let i = 0; i < 3; i++) hazards.push({ x: W * (0.16 + 0.34 * i), y: H * (i % 2 ? 0.78 : 0.26), i });
   return {
+    get position() {
+      return { x, y };
+    },
+    get pickups() {
+      return orbs.slice();
+    },
     update(dt, input) {
       t += dt;
       left -= dt;

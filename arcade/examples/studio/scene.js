@@ -4,7 +4,15 @@ import { brush } from './art.js';
 
 export function scene(sdk, options, make) {
   const { ctx, width: W, height: H } = sdk;
-  const { glow, sprite, ring, label, box } = brush(ctx);
+  const { glow, sprite: stamp, ring, label, box } = brush(ctx);
+  function sprite(name, x, y, size, rotation) {
+    if (name !== 'uploaded') return stamp(name, x, y, size, rotation);
+    const image = sdk.images[options.targetId];
+    const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
+    const width = image.naturalWidth * scale,
+      height = image.naturalHeight * scale;
+    ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
+  }
   const world = scenery(sdk, options.world);
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ui = Math.min(W / 550, H / 428, 1.45);

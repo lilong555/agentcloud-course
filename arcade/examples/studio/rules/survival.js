@@ -30,11 +30,15 @@ export function survival(kit, { player, prize, hazard, lives, duration, cadence 
       t += dt;
       safe -= dt;
       if (t >= next) {
-        const a = 0.085 + 0.83 * ((++index * 0.618034) % 1);
+        index++;
+        const reward = index % 4 === 2;
+        const a = 0.085 + 0.83 * ((index * 0.618034) % 1);
         items.push({
-          x: a * W,
+          // Occasionally start a rock over the current lane. Its trajectory stays
+          // straight and visible, so even the far edges require an evasive move.
+          x: !reward && index % 5 === 0 ? x : a * W,
           y: -size,
-          reward: index % 4 === 2,
+          reward,
           rate: 0.27 + 0.055 * (index % 3) + (0.32 * t) / duration,
         });
         next += cadence * (1 - (0.45 * t) / duration);

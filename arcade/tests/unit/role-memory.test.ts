@@ -114,3 +114,15 @@ test('受约束的布局两次被拒后，剩余预算允许完整自定义设�
   assert.deepEqual(next(), ['inspect_asset', 'submit_design']);
   assert.deepEqual(memory.nextTools(['submit_design'], false, false), ['submit_design']);
 });
+
+test('入口修改后仍能读取并更新规则文件，再交由静态检查', () => {
+  const memory = new RoleMemory();
+  const names = ['read_file', 'patch_file', 'run_static_check', 'finish_build'];
+  const success = { ok: true, code: 'ok', summary: '完成' };
+  memory.remember('read_file', { ...success, data: { content: 'import { scene } from "./src/scene.js"', offset: 0, nextOffset: null } }, 'game.js');
+  memory.remember('patch_file', success, 'game.js');
+  assert.deepEqual(memory.nextTools(names, true, false), names);
+  memory.remember('read_file', { ...success, data: { content: 'setScore(1);' } }, 'src/rules.js');
+  memory.remember('patch_file', success, 'src/rules.js');
+  assert.deepEqual(memory.nextTools(names, true, true), ['run_static_check']);
+});

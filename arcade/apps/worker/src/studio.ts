@@ -4,6 +4,7 @@ import { hasGameplayAssertion, limits } from '@arcadeforge/contracts';
 import type { AgentToolResult, GameSpec } from '@arcadeforge/contracts';
 import { validateEditable } from '@arcadeforge/runtime';
 import { bad, tool } from './tools.js';
+import type { Material } from './tools.js';
 import type { Interaction, Plan } from './studio-plan.js';
 
 const block = z.string().trim().min(1).max(limits.codeBytes);
@@ -21,7 +22,9 @@ const sceneSchema = z.strictObject({
   setup: block.describe(
     'JS declarations, helpers and initialization. W, H, ctx and art functions already exist. Initialize every actor HERE before draw(0). Use the agreed opening exactly.',
   ),
-  update: block.describe('Body of update(dt,input) in JS. Apply real rules, setScore, setStatus and end.'),
+  update: block.describe(
+    'Body of update(dt,input). dt is ALREADY in seconds and capped at 0.05. Never redeclare dt or input. Read player input and apply real rules, setScore, setStatus and end.',
+  ),
   draw: block.describe('Body of draw(t) in JS. Draw actors and feedback with ctx and art helpers.'),
 });
 const library = new URL('../../../examples/studio/', import.meta.url);
@@ -43,7 +46,12 @@ const details = z.strictObject({
 
 // The worker only builds source strings. The normal static and browser gates run before delivery.
 function sceneSource(spec: GameSpec, data: z.infer<typeof sceneSchema>, rule?: Interaction) {
-  const opts = JSON.stringify({ title: spec.title, world: data.world, hint: data.hint });
+  const opts = JSON.stringify({
+    title: spec.title,
+    world: data.world,
+    hint: data.hint,
+    targetId: spec.assetBindings[0]?.assetId,
+  });
   const extra = rule ? `import { ${rule} } from './src/rules.js';\n` : '';
   const decoration =
     rule && data.draw.trim()
@@ -77,12 +85,21 @@ export function studioTools(
   spec: GameSpec,
   finish: (summary: string) => AgentToolResult,
   plan?: Plan,
+  materials?: ReadonlyMap<string, Material>,
 ) {
   async function compile(data: z.infer<typeof sceneSchema>, rule?: Interaction) {
-    if (files.size || spec.assetBindings.length || !hasGameplayAssertion(spec.testActions)) {
+    const target = rule === 'targets' && plan?.settings.object === 'uploaded';
+    if (files.size || spec.assetBindings.length !== (target ? 1 : 0) || !hasGameplayAssertion(spec.testActions)) {
       return bad('existing_workspace', '请在已有文件和素材上直接编写或调整代码。');
     }
     const pending = new Map([['game.js', Buffer.from(sceneSource(spec, data, rule))]]);
+    if (target) {
+      const binding = spec.assetBindings[0];
+      const asset = materials?.get(binding.assetId);
+      if (asset?.kind !== 'image' || asset.assetId !== binding.assetId || binding.targetPath !== 'assets/target.png')
+        return bad('asset_not_allowed', '请使用本次授权的目标贴图。');
+      pending.set(binding.targetPath, Buffer.from(asset.content));
+    }
     const names = ['scene.js', 'world.js', 'art.js'];
     for (const name of names) pending.set('src/' + name, await readFile(new URL(name, library)));
     if (rule) {

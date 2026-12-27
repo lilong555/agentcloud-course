@@ -18,7 +18,7 @@ import { availableCapabilities, delegationSchema, delegationError, deliverable }
 import type { Delegation, WorkState } from './delegation.js';
 import { RoleMemory } from './role-memory.js';
 import { artInstructions, studioTools, sceneInstructions } from './studio.js';
-import { customPlanTool, interaction, interactionGuide, planTool } from './studio-plan.js';
+import { customPlanTool, imageInteraction, imageInteractionGuide, interaction, interactionGuide, planTool } from './studio-plan.js';
 import type { Plan } from './studio-plan.js';
 
 const prompts = {
@@ -30,7 +30,7 @@ const prompts = {
   repairer: "Read game.js and fix the actual failure, preserving rules, assets and the frozen test. Inspect the relevant code including draw/HUD after the last move. Check off-by-one access, initialization, key taps, score callbacks and travel times. For compose_game keep the scene helpers and edit the game logic directly. For a clearly marked injected fault remove the injected statement. Use one focused patch_file with exact unique oldText and different newText. Failed edits leave source unchanged. Once fixed, run_static_check then finish_repair. No test shortcuts.",
 } as const;
 const roleCalls = { coordinator: 2, architect: 4, builder: 18, visual_critic: 2, repairer: 8 };
-const levelGuide = `These are editable studio modules. Read game.js first. Its settings are used directly by the imported game rules; the title, hint, and decorative drawing are in game.js as well. For a level revision patch ALL required setting values and visible text with ONE patch_file call on game.js, using exact distinct oldText and newText. Retain unrelated settings. Change a helper module only when its behavior requires it. A revision must still earn the original score or outcome with normal controls. The scene supplies W,H,ctx,sprite,glow,ring,label,setStatus,setScore(total,x,y),burst,end(boolean); update(dt,input) runs after Enter/tap. Discrete key presses use input.keysPressed and Space is ' '.`;
+const levelGuide = `These are editable studio modules. Read game.js first. Its settings are used directly by the imported game rules; the title, hint, and decorative drawing are in game.js as well. For a settings-only change patch all occurrences in game.js together. Gameplay, scoring and input handling are implemented in src/rules.js. If their behavior changes beyond the existing settings, read that module first after game.js and patch the actual rules as well as any matching hint. Use one patch_file per affected file with exact unique oldText. Preserve unrelated behavior. Run the static check only after every required edit. A revision must still earn the original score or outcome with normal controls. The scene supplies W,H,ctx,sprite,glow,ring,label,setStatus,setScore(total,x,y),burst,end(boolean); update(dt,input) runs after Enter/tap. Discrete key presses use input.keysPressed and Space is ' '.`;
 const sdk = `GAME CONTRACT
 Export function createGame(sdk), returning {update(dtSeconds,input),render(),dispose?()}.
 Draw with sdk.ctx in logical coordinates using sdk.width and sdk.height. The SDK owns canvas dimensions and pixel scaling; keep drawing styles inside render(). Use sdk.images[assetId] for preloaded sprites.
@@ -65,7 +65,6 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
   const toolsByName = new Map(tools.map(item => [item.definition.name, item.invoke]));
   const definitions = tools.map(item => item.definition);
   let handoffOnly = false;
-  let editingLevel = false;
   try {
     const calls = roleCalls[agent] + (agent === 'architect' ? Math.min(job.input_json.assets.length, limits.imageCount + limits.documentCount) : 0);
     for (let count = 0; count < calls; count++) {
@@ -75,10 +74,8 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
       const recap: ModelInput[] = memory.steps.length ? [{ role: 'developer', content: memory.recap() },
         ...(workspace ? [{ role: 'user', content: workspace }] : [])] : [];
       const readyToSubmit = Boolean(canFinish?.());
-      editingLevel ||= agent === 'builder' && Boolean(job.base_version_id) && memory.hasLevelSource();
       const lastStep = memory.steps.at(-1);
-      const patched = editingLevel && lastStep?.path === 'game.js' && lastStep.name === 'patch_file' && lastStep.code === 'ok';
-      const permitted = memory.nextTools(definitions.map(item => item.name), readyToSubmit, agent === 'repairer' || patched || calls - count <= 2);
+      const permitted = memory.nextTools(definitions.map(item => item.name), readyToSubmit, agent === 'repairer' || calls - count <= 2);
       const studio = toolsByName.has('compose_game') || toolsByName.has('paint_scene');
       const preparing = studio && !memory.steps.some(item => item.name === 'write_file' && item.code === 'ok');
       const reading = count === 0 && toolsByName.has('read_file') && (agent === 'repairer' || Boolean(job.base_version_id));
@@ -92,7 +89,6 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
         if (['compose_game', 'paint_scene'].includes(item.name)) return false;
         if (reading) return item.name === 'read_file';
         if (canFinish && !readyToSubmit && ['finish_build','finish_repair', 'run_static_check'].includes(item.name)) return false;
-        if (editingLevel && count === 1) return item.name === 'patch_file';
         if (agent === 'repairer' && item.name === 'read_reference') return false;
         if (agent === 'repairer' && !readyToSubmit && count >= 4 && memory.steps.some(item => item.name === 'read_file' && item.code === 'ok' && item.path === 'game.js')) {
           return ['patch_file', 'replace_in_file', 'write_file'].includes(item.name);
@@ -120,7 +116,7 @@ async function role<T>(services: WorkServices, control: JobControl, job: JobRow,
         returnedOutputs.push({ type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(returned) });
         memory.remember(invoke ? call.name : 'unknown', returned, toolPath);
         if (call.name === 'run_static_check' && returned.ok && canFinish?.()) handoffOnly = true;
-        if (['finish_build', 'finish_repair'].includes(call.name) && !returned.ok) handoffOnly = false;
+        if (['finish_build', 'finish_repair'].includes(call.name) && !returned.ok && returned.code !== 'invalid_arguments') handoffOnly = false;
       }
       // Acknowledge edits via RoleMemory. Keep the latest read as a real tool exchange
       // so the model sees the file once, in the correct conversational role.
@@ -255,8 +251,10 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       revisionRule: job.base_version_id ? 'The selected base version source and design define the current game. Apply the latest request to that version. Preserve its theme, rules, controls and assets unless this request explicitly changes them.' : undefined,
       authorizedAssets: describeMaterials(materials) };
     const images: ModelInput[] = [];
+    const imageIds: string[] = [];
     for (const item of materials.values()) {
       if (item.kind !== 'image') continue;
+      imageIds.push(item.assetId);
       const { summary } = await measureImage(item.content);
       images.push(text(JSON.stringify({ imageAsset: item.assetId, usage: item.usage, measurements: summary })));
     }
@@ -282,12 +280,12 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       let next: Delegation | undefined;
       let reply: string | undefined;
       const ready = deliverable(state);
-      const choose = !state.designed && images.length === 0 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
+      const choose = !state.designed && imageIds.length <= 1 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
       let method: z.infer<typeof interaction> = 'custom';
       const decisions = ready ? [tool('deliver_draft', 'Describe the verified playable draft and how to try it.',
         z.strictObject({ message: z.string().trim().min(1).max(450) }), value => { reply = value.message; return ok('交付说明已整理'); })]
         : [tool('delegate_task', 'Create one focused specialist. After browser checks pass, review the current frame metrics before any further code work.',
-          delegationSchema.extend({ capability: z.enum(availableCapabilities(state)), ...(choose ? { interaction } : {}) }), value => {
+          delegationSchema.extend({ capability: z.enum(availableCapabilities(state)), ...(choose ? { interaction: imageIds.length ? imageInteraction : interaction } : {}) }), value => {
           const invalid = delegationError(value, state, new Set(outputs.keys()));
           if (invalid) return bad('invalid_delegation', invalid);
           const { interaction: selected, ...task } = value;
@@ -300,7 +298,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       const timer = ready ? setTimeout(() => deliveryTimeout.abort(new WorkError('reply_timeout', '试玩说明生成超时')), 12_000) : undefined;
       try {
         await role(services, control, job, 'coordinator', [text(JSON.stringify({ ...gameRequest, state,
-          ...(choose ? { interactionGuide,
+          ...(choose ? { interactionGuide: imageIds.length ? imageInteractionGuide : interactionGuide,
             ...(documents.length ? { attachedRules: documents[0].text } : {}) } : {}),
           completedWork: [...outputs.values()].map(({ agent, result }) => ({ agent, result: agent.capability === 'design' ? 'See current design.' : result })),
           previousDesign: undefined, design: spec, availableCapabilities: availableCapabilities(state), validation: { errors, checks: report?.checks, visual: review }, work: summary }))], decisions,
@@ -347,12 +345,12 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
         plan = undefined; opening = undefined;
         const planners = method !== 'custom' ? [planTool(method, (value, layout) => {
           design = value; plan = layout; return ok('玩法与布局已确定');
-        })] : [];
+        }, imageIds[0])] : [];
         const approve = (value: GameSpec) => {
           if (value.assetBindings.some(binding => materials.get(binding.assetId)?.kind !== 'image')) return bad('unknown_image', '规划需要使用已授权图片');
           design = value; return ok('玩法蓝图已完成');
         };
-        const custom = !previous && images.length === 0
+        const custom = !previous
           ? customPlanTool((value, layout) => { opening = layout; return approve(value); })
           : designTool(approve);
         spec = await role(services, control, job, 'architect', [...context, ...images], [...materialTools(materials, 14000), ...planners, custom],
@@ -394,12 +392,12 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
           if (files.size === before.size && [...files].every(([path, bytes]) => before.get(path)?.equals(bytes))) return bad('no_change', '请完成实际代码修改');
           work = value; return ok('候选已提交');
         };
-        const fresh = !round && !before.size && !spec.assetBindings.length && hasGameplayAssertion(spec.testActions);
+        const fresh = !round && !before.size && (plan || !spec.assetBindings.length) && hasGameplayAssertion(spec.testActions);
         const guide = fresh && plan ? artInstructions + '\nLevel: ' + JSON.stringify(plan)
           : fresh || (files.has('src/scene.js') && !files.has('src/rules.js')) ? sceneInstructions + (opening ? '\nOpening: ' + opening : '')
-          : files.has('src/scene.js') ? levelGuide : sdk;
+          : files.has('src/scene.js') ? levelGuide : sdk + (opening ? '\nOpening: ' + opening : '');
         summary = await role(services, control, job, round ? 'repairer' : 'builder', [...context, text(guide)], [
-          ...(fresh ? studioTools(files, spec, finish, plan) : []),
+          ...(fresh ? studioTools(files, spec, finish, plan, materials) : []),
           tool('read_reference', 'Read SDK usage in the reference game.', currentWorkspace, async () => ok('SDK 示例', await readFile(reference, 'utf8'))),
           ...workspaceTools(files, materials, spec, path => { if (path === 'game.js') readBase = true; }, round ? 'finish_repair' : 'finish_build', finish),
         ], () => work, control.signal, agent, () => hasGameplayAssertion(spec!.testActions) && (!before.has('game.js') || readBase) && files.has('game.js')

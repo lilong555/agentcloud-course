@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { gameSpecSchema, gameplayTestSchema } from '@arcadeforge/contracts';
 import { validateEditable } from '@arcadeforge/runtime';
-import { customPlanTool, planTool, layout } from '../../apps/worker/dist/studio-plan.js';
+import { customPlanTool, planTool, layout, timedRoute } from '../../apps/worker/dist/studio-plan.js';
 import { studioTools } from '../../apps/worker/dist/studio.js';
 import { bad, ok, workspaceTools } from '../../apps/worker/dist/tools.js';
 import * as rules from '../../examples/studio/rules.js';
@@ -57,9 +61,9 @@ async function planFor(rule, config = cases[rule]) {
   return result;
 }
 
-function gameFor({ rule, settings }, dimensions = viewport, frameMs = 16) {
+function gameFor({ rule, settings }, dimensions = viewport, frameMs = 16, make = rules[rule]) {
   const state = { score: 0, won: undefined };
-  const game = rules[rule](
+  const game = make(
     {
       W: dimensions.width,
       H: dimensions.height,
@@ -97,6 +101,7 @@ test('各玩法分别用设计阶段确定的输入，在两个新实例上得�
   for (const rule of Object.keys(cases)) {
     const { spec, plan } = await planFor(rule);
     assert.ok(gameSpecSchema.safeParse(spec).success);
+    assert.equal(new Set(spec.controls.map((item) => item.hint)).size, spec.controls.length);
     assert.ok(gameplayTestSchema.safeParse(spec.testActions).success);
     if (rule === 'shooter') assert.notEqual(plan.settings.player, plan.settings.enemy);
     for (let i = 0; i < 2; i++) {
@@ -190,6 +195,31 @@ test('每种灯阵尺寸和难度均有暗格，可在预算内点亮全部', as
   }
 });
 
+test('限时收集逐件走完路线，第一件可达但整局必败的场地需要重新规划', async () => {
+  const data = {
+    ...intro,
+    ...cases.collector,
+    viewport: { width: 800, height: 600 },
+    goal: 2,
+    duration: 5,
+    speed: 80,
+    start: { x: 680, y: 300 },
+    first: { x: 740, y: 300 },
+  };
+  const tool = planTool('collector', () => assert.fail('不可在时限内完成'));
+  assert.equal((await tool.invoke(data)).code, 'route_timeout');
+  const level = { ...data, speed: 300, goal: 7, lives: 3, duration: 20 };
+  const route = timedRoute(level);
+  const { plan } = await planFor('collector', level);
+  const game = gameFor(plan, level.viewport, 1000 / 30);
+  assert.ok(route?.length);
+  for (let i = 0; i < level.duration * 30 && game.state.won === undefined; i++) {
+    const click = route.find(({ at }) => at === i);
+    game.step(click ? { kind: 'pointer_click', ...click } : {}, 1);
+  }
+  assert.deepEqual(game.state, { score: 7, won: true });
+});
+
 test('地图布局保留入口方向和物品数量，拒绝孤岛、越界与堆叠', async () => {
   for (const n of [1, 3, 8]) {
     const map = layout(['.@..', '*!..', '.*.*'], n, 'ArrowRight');
@@ -234,6 +264,55 @@ test('计时目标点错保留进度，超时失败，格子陷阱与射击漏�
   }
 });
 
+test('限时躲避的两侧都能出现障碍，抵达边缘后仍需移动', async () => {
+  const wide = { width: 960, height: 480 };
+  const { plan } = await planFor('survival', { ...cases.survival, viewport: wide, lives: 3, duration: 60 });
+  for (const key of ['ArrowLeft', 'ArrowRight']) {
+    const game = gameFor(plan, wide);
+    game.step({ kind: 'key_hold', key }, 1200);
+    game.step({}, 58000);
+    assert.equal(game.state.won, false);
+  }
+});
+
+test('多文件改稿一起变更开场提示和实际计分，复用原始通关路径', async (t) => {
+  const { spec, plan } = await planFor('targets');
+  const files = new Map();
+  const [paint] = studioTools(files, spec, () => ok('提交'), plan);
+  assert.ok((await paint.invoke({ world: 'harbor', hint: '每座一分', detail: '' })).ok);
+  const edits = workspaceTools(
+    files,
+    new Map(),
+    spec,
+    () => {},
+    'finish_build',
+    () => ok('完成'),
+  );
+  const call = (name, data) => edits.find((item) => item.definition.name === name).invoke(data);
+  const original = JSON.stringify(spec.testActions);
+  for (const [path, oldText, newText] of [
+    ['game.js', '每座一分', '每座十分'],
+    ['src/rules.js', 'setScore(lit.size,', 'setScore(10 * lit.size,'],
+  ]) {
+    assert.ok((await call('read_file', { path })).ok);
+    assert.ok((await call('patch_file', { path, edits: [{ oldText, newText }] })).ok);
+  }
+  assert.ok((await call('run_static_check', { scope: 'current' })).ok);
+  assert.equal(JSON.stringify(spec.testActions), original);
+  assert.match(files.get('game.js').toString(), /每座十分/);
+  // Only the locally authored fixture and two literal test edits are used in this Node test.
+  const dir = await mkdtemp(join(tmpdir(), 'arcade-rules-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, 'package.json'), '{"type":"module"}');
+  for (const name of ['rules.js', 'input.js']) await writeFile(join(dir, name), files.get('src/' + name));
+  const { targets } = await import(pathToFileURL(join(dir, 'rules.js')).href);
+  const game = gameFor(plan, viewport, 16, targets);
+  game.step(spec.testActions[0]);
+  assert.deepEqual(game.state, { score: 10, won: undefined });
+  game.step(spec.testActions[1]);
+  assert.deepEqual(game.state, { score: 20, won: true });
+});
+
 test('场景工具仅提交校验过的完整文件，手写玩法、素材与改稿遵守原有路径限制', async () => {
   const { spec, plan } = await planFor('targets');
   const original = JSON.stringify(spec);
@@ -276,6 +355,46 @@ test('场景工具仅提交校验过的完整文件，手写玩法、素材与�
   assert.equal(JSON.stringify(spec), original);
 });
 
+test('单张目标贴图必须来自本次授权，接力点选每次只接受当前坐标', async () => {
+  const id = '1311c116-ef64-4f0e-93e3-76b0ca624163';
+  let plan, spec;
+  const tool = planTool(
+    'targets',
+    (game, layout) => {
+      plan = layout;
+      spec = game;
+      return ok('提交');
+    },
+    id,
+  );
+  assert.ok((await tool.invoke({ ...intro, ...cases.targets, order: 'relay' })).ok);
+  const files = new Map();
+  const materials = new Map();
+  const [paint] = studioTools(files, spec, () => ok('生成'), plan, materials);
+  const art = { world: 'reef', hint: '点击目标', detail: '' };
+  assert.equal((await paint.invoke(art)).code, 'asset_not_allowed');
+  const content = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  materials.set(id, { kind: 'document', assetId: id, content });
+  assert.equal((await paint.invoke(art)).code, 'asset_not_allowed');
+  assert.equal(files.size, 0);
+  materials.set(id, { kind: 'image', assetId: id, content });
+  assert.ok((await paint.invoke(art)).ok);
+  assert.deepEqual(files.get('assets/target.png'), content);
+  assert.ok(files.get('game.js').toString().includes(id));
+  const game = gameFor(plan);
+  const [first, second] = spec.testActions;
+  game.step(second);
+  assert.equal(game.state.score, 0);
+  game.step(first);
+  game.step(first);
+  assert.equal(game.state.score, 1);
+  game.step(second);
+  assert.deepEqual(game.state, { score: 2, won: true });
+});
+
 test('自由玩法需要具体开局和真实试玩断言，开局说明只供本次制作使用', async () => {
   const { spec } = await planFor('collector');
   const opening = '起点在水面中央。第一件物品位于右边 150 像素，移动一秒内可达。';
@@ -285,10 +404,18 @@ test('自由玩法需要具体开局和真实试玩断言，开局说明只供�
     return ok('已确定');
   });
   assert.equal((await custom.invoke({ game: spec })).code, 'invalid_arguments');
-  assert.equal((await custom.invoke({ game: { ...spec, testActions: [] }, opening })).code, 'missing_gameplay_test');
+  assert.equal(
+    (await custom.invoke({ game: { ...spec, testActions: [] }, opening, firstInputMs: 0 })).code,
+    'missing_gameplay_test',
+  );
   assert.equal(submitted, undefined);
-  assert.equal((await custom.invoke({ game: spec, opening })).ok, true);
+  assert.equal((await custom.invoke({ game: spec, opening, firstInputMs: 0 })).ok, true);
   assert.deepEqual(submitted, { game: spec, data: opening });
+  const delayed = { ...spec, testActions: [{ kind: 'key_press', key: 'Enter' }, ...spec.testActions] };
+  assert.ok((await custom.invoke({ game: delayed, opening, firstInputMs: 1200 })).ok);
+  assert.deepEqual(submitted.game.testActions, [{ kind: 'wait', durationMs: 1200 }, ...spec.testActions]);
+  assert.ok((await custom.invoke({ game: submitted.game, opening, firstInputMs: 500 })).ok);
+  assert.equal(submitted.game.testActions[0].durationMs, 1200);
 });
 
 test('内容相同的修复返回明确提示，文件和测试条件均保持原样', async () => {

@@ -4,6 +4,7 @@ export function targets(kit, { points, object, duration, order, penalty }) {
   const { W, H, ctx, sprite, label, glow, ring, setScore, setStatus, burst, end } = kit;
   const size = Math.min(W, H) * 0.115;
   const lit = new Set();
+  const visible = (i) => order !== 'relay' || i === lit.size;
   let left = duration,
     flash = 0;
   return {
@@ -16,6 +17,7 @@ export function targets(kit, { points, object, duration, order, penalty }) {
         let best = size * 0.67,
           index = -1;
         for (const [i, point] of points.entries()) {
+          if (!visible(i)) continue;
           const d = Math.hypot(point.x - p.x, point.y - p.y);
           if (d < best) {
             index = i;
@@ -37,6 +39,7 @@ export function targets(kit, { points, object, duration, order, penalty }) {
     },
     draw(t) {
       for (const [i, { x, y }] of points.entries()) {
+        if (!visible(i)) continue;
         const active = !lit.has(i) && (order === 'any' || i === lit.size);
         const color = lit.has(i) ? '#73ffdb' : flash ? '#ff9977' : '#ffde76';
         ctx.save();

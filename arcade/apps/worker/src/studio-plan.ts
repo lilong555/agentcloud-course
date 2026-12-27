@@ -3,6 +3,7 @@ import { gameSpecSchema, gameplayTestSchema } from '@arcadeforge/contracts';
 import type { AgentToolResult, GameSpec, TestAction } from '@arcadeforge/contracts';
 import { bad, designTool, tool } from './tools.js';
 import type { Tool } from './tools.js';
+import { collector } from '../../../examples/studio/rules/collector.js';
 
 export const interactionGuide = `优先匹配玩法，题材、装饰、背景动效、画风、尺寸可自由发挥。
 targets：限时点击固定目标，如点亮灯塔、信标，每个命中得 1 分，错点保留进度或扣时间。
@@ -21,6 +22,9 @@ export const interaction = z
   .describe(
     'Select by controls and objectives, independent of visual theme. Use custom for games with unsupported rules.',
   );
+export const imageInteraction = z.enum(['targets', 'custom']);
+export const imageInteractionGuide =
+  '只有作者明确要求把所附图片本身用作限时点击目标时选 targets，命中得一分，可按顺序点或点中后换位置。图片仅供参考、作为背景或其他玩法都选 custom。';
 export type Interaction = Exclude<z.infer<typeof interaction>, 'custom'>;
 export interface Plan {
   rule: Interaction;
@@ -37,7 +41,14 @@ export function customPlanTool(submit: (spec: GameSpec, opening: string) => Agen
       .min(10)
       .max(360)
       .describe(
-        'Playable opening: initial positions in pixels or cells, movement speed, and when the first reward is reachable. Use a fixed first target. Randomize later spawns only.',
+        'Playable opening: positions in pixels or cells, movement speed and time to first reward. Start the first target on screen immediately unless a delay is requested. Randomize only after the designed sequence.',
+      ),
+    firstInputMs: z
+      .int()
+      .min(0)
+      .max(2000)
+      .describe(
+        'When should the first player input occur after Enter? Use 0 for immediate controls. If a target appears after 1s, use 1200. Omit that initial wait from game.testActions.',
       ),
     game: gameSpecSchema,
   });
@@ -45,7 +56,18 @@ export function customPlanTool(submit: (spec: GameSpec, opening: string) => Agen
     'submit_design',
     'Design a custom game. Match testActions to the actual opening above. Start after Enter; make an ordinary move and expect earned points or win. Keep the opening playable for every restart.',
     schema,
-    ({ opening, game }) => designTool((spec) => submit(spec, opening)).invoke(game),
+    ({ opening, game, firstInputMs }) => {
+      // The browser already starts the scene. Align the first input with the
+      // authored reveal time before validating and freezing the entire action list.
+      const actions = game.testActions.slice();
+      if (actions[0]?.kind === 'key_press' && actions[0].key === 'Enter') actions.shift();
+      if (firstInputMs) {
+        if (actions[0]?.kind === 'wait')
+          actions[0] = { kind: 'wait', durationMs: Math.max(firstInputMs, actions[0].durationMs) };
+        else actions.unshift({ kind: 'wait', durationMs: Math.max(50, firstInputMs) });
+      }
+      return designTool((spec) => submit(spec, opening)).invoke({ ...game, testActions: actions });
+    },
   );
 }
 const sprite = z.enum([
@@ -82,7 +104,11 @@ const targetSchema = z.strictObject({
   ),
   duration: z.int().min(3).max(600),
   penalty: z.int().min(0).max(10).describe('Seconds lost on a miss. Default 0.'),
-  order: z.enum(['sequence', 'any']),
+  order: z
+    .enum(['sequence', 'any', 'relay'])
+    .describe(
+      'sequence = all visible in order, any = any order, relay = only one visible target which moves to the next position after each hit.',
+    ),
   points: z.array(point).min(1).max(24).describe('Target centers in order, in logical pixels.'),
 });
 const memorySchema = z.strictObject({
@@ -228,6 +254,58 @@ export function layout(rows: string[], count: number, opening: string) {
   return { path, rows: fixed };
 }
 
+// Only the bundled, trusted rule is simulated here, before any game source is written.
+// A timed level needs a complete playable route, including its moving hazards and new spawns.
+export function timedRoute(level: z.infer<typeof collectorSchema>) {
+  const { width: W, height: H } = level.viewport;
+  const keys = new Set<string>();
+  const dt = 1 / 30;
+  for (const pause of [0.18, 0.28, 0, 0.4]) {
+    let outcome: boolean | undefined;
+    let hits = 0;
+    const game = collector(
+      {
+        W,
+        H,
+        setStatus() {},
+        burst() {},
+        setScore(n) {
+          hits = n;
+        },
+        end(win) {
+          outcome = win;
+        },
+      },
+      level,
+    );
+    let goal = level.first;
+    let nextMove = pause;
+    let previous = 0;
+    const route: { at: number; x: number; y: number }[] = [];
+    for (let frame = 0; frame < level.duration * 30 && outcome === undefined; frame++) {
+      const t = frame * dt;
+      if (hits !== previous) {
+        nextMove = t + pause;
+        previous = hits;
+      }
+      const clicked = t >= nextMove;
+      if (clicked) {
+        if (hits) {
+          const { x, y } = game.position;
+          const distance = (p: typeof goal) => Math.hypot(p.x - x, p.y - y);
+          const [first] = [...game.pickups].sort((a, b) => distance(a) - distance(b));
+          if (!first) break;
+          goal = first;
+        }
+        route.push({ at: frame, ...goal });
+        nextMove = Infinity;
+      }
+      game.update(dt, { keysPressed: keys, keysDown: keys, pointer: { ...goal, clicked, down: false } });
+    }
+    if (outcome && hits === level.goal) return route;
+  }
+}
+
 type Draft =
   | z.infer<typeof targetSchema>
   | z.infer<typeof memorySchema>
@@ -238,7 +316,11 @@ type Draft =
   | z.infer<typeof lightsSchema>
   | z.infer<typeof runnerSchema>
   | z.infer<typeof survivalSchema>;
-export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan) => AgentToolResult): Tool {
+export function planTool(
+  rule: Interaction,
+  submit: (spec: GameSpec, plan: Plan) => AgentToolResult,
+  imageId?: string,
+): Tool {
   function design(data: Draft) {
     const { title, summary, artDirection, viewport, ...values } = data;
     const settings: Record<string, unknown> = values;
@@ -251,6 +333,7 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       winCondition,
       loseCondition,
       genre,
+      keyboardHint = '',
       hint;
     if ('prize' in data && 'hazard' in data) {
       const distinct = (...options: string[]) => options.find((name) => name !== data.prize && name !== data.hazard);
@@ -267,6 +350,7 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       }
     }
     if ('points' in data) {
+      if (imageId) settings.object = 'uploaded';
       if (
         data.points.some(outside) ||
         data.points.some((a, i) => data.points.some((b, j) => j < i && Math.hypot(a.x - b.x, a.y - b.y) < u * 0.12))
@@ -278,7 +362,12 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       genre = '点击';
       winCondition = '激活全部 ' + data.points.length + ' 个目标';
       loseCondition = data.duration + ' 秒内未完成';
-      hint = data.order === 'sequence' ? '按顺序点亮目标' : '点击目标';
+      hint =
+        data.order === 'sequence'
+          ? '按顺序点亮目标'
+          : data.order === 'relay'
+            ? '点击目标，再找到它的新位置'
+            : '点击目标';
     } else if ('sequence' in data) {
       const { pads, rounds, beatMs } = data;
       if (data.sequence.length < rounds) return bad('missing_beat', '最终序列需要 ' + rounds + ' 个编号。');
@@ -300,7 +389,8 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       genre = '节奏记忆';
       winCondition = '依次复现 ' + sequence.length + ' 轮闪光序列';
       loseCondition = '复现时点错符号';
-      hint = '记住闪光顺序，提示出现后依次点击或按对应数字键';
+      keyboardHint = '按数字键复现闪光顺序';
+      hint = '按闪光顺序点击符号';
       keys = points.map((_, i) => String(i + 1));
     } else if ('firstTurn' in data) {
       if (data.goal > data.columns * data.rowsCount - 3)
@@ -308,7 +398,8 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       genre = '长尾收集';
       winCondition = '吃到 ' + data.goal + ' 个食物';
       loseCondition = '撞墙或撞到自身';
-      hint = '方向键或滑动转向，吃食物长大';
+      keyboardHint = '方向键转向';
+      hint = '滑动转向';
       keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
       testActions.push({ kind: 'key_press', key: data.firstTurn }, { kind: 'wait', durationMs: 2 * data.stepMs + 45 });
     } else if ('rows' in data) {
@@ -323,14 +414,16 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       genre = '格子收集';
       winCondition = '收集全部 ' + data.goal + ' 个物品';
       loseCondition = '走到危险格';
-      hint = '方向键或点击相邻格移动';
+      keyboardHint = '方向键移动';
+      hint = '点击相邻格移动';
       keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
     } else if ('enemy' in data) {
       if (data.player === data.enemy) settings.enemy = data.player === 'drone' ? 'fighter' : 'drone';
       genre = '街机射击';
       winCondition = '击毁 ' + data.goal + ' 个敌人';
       loseCondition = '漏掉 ' + data.lives + ' 个敌人';
-      hint = '左右方向键移动，空格射击，按住拖动也能开火';
+      keyboardHint = '左右键移动，空格射击';
+      hint = '按住并拖动射击';
       keys = ['ArrowLeft', 'ArrowRight', ' '];
       testActions.push({ kind: 'key_hold', key: 'Space', durationMs: 900 });
     } else if ('moves' in data) {
@@ -361,14 +454,16 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       genre = '跳跃';
       winCondition = '收集 ' + data.goal + ' 个物品';
       loseCondition = '撞到障碍 ' + data.lives + ' 次';
-      hint = '点击或按空格跳跃';
+      keyboardHint = '空格跳跃';
+      hint = '点击跳跃';
       keys = [' '];
       testActions.push({ kind: 'key_press', key: 'Space' }, { kind: 'wait', durationMs: 700 });
     } else if ('cadence' in data) {
       genre = '生存';
       winCondition = '坚持 ' + data.duration + ' 秒';
       loseCondition = '耗尽 ' + data.lives + ' 点生命';
-      hint = '方向键或拖动移动，躲开危险并收集物品';
+      keyboardHint = '方向键移动';
+      hint = '按住拖动，躲避并收集物品';
       keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
       testActions.push({ kind: 'key_hold', key: 'ArrowRight', durationMs: 460 });
     } else {
@@ -376,10 +471,13 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       if (outside(data.start) || outside(data.first) || gap < 0.09 * u || gap > data.speed * 1.4) {
         return bad('spawn_layout', '初始位置和第一件物品要在场内，相距至少短边的 9%，用当前速度能在 1.4 秒内抵达。');
       }
+      if (data.duration && !timedRoute(data))
+        return bad('route_timeout', '实走完整收集路线未能通关。请保留用户明确的目标和时限，调整移动速度、画布或起点。');
       genre = '移动收集';
       winCondition = '收集 ' + data.goal + ' 个物品';
       loseCondition = '耗尽 ' + data.lives + ' 点生命' + (data.duration ? ' 或超过 ' + data.duration + ' 秒' : '');
-      hint = '方向键移动，点击目的地或拖动转向';
+      keyboardHint = '方向键移动';
+      hint = '点击目的地或拖动转向';
       keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
       testActions.push(
         { kind: 'pointer_click', ...data.first },
@@ -397,9 +495,10 @@ export function planTool(rule: Interaction, submit: (spec: GameSpec, plan: Plan)
       gameplayLoop: summary,
       winCondition,
       loseCondition,
-      controls: [...(keys.length ? [{ kind: 'keyboard', keys, hint }] : []), { kind: 'pointer', hint }],
+      controls: [...(keys.length ? [{ kind: 'keyboard', keys, hint: keyboardHint }] : []), { kind: 'pointer', hint }],
       palette: ['#142645', '#77f8df', '#ffcc54', '#ff6077'],
-      assetBindings: [],
+      assetBindings:
+        imageId && rule === 'targets' ? [{ assetId: imageId, targetPath: 'assets/target.png', usage: '点击目标' }] : [],
       testActions,
     });
     if (!candidate.success || !gameplayTestSchema.safeParse(testActions).success)
