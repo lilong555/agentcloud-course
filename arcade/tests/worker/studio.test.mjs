@@ -133,6 +133,27 @@ test('角色、奖励、危险物各自可辨，竖屏慢帧的高速子弹能�
   }
 });
 
+test('方向键与 WASD 单击和按住的移动效果一致，大小写均可操作', async () => {
+  const base = { ...cases.collector, goal: 1, start: { x: 300, y: 260 }, duration: 0 };
+  for (const [key, alias, dx, dy] of [
+    ['ArrowUp', 'w', 0, -1],
+    ['ArrowDown', 's', 0, 1],
+    ['ArrowLeft', 'a', -1, 0],
+    ['ArrowRight', 'd', 1, 0],
+  ]) {
+    const level = await planFor('collector', { ...base, first: { x: 300 + dx * 130, y: 260 + dy * 130 } });
+    assert.ok(level.spec.controls[0].keys.includes(alias));
+    for (const name of [key, alias, alias.toUpperCase()]) {
+      const game = gameFor(level.plan);
+      game.step({ kind: 'key_hold', key: name }, 680);
+      assert.deepEqual(game.state, { score: 1, won: true });
+    }
+  }
+  const board = gameFor((await planFor('board')).plan);
+  board.step({ kind: 'key_press', key: 'D' });
+  assert.equal(board.state.score, 1);
+});
+
 test('闪光记忆逐轮延长，播放期间忽略输入，支持触摸和键盘，错序立即失败', async () => {
   const { plan } = await planFor('memory');
   const { sequence, points, beatMs } = plan.settings;

@@ -70,6 +70,7 @@ export function customPlanTool(submit: (spec: GameSpec, opening: string) => Agen
     },
   );
 }
+const directions = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'];
 const sprite = z.enum([
   'fighter',
   'drone',
@@ -400,7 +401,7 @@ export function planTool(
       loseCondition = '撞墙或撞到自身';
       keyboardHint = '方向键转向';
       hint = '滑动转向';
-      keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      keys = directions;
       testActions.push({ kind: 'key_press', key: data.firstTurn }, { kind: 'wait', durationMs: 2 * data.stepMs + 45 });
     } else if ('rows' in data) {
       const map = layout(data.rows, data.goal, data.opening);
@@ -416,7 +417,7 @@ export function planTool(
       loseCondition = '走到危险格';
       keyboardHint = '方向键移动';
       hint = '点击相邻格移动';
-      keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      keys = directions;
     } else if ('enemy' in data) {
       if (data.player === data.enemy) settings.enemy = data.player === 'drone' ? 'fighter' : 'drone';
       genre = '街机射击';
@@ -424,7 +425,7 @@ export function planTool(
       loseCondition = '漏掉 ' + data.lives + ' 个敌人';
       keyboardHint = '左右键移动，空格射击';
       hint = '按住并拖动射击';
-      keys = ['ArrowLeft', 'ArrowRight', ' '];
+      keys = ['ArrowLeft', 'ArrowRight', 'a', 'd', ' '];
       testActions.push({ kind: 'key_hold', key: 'Space', durationMs: 900 });
     } else if ('moves' in data) {
       const size = data.size;
@@ -464,7 +465,7 @@ export function planTool(
       loseCondition = '耗尽 ' + data.lives + ' 点生命';
       keyboardHint = '方向键移动';
       hint = '按住拖动，躲避并收集物品';
-      keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      keys = directions;
       testActions.push({ kind: 'key_hold', key: 'ArrowRight', durationMs: 460 });
     } else {
       const gap = Math.hypot(data.first.x - data.start.x, data.first.y - data.start.y);
@@ -478,7 +479,7 @@ export function planTool(
       loseCondition = '耗尽 ' + data.lives + ' 点生命' + (data.duration ? ' 或超过 ' + data.duration + ' 秒' : '');
       keyboardHint = '方向键移动';
       hint = '点击目的地或拖动转向';
-      keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      keys = directions;
       testActions.push(
         { kind: 'pointer_click', ...data.first },
         { kind: 'wait', durationMs: Math.ceil((gap / data.speed) * 1000) + 150 },
