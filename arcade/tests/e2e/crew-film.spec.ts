@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { FrameLocator, Page } from '@playwright/test';
 import type { CrewFilmResponse, SSEEvent } from '@arcadeforge/contracts';
 import { fixtureFilm } from '../fixtures/film';
 
@@ -44,6 +44,19 @@ async function workspace(page: Page, result: () => CrewFilmResponse) {
 }
 const records = () => fixtureFilm().map((clip, i) => ({ id: i + 1, sourceSeq: (i + 1) * 2, start: i * 6, clip }));
 
+async function actorAtThreeSeconds(film: FrameLocator, hit: 'gap' | 'member') {
+  // Reduced motion holds the same pose across cues. Wait for the iframe's seek as well as its hit area.
+  await expect(film.locator('#film')).toHaveAttribute('data-time', '3');
+  await expect(film.locator('#film')).toHaveAttribute('data-sequence', '2');
+  const actor = film.getByRole('button', { name: '主创 · 待命' });
+  await expect.poll(() => actor.evaluate((node, target) => {
+    const box = node.getBoundingClientRect();
+    const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return target === 'gap' ? center === node : node.contains(center);
+  }, hit)).toBe(true);
+  return actor;
+}
+
 test('播放器资源暂时中断时停在开头，恢复播放沿用同一份影片', async ({ page }) => {
   let loads = 0, submissions = 0;
   page.on('request', request => {
@@ -71,12 +84,14 @@ test('连续动作跨片段接续、原播放器追加、暂停冻结与逐帧�
   all[0].clip.elements.find(element => element.id === 'actor-name')!.pose.y = 190;
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   const { dialog, film, slider } = await workspace(page, () => response);
-  await expect(slider).toBeEnabled();
+  await expect(slider).toBeEnabled({ timeout: 24000 });
+  await expect(slider).toHaveAttribute('max', '6');
   expect(await film.locator('#world').locator('..').evaluate(node => node.getBoundingClientRect().width)).toBe(1000);
   await dialog.getByRole('button', { name: '暂停', exact: true }).click();
   await slider.fill('3');
+  const actor = await actorAtThreeSeconds(film, 'gap');
   await expect(film.locator('#actor')).toHaveAttribute('transform', 'translate(270 220) rotate(0) scale(1)');
-  await film.getByRole('button', { name: '主创 · 待命' }).click();
+  await actor.click();
   await expect(dialog.getByRole('complementary', { name: '成员详情' })).toContainText('主创');
   await dialog.getByRole('button', { name: '收起详情' }).click();
   await film.locator('#film').evaluate(() => { (window as Window & { filmIdentity?: number }).filmIdentity = 42; });
@@ -136,11 +151,18 @@ test('减少动态效果使用当前片段稳定末态，保留键盘操作', as
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { dialog, slider, film } = await workspace(page, () => ({ status: 'ready', clips: records(), errorCode: null }));
   await expect(slider).toBeEnabled();
+  await expect(dialog.locator('hyperframes-player')).toHaveAttribute('assets-loading-ui', 'none');
   await dialog.getByRole('button', { name: '暂停', exact: true }).click();
   await slider.fill('3');
+  const actor = await actorAtThreeSeconds(film, 'member');
   await expect(film.locator('#actor')).toHaveAttribute('transform', 'translate(420 220) rotate(0) scale(1)');
-  await film.getByRole('button', { name: '主创 · 待命' }).click();
-  await expect(dialog.getByRole('complementary', { name: '成员详情' })).toBeVisible();
+  const detail = dialog.getByRole('complementary', { name: '成员详情' });
+  await actor.click();
+  await expect(detail).toBeVisible();
+  await dialog.getByRole('button', { name: '收起详情' }).click();
+  await expect(detail).toBeHidden();
+  await actor.press('Enter');
+  await expect(detail).toContainText('主创');
 });
 
 

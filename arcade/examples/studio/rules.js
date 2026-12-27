@@ -1,0 +1,10 @@
+export { targets } from './rules/targets.js';
+export { memory } from './rules/memory.js';
+export { board } from './rules/board.js';
+export { alignment } from './rules/alignment.js';
+export { trail } from './rules/trail.js';
+export { shooter } from './rules/shooter.js';
+export { collector } from './rules/collector.js';
+export { lights } from './rules/lights.js';
+export { runner } from './rules/runner.js';
+export { survival } from './rules/survival.js';

@@ -126,6 +126,9 @@ export function CrewFilm({ jobId, events, timeline, connection }: {
       element.setAttribute('width', '1000'); element.setAttribute('height', '700');
       element.setAttribute('muted', ''); element.setAttribute('disable-click-to-play', '');
       element.setAttribute('interactive', '');
+      // The stage owns loading and retry. The player's separate asset overlay can intercept
+      // clicks on a ready SVG while it waits for background asset detection to settle.
+      element.setAttribute('assets-loading-ui', 'none');
       element.addEventListener('ready', publish);
       element.addEventListener('runtimedataapplied', () => {
         if (disposed || element!.iframeElement.contentDocument?.getElementById('film')?.dataset.revision !== String(revision.current)) return;

@@ -86,6 +86,7 @@ test('创作进度合并后台复验，完成后显示结果和试玩入口', as
   await page.waitForFunction(() => (window as Window & { progressStreams: Map<string, EventTarget> }).progressStreams.size === 2);
   await crew.getByRole('button', { name: '暂停', exact: true }).click();
   await crew.getByRole('slider', { name: '直播时间轴' }).fill('3');
+  await expect(graph.locator('#film')).toHaveAttribute('data-time', '3');
   await graph.getByRole('button', { name: /^主创 ·/ }).click();
   const detail = crew.getByRole('complementary', { name: '成员详情' });
   await expect(detail).toContainText('用方向键拾取光点。');
@@ -112,6 +113,7 @@ test('创作进度合并后台复验，完成后显示结果和试玩入口', as
   await crew.getByRole('button', { name: '暂停', exact: true }).click();
   await crew.getByRole('slider', { name: '直播时间轴' }).fill('3');
   await page.setViewportSize({ width: 320, height: 700 });
+  await expect(graph.locator('#film')).toHaveAttribute('data-time', '3');
   await expect(graph.locator('#film')).toHaveAttribute('data-width', '1000');
   expect(await crew.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
   await graph.getByRole('button', { name: /^主创 ·/ }).click();

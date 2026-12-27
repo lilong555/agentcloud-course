@@ -3,6 +3,10 @@ import { crewText, makeRoster, roleOf } from './crew-map.js';
 import type { CrewRoster, Handoff } from './crew-map.js';
 
 export const toolLabels: Record<string, string> = {
+  plan_targets: '安排点击顺序', plan_board: '铺设格子地图', plan_collector: '布置收集路线',
+  plan_shooter: '设计敌机波次', plan_runner: '设计跳跃节奏', plan_lights: '验证灯阵解法',
+  plan_survival: '配置生存挑战', paint_scene: '绘制场景和动效', compose_game: '编写玩法与场景',
+  plan_memory: '编排记忆节奏', plan_trail: '设计移动路线', plan_alignment: '规划轮流落子与连线',
   delegate_task: '安排下一项任务', submit_analysis: '提交研究结论', submit_design: '提交玩法蓝图',
   list_assets: '查看素材', inspect_asset: '读取素材说明', list_files: '查看游戏文件', read_file: '读取源码',
   write_file: '更新游戏文件', patch_file: '调整现有游戏', replace_in_file: '调整源码片段', bind_asset: '加入游戏素材',

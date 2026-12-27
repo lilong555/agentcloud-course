@@ -37,6 +37,22 @@ test('限制候选编写路径、动态模块和外部资源', () => {
   assert.equal(validateEditable(new Map([['game.js', allowed]])).passed, true);
 });
 
+test('场景更新需使用实际输入，普通模块与旧版导入沿用原校验', () => {
+  function check(update: string, enabled = true) {
+    const game = `export function createGame() {
+      const particle = { update(dt) { return dt; } };
+      return { ${update}, draw() {} };
+    }`;
+    return validateEditable(new Map([['game.js', Buffer.from(game)], ['src/scene.js', Buffer.from('export const s = 1;')]]),
+      { checkSceneControls: enabled }).passed;
+  }
+  assert.equal(check('update(dt, input){ /* input */ tick(dt); }'), false);
+  assert.equal(check('update(dt){ tick(dt); }'), false);
+  assert.equal(check('update(dt, controls){ if (controls.pointer.clicked) tick(dt); }'), true);
+  assert.equal(check('update(dt, input){ step(input); }'), true);
+  assert.equal(check('update(dt, input){ tick(dt); }', false), true);
+});
+
 test('清单必须匹配候选文件、固定版本及原始字节摘要', async () => {
   const game = randomUUID();
   const version = randomUUID();
