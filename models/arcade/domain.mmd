@@ -8,7 +8,9 @@ classDiagram
   class Game {
     title
     revision
+    allowRemix
     publish()
+    remix()
   }
   class Message {
     role
@@ -39,7 +41,9 @@ classDiagram
   class Version {
     number
     status
+    settings
     preview()
+    tune()
   }
   class PlaySession {
     startedAt
@@ -49,6 +53,7 @@ classDiagram
   Account "1" --> "0..*" Asset : uploads
   Game "1" *-- "0..*" Message : history
   Game "1" *-- "0..*" Version : versions
+  Game "0..*" --> "0..1" Version : adapted from
   Game "1" *-- "0..*" Job : requests
   Message "0..1" <-- "0..*" Message : parent
   Version "0..1" <-- "0..*" Version : base

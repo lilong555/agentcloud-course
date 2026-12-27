@@ -14,11 +14,13 @@ flowchart LR
   Check[独立浏览器]
   Guest --- Lobby
   Guest --- Play
+  Author --- Play
   Author --- Login
   Author --- Submit
   Author --- Team
   Author --- Release
-  Release -. 从历史继续 .-> Submit
+  Play -. 获授权并确认改编 .-> Submit
+  Release -. 从历史继续或保存调整 .-> Submit
   Submit -. 受理后制作 .-> Team
   Team --- Model
   Team --- Check

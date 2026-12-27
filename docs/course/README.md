@@ -2,7 +2,7 @@
 
 [游戏大厅](https://arcade.liyinlong.me/) · [创作台](https://arcade.liyinlong.me/create) · [项目首页](../../README.md) · [课堂汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4) · [演示与问答](DEMO.md) · [部署与恢复](../../arcade/README.md) · [里程碑计划](PROJECT.md)
 
-选题为个人多 Agent 游戏创作工位。社团招新演示围绕两款作品展开。玩家试玩《点亮星港》的 30 秒公开版。作者试改 45 秒稿，切换到《云端邮差》核实按键计分和修复记录，再回到星港决定发布版本。[产品故事](PRODUCT_STORY.md)
+选题为个人多 Agent 游戏创作工位。玩家试玩[《赤砂前哨》](https://arcade.liyinlong.me/play/d9bba31a-0672-442e-a3c9-1416afd6b9a5)，在授权范围内制作自己的雪谷挑战。作者在《点亮星港》和《云端邮差》两个工位分别核对版本差异和计分修复。[产品故事](PRODUCT_STORY.md) · [改编与调参验收](TESTING.md#授权改编与边玩边调)
 
 第 7 课投屏用 PDF 第 1–7 页，按详细设计 3 分钟、里程碑 3 分钟、测试和风险 2 分钟讲解。第 8–9 页是讲稿，第 10–12 页供期末演示、问答与交付核对使用。第 13 页为课堂评审单，可单独横向打印，分别记录详细设计与迭代计划的结论。
 

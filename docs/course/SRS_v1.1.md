@@ -24,9 +24,22 @@
 | US-29 · M2 [#46](https://github.com/lilong555/agentcloud-course/issues/46) 看分工并核对修复 | FR-14 · [UC-22](../../models/arcade.md#uc-22-分工与复验) · AgentRun、Event | 已提交一条可操作规则时，作者可查看成员职责和交接。出现计分错误时保留失败断言，修复后用原步骤重测。只有通过各项检查的候选进入可玩草稿 | [主创流程](../../arcade/apps/worker/src/harness.ts) · [分工记录](../../arcade/apps/web/src/crew.tsx) | [委托与交付条件](../../arcade/tests/unit/delegation.test.ts) · [邮差实测](../evidence/arcade.json) |
 | US-30 · M2 [#47](https://github.com/lilong555/agentcloud-course/issues/47) 从历史继续、预览与发布 | FR-15 · [UC-23](../../models/arcade.md#uc-23-基于旧稿修改并发布) · Version、Message | v1 已发布时，作者从旧回复继续，生成可预览的新稿。访客仍玩 v1。作者确认发布后，新会话进入选定版本，重复确认保持同一修订号 | [分支](../../arcade/apps/api/src/jobs.ts) · [发布](../../arcade/apps/api/src/play.ts) | [历史起点与权限](../../arcade/tests/integration/history.test.mjs) · [发布重放](../../arcade/scripts/smoke-live.mjs) |
 
-**输入约束**　图片支持 PNG、JPEG、WebP，单张最多 5 MiB，每次最多 5 张。规则支持 UTF-8 的 MD、TXT、JSON，单份最多 256 KiB，每次最多 3 份。图片可作为游戏贴图，模型使用用途、尺寸和颜色统计。作品以 Canvas 2D 与受限 SDK 运行。[共享契约](../../arcade/packages/contracts/src/)
+**输入约束**　图片支持 PNG、JPEG、WebP，单张最多 5 MiB，每次最多 5 张。规则支持 UTF-8 的 MD、TXT、JSON，单份最多 256 KiB，每次最多 3 份。图片可作为游戏贴图，模型使用用途、尺寸和颜色统计。游戏运行于隔离舞台和受限 SDK，支持 Canvas 2D 及原创 3D 战场。[共享契约](../../arcade/packages/contracts/src/)
 
 **验收定位**　M1 依次执行 T01 至 T03，M2 依次执行 T04 至 T06。US-27 在公开作品中核对计分、重开和分享。US-29 在邮差工位查找公网 #774 与 #795（独立课程库 #175 与 #196），核对同一操作的首次失败和两局得分。US-30 在两个窗口观察新旧会话的版本，确认发布和重新发布后入口地址保持一致。[验收计划](TESTING.md#验收计划) · [检查记录与交互](../../arcade/tests/e2e/history-edit.spec.ts) · [重启、换版与跨工位实测](TESTING.md#独立环境复现)
+
+## 从试玩到授权改编
+
+[M2 任务 #72](https://github.com/lilong555/agentcloud-course/issues/72) 贯穿以下六个用例，沿用[主追溯矩阵](TRACEABILITY.md#游戏工位交付追溯)的故事和用例编号。
+
+| 故事、需求、用例 | 用户可核对的行为 | 模型元素与实现 | 检查 |
+| --- | --- | --- | --- |
+| US-25 · FR-10 · UC-18 | 访客可以试玩。登录后仍需确认创建副本，写入要求创作者权限 | Account · [改编确认](../../arcade/apps/web/src/share.tsx) | [身份与入口](../../arcade/tests/e2e/workshop.spec.ts) |
+| US-26 · FR-11 · UC-19 | 从七日热玩和作者页发现作品。每个就绪后出现正分或有效胜负的会话最多计一局 | Game、PlaySession · [公开列表](../../arcade/apps/api/src/play.ts) | [统计去重](../../arcade/tests/integration/workshop.test.mjs) |
+| US-27 · FR-12 · UC-20 | 进入游戏、重开并返回原列表。分享海报中的二维码指向公开试玩地址 | PlaySession · [分享](../../arcade/apps/web/src/share.tsx) | [舞台与返回](../../arcade/tests/e2e/play.spec.ts) |
+| US-28 · FR-13 · UC-21 | 从描述或已授权的公开版本新建作品。重复请求复用原回执，草稿归当前创作者 | Job、Game · [任务受理](../../arcade/apps/api/src/jobs.ts) | [版本授权与归属](../../arcade/tests/integration/workshop.test.mjs) |
+| US-29 · FR-14 · UC-22 | 对照角色、规则与胜负要求，查看调整依据。更改参数后可试玩、对比和恢复原稿 | AgentRun、Event · [规则核对](../../arcade/apps/worker/src/intent.ts) | [参数检查](../../arcade/tests/worker/workshop.test.mjs) |
+| US-30 · FR-15 · UC-23 | 保存后复验新版本。发布时逐版授权，改编作品标明来源，关闭授权后保留已交付的副本 | Version、Game · [版本与来源](../../arcade/packages/db/migrations/006_workshop.sql) | [保存与发布](../../arcade/tests/e2e/workshop.spec.ts) |
 
 ## 非功能验收
 

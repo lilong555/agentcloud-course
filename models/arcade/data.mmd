@@ -4,6 +4,8 @@ erDiagram
   users ||--o{ games : owns
   users ||--o{ assets : uploads
   games ||--o{ game_versions : contains
+  game_versions o|--o{ games : source_version
+  game_versions o|--o| games : remix_permission
   games ||--o{ chat_messages : retains
   games ||--o{ generation_jobs : requests
   game_versions ||--o| generation_jobs : output
