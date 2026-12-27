@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>萤火果园</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>萤火果园</h1>
+    <div class="info-bar">
+      <div class="score-display">分数: <span id="score">0</span></div>
+      <div class="status-display" id="status">准备</div>
+    </div>
+    <canvas id="board" width="480" height="480"></canvas>
+    <div class="controls">
+      <button id="start">开始游戏</button>
+      <button id="pause">暂停</button>
+    </div>
+    <div class="direction-pad">
+      <button class="dir-btn" data-dir="up">↑</button>
+      <div class="dir-row">
+        <button class="dir-btn" data-dir="left">←</button>
+        <button class="dir-btn" data-dir="right">→</button>
+      </div>
+      <button class="dir-btn" data-dir="down">↓</button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
