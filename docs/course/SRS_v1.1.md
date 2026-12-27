@@ -41,6 +41,18 @@
 | US-29 · FR-14 · UC-22 | 对照角色、规则与胜负要求，查看调整依据。更改参数后可试玩、对比和恢复原稿 | AgentRun、Event · [规则核对](../../arcade/apps/worker/src/intent.ts) | [参数检查](../../arcade/tests/worker/workshop.test.mjs) |
 | US-30 · FR-15 · UC-23 | 保存后复验新版本。发布时逐版授权，改编作品标明来源，关闭授权后保留已交付的副本 | Version、Game · [版本与来源](../../arcade/packages/db/migrations/006_workshop.sql) | [保存与发布](../../arcade/tests/e2e/workshop.spec.ts) |
 
+## 逐个激活的验收规则
+
+[US-28 #45](https://github.com/lilong555/agentcloud-course/issues/45) 负责接收附件，[US-29 #46](https://github.com/lilong555/agentcloud-course/issues/46) 的 FR-14 要求能查到操作和复验结果。[UC-22](../../models/arcade.md#uc-22-分工与复验) 在该场景中检查三种容易混淆的操作。对应 [#74](https://github.com/lilong555/agentcloud-course/issues/74) 和 [PR #75](https://github.com/lilong555/agentcloud-course/pull/75)。
+
+| 前提 | 玩家操作 | 期望结果 |
+| --- | --- | --- |
+| [规则文件](../../arcade/examples/live-input/beacons.md)要求六座信标依次激活，第一座位于中央 | 先点第二座，再点中央，重复点中央 | 分数依次为 0、1、1，已点亮的信标保留原样 |
+| 同一轮仍在倒计时内 | 按提示点完其余五座，重新开始后先点末座，再点中央 | 首轮 6 分获胜。第二轮回到初始状态，末座未得分，中央得 1 分 |
+| 规则明确允许任意顺序，或每次只显示一个换位目标 | 自由点选时先点第二座，换位时点击目标的旧位置 | 自由点选首次命中加分，换位后点旧位置保持分数 |
+
+[规则提取](https://github.com/lilong555/agentcloud-course/blob/df8aac338516d3a963a589d561a13c43353bd5e4/arcade/apps/worker/src/intent.ts#L89-L110) · [逐个激活测试](https://github.com/lilong555/agentcloud-course/blob/df8aac338516d3a963a589d561a13c43353bd5e4/arcade/tests/worker/studio.test.mjs#L104) · [三种玩法的浏览器结果](TESTING.md#点击顺序与实际计分)
+
 ## 非功能验收
 
 | 需求 | 可重复的判据 | 证据与用例 |
@@ -48,7 +60,7 @@
 | NFR-08 身份和隔离 | 匿名会话查询与任务列表均为 401。跨账号私有素材、未经签名的未发布草稿和 Runtime 业务路由均为 404。游戏 iframe 仅含 `allow-scripts` | [访问测试](../../arcade/tests/e2e/access.spec.ts) · [现场检查](../../arcade/scripts/check-course.mjs) |
 | NFR-09 交付完整性 | 本次演示库每一款公开游戏的清单与数据库 SHA-256 匹配，清单内文件长度与摘要逐一匹配，任一差异报错退出 | [清单测试](../../arcade/tests/unit/runtime.test.ts) · [现场检查](../../arcade/scripts/check-course.mjs) |
 | NFR-10 写入一致性 | 同一作者、同一请求编号和输入重复提交，任务号和版本号均相同。更改正文沿用编号返回 409。重复发布相同内容只产生一次修订 | [历史事务](../../arcade/tests/integration/history.test.mjs) · [实测脚本](../../arcade/scripts/smoke-live.mjs) |
-| NFR-11 结果可追溯 | 成功任务可查委托、候选检查、重开结果和版本。每次实际模型请求均由 `cannlab` 的 Qwen4-35B-A3B 处理。页面刷新后按原任务编号读回记录 | [模型入口](../../arcade/apps/worker/src/index.ts) · [任务记录](../evidence/arcade.json) · [刷新与分支](../../arcade/tests/e2e/history-edit.spec.ts) |
+| NFR-11 结果可追溯 | 成功任务可查委托、候选检查、重开结果和版本。每次实际模型请求均由 `cannlab` 的 Qwen4-35B-A3B 处理。页面刷新后按原任务编号读回记录 | [模型入口](../../arcade/apps/worker/src/index.ts) · [任务记录](../evidence/arcade.json) · [改编和生成的请求明细](../evidence/arcade-acceptance.json#L425) · [刷新与分支](../../arcade/tests/e2e/history-edit.spec.ts) |
 
 ## 基线故事逐项影响
 

@@ -4,6 +4,7 @@
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from course_models import load_models, model_link, references, validate_models
@@ -88,8 +89,9 @@ def delivery_trace(data):
         "每行给出一个可抽查的实现与测试入口。M1、M2 对应本次课程工作，v1.0 行定位原型的历史依据。"
         "沿用范围、部分覆盖和归档提案见[逐项影响](SRS_v1.1.md#基线故事逐项影响)。"
         "测试列写明实际核对的行为，用户试用单独见[调研记录](RESEARCH_REPORT.md)。", "",
-        "数据来自 [arcade-trace.json](arcade-trace.json)。使用 `python3 scripts/course_requirements.py check --published` "
-        "核对两个范围、编号、模型、实现路径和测试名称。", "",
+        "点击验收入口可直达该提交中的测试行。使用 `python3 scripts/course_requirements.py check --published` "
+        "检查当前文件与[追溯数据](arcade-trace.json)。完整 Git 仓库可加 `--history` 核对提交与测试行。"
+        "[在线 Issue 核对方法](README.md#逐条核对故事)。", "",
         "| 故事与 Issue | 范围 | 需求 | 顺序图 | 代码提交 | 实现 | 验收入口 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -110,12 +112,64 @@ def delivery_trace(data):
             requirement = "SRS_v1.1.md#" + ("非功能验收" if req.startswith("NFR") else "新增故事与验收")
         assert (ROOT / "models" / model).is_file(), key
         code, test = row["code"], row["test"]
+        line = row["test_line"]
+        assert type(line) is int and line > 0, f"{key} 测试行号无效"
         assert (ROOT / code).is_file() and (ROOT / test).is_file(), key
         assert row["match"] and row["match"] in (ROOT / test).read_text(encoding="utf-8"), f"{key} 测试入口缺失"
         lines.append(f"| [{key} #{issue}]({base}/issues/{issue}) | {scope} | [{req}]({requirement}) | "
                      f"[{case}](../../models/{model}) | [`{rev[:7]}`]({base}/commit/{rev}) | "
-                     f"[{Path(code).name}]({base}/blob/{rev}/{code}) | [{row['check']}]({base}/blob/{rev}/{test}) |")
+                     f"[{Path(code).name}]({base}/blob/{rev}/{code}) | [{row['check']}]({base}/blob/{rev}/{test}#L{line}) |")
     return lines
+
+
+def verify_history(rows):
+    """Check the historical Git blobs that the rendered links actually open."""
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, encoding="utf-8")
+
+    for rev in {row["commit"] for row in rows}:
+        git("merge-base", "--is-ancestor", rev, "HEAD")
+    for row in rows:
+        story, rev = row["story"], row["commit"]
+        assert git("cat-file", "-t", rev + ":" + row["code"]).strip() == "blob", story
+        lines = git("cat-file", "blob", rev + ":" + row["test"]).splitlines()
+        index = row["test_line"] - 1
+        assert 0 <= index < len(lines) and row["match"] in lines[index], f"{story} 测试行与所引提交不一致"
+    print(f"PASS: {len(rows)} implementation and test links checked at their recorded commits")
+
+
+def verify_issues(rows, path, repository):
+    """Compare a read-only gh issue list export with the delivery matrix."""
+    exported = json.loads(path.read_text(encoding="utf-8"))
+    issues = {item["number"]: item for item in exported}
+    assert len(issues) == len(exported), "导出的 Issue 编号重复"
+    assert set(issues) == {r["issue"] for r in rows}, "story 标签下的 Issue 与矩阵不一致"
+    base = "https://github.com/" + repository
+    for row in rows:
+        item = issues[row["issue"]]
+        story, rev = row["story"], row["commit"]
+        assert re.search(rf"{story}(?!\d)", item["title"]) and item["assignees"], f"{story} 编号或负责人缺失"
+        labels = {label["name"] for label in item["labels"]}
+        assert "story" in labels, f"{story} 缺少 story 标签"
+        assert sum(bool(re.fullmatch(r"P\d+", name)) for name in labels) == 1, f"{story} 应有一个优先级"
+        if row["scope"] != "v1.0":
+            assert (item.get("milestone") or {}).get("title", "").split(" ")[0] == row["scope"], story
+        model = "sequence" if row["scope"] == "v1.0" else "arcade"
+        body = item["body"]
+        for keyword in ("Given", "When", "Then"):
+            assert keyword in body, f"{story} 缺少 {keyword}"
+        links = re.findall(r"\[([^\]]*)\]\(([^()\s]+)\)", body)
+        assert any(label == row["requirement"] and url.startswith(base + "/blob/") and
+                   "/docs/course/" in url for label, url in links), f"{story} 需求链接缺失"
+        urls = {url for _, url in links}
+        source = f"/models/{model}/{row['use_case'].lower()}.mmd"
+        assert any(url.startswith(base + "/blob/") and url.endswith(source) for url in urls), f"{story} 图源缺失"
+        code = f"{base}/blob/{rev}/{row['code']}"
+        assert any(url.split("#")[0] == code for url in urls), f"{story} 实现路径或提交有误"
+        assert f"{base}/commit/{rev}" in urls, f"{story} 提交缺失"
+        test = f"{base}/blob/{rev}/{row['test']}#L{row['test_line']}"
+        assert test in urls, f"{story} 测试链接应为 {test}"
+    print(f"PASS: {len(rows)} GitHub stories checked against the issue export")
 
 
 def render_documents(data):
@@ -240,6 +294,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("render", "check"))
     parser.add_argument("--published", action="store_true", help="Require actual issue numbers")
+    parser.add_argument("--history", action="store_true", help="Verify linked commits in a full Git checkout")
+    parser.add_argument("--issues-json", type=Path, help="Verify an export of the GitHub story issues")
     args = parser.parse_args()
     data = load_catalog()
     validate(data, published=args.published)
@@ -249,7 +305,13 @@ def main():
         else:
             assert path.read_text(encoding="utf-8") == expected, f"请重新生成 {path.name}"
     use_cases = {u for story in data['stories'] for u in story['use_cases']}
-    print(f"PASS: {len(data['stories'])} stories, {len(data['requirements'])} requirements, {len(use_cases)} use cases")
+    print(f"PASS: baseline: {len(data['stories'])} stories, {len(data['requirements'])} requirements, {len(use_cases)} use cases")
+    rows = json.loads((COURSE / "arcade-trace.json").read_text(encoding="utf-8"))
+    print(f"PASS: delivery matrix: {len(rows)} stories")
+    if args.history:
+        verify_history(rows)
+    if args.issues_json:
+        verify_issues(rows, args.issues_json, data["repository"])
 
 
 if __name__ == "__main__":

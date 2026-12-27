@@ -2,18 +2,31 @@
 
 ## 游戏工位 · 技术核对
 
-2026-12-26　[评审稿](SRS_v1.1.md) · [变更记录](SRS_CHANGELOG.md) · [交付 PR #53](https://github.com/lilong555/agentcloud-course/pull/53) · [课堂评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)
+2026-12-26 至 27 日　[评审稿](SRS_v1.1.md) · [变更记录](SRS_CHANGELOG.md) · [交付 PR #53](https://github.com/lilong555/agentcloud-course/pull/53) · [课堂评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)
 
 项目负责人选定多 Agent 游戏创作、独立游戏工位和 `cannlab` 单模型部署。以下为 Codex 辅助的文档核对与工程验收，实际课堂意见和签名由评审人填写。
 
 | 核查对象 | 需要确认的问题 | 依据与结论 |
 | --- | --- | --- |
 | [CR-01](https://github.com/lilong555/agentcloud-course/issues/40) · 需求范围 | 旧故事的目标分别落在哪里？新场景能否完整演示？ | [24 条逐项影响](SRS_v1.1.md#基线故事逐项影响)含沿用 5 条、部分沿用 12 条、归档申请 7 条。新增 6 条有前提、操作、预期和模型。星港两版和邮差计分可分别复核 |
-| [CR-02](https://github.com/lilong555/agentcloud-course/issues/41) · 部署与质量 | 如何区分公开版、私稿和真实生成结果？ | [NFR-08 至 11](SRS_v1.1.md#非功能验收)分别检查身份、清单、重复提交和任务记录。演示库核对 21 个文件、2 个私稿及 25 条角色记录，独立库复查重启和重新发布 |
+| [CR-02](https://github.com/lilong555/agentcloud-course/issues/41) · 部署与质量 | 如何区分公开版、私稿和真实生成结果？ | [NFR-08 至 11](SRS_v1.1.md#非功能验收)分别检查身份、清单、重复提交和任务记录。12 月 27 日课程库核对 33 个文件、2 份私稿及 25 条角色记录。隔离库复查发布权限和重启 |
 | 详细设计 | 主创、验证器与发布接口如何处理错误？ | [UC-22](../../models/arcade.md#uc-22-分工与复验)先保存失败再复验，邮差记录 #175、#196 对应同一操作。[UC-23](../../models/arcade.md#uc-23-基于旧稿修改并发布)按版本与修订号发布，过期写入返回 409，旧窗口继续原版 |
-| 迭代计划 | 谁操作、屏幕上看到什么、如何判断完成？ | [M1 和 M2](PROJECT.md#里程碑与验收)分别由访客和创作者操作。[T01 至 T07](TESTING.md#验收计划)涵盖两次演示、公开文件和身份校验。学生独立试用结果在 [#26](https://github.com/lilong555/agentcloud-course/issues/26) 单列 |
+| 迭代计划 | 谁操作、屏幕上看到什么、如何判断完成？ | [M1 和 M2](PROJECT.md#里程碑与验收)分别由访客和创作者操作。[T01 至 T08](TESTING.md#验收计划)涵盖两次演示、公开文件和身份校验。学生独立试用结果在 [#26](https://github.com/lilong555/agentcloud-course/issues/26) 单列 |
 
-课堂用[汇报 PDF 第 13 页](deliverables/ArcadeForge-第7课汇报与答辩.pdf)记录详细设计和迭代计划两项结论，签认前保留现行 SRS v1.0 基线。
+### 设计核对单
+
+核对日期为 2026-12-27。负责人 @lilong555，Codex 辅助审阅代码、复验实机与比对数据。对象为[应用提交 7f817f4](https://github.com/lilong555/agentcloud-course/commit/7f817f41dbd595102bfab7e978e01bbda3004f33)与[需求评审稿](SRS_v1.1.md)。以下为工程核对结论。
+
+| 设计问题 | 取舍与证据 | 技术结论 |
+| --- | --- | --- |
+| UC-21、UC-22 如何防止只测正确操作而漏掉计分错误 | [#74](https://github.com/lilong555/agentcloud-course/issues/74) 的旧样本可以提前得分。复核 [PR #75](https://github.com/lilong555/agentcloud-course/pull/75) 的规则提取和测试，再上传相同[规则附件](../../arcade/examples/live-input/beacons.md)完成新任务 | [两局实测](../evidence/arcade-acceptance.json#L184-L237)符合预期。首局错序未得分、命中得 1 分、重复点击仍为 1 分。重开再次核对 |
+| UC-23 怎样隔离改编作品与原作 | 副本保留来源和新版本。对照[作者与访客访问](../evidence/arcade-acceptance.json#L121-L152)，再检查原作版本号 | 公开前游戏与清单均为 404，公开后均为 200。作者与访客首击各得 145 分，原作版本号保持一致 |
+| 部署是否支持独立验证与恢复 | 按[部署图](../../models/arcade.md#部署图)分开数据库和游戏包，核对重启前后的角色、清单、文件摘要和授权 | 重启 Web、API 与 Worker 后[采样结果](../evidence/arcade-acceptance.json#L1016)仅时间变化。6 款游戏、45 个文件、3 份私稿与 11 条角色记录一致 |
+| 自定义游戏的检查能说明什么 | 首次验收只声明一个点击坐标，外部脚本期待六个，操作中断。保留候选摘要并按实际坐标补测 | [补测](../evidence/arcade-acceptance.json#L238-L423)同一候选两局共 25 项通过。每份自定义游戏的验收范围取决于声明的操作，作者需另核对完整玩法 |
+
+### 课程评审
+
+课堂用[汇报 PDF 第 13 页](deliverables/ArcadeForge-课程答辩.pdf)记录详细设计和迭代计划两项结论，签认前保留现行 SRS v1.0 基线。
 
 ## SRS v1.0 基线
 
