@@ -1,0 +1,1199 @@
+{
+  "scope": "2026-12-27 · ArcadeForge 课程环境检查与独立部署复验",
+  "applicationCommit": "7f817f41dbd595102bfab7e978e01bbda3004f33",
+  "method": "实机自动化。两个环境分别取数。隔离库由相同应用源码、独立端口、空 PostgreSQL 与独立 RustFS 启动。候选检查使用独立 Chromium。客户端按真实输入操作，记录舞台文字。",
+  "course": {
+    "at": "2026-12-27T10:39:25.344Z",
+    "model": "Qwen4-35B-A3B",
+    "runs": [
+      {
+        "model": "Qwen4-35B-A3B",
+        "runs": 25
+      }
+    ],
+    "checkedGames": 5,
+    "checkedFiles": 33,
+    "protectedDrafts": 2,
+    "draftStatuses": [
+      404
+    ],
+    "anonymousSession": 401,
+    "anonymousJobs": 401,
+    "chromiumSandbox": true,
+    "runtimeBusinessRoute": 404,
+    "samples": [
+      {
+        "game": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+        "version": "3dbe4626-ea6d-40e5-9c1e-520c64b87ea6",
+        "source": "fixture",
+        "files": 12,
+        "bundle": "662c90d897d94b3219f0b7231fa60a6cc38f865a536b39f1c63e1a07497795e7"
+      },
+      {
+        "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+        "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+        "source": "live",
+        "files": 5,
+        "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+      },
+      {
+        "game": "e89decc9-3624-42c3-9274-a52876e40566",
+        "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+        "source": "imported_live",
+        "files": 6,
+        "bundle": "5ef3aa07fe5bb57013c4151ec638512af4fbf9b6cdabdd4b5bd1fbbcb5b7ee0e"
+      },
+      {
+        "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+        "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+        "source": "fixture",
+        "files": 5,
+        "bundle": "c81dcb9886b1043e9d3d65db129728e577801f2acc7cb419151af9c8ec458e7b"
+      },
+      {
+        "game": "775e04de-4fd2-43ec-8394-759961af535f",
+        "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+        "source": "fixture",
+        "files": 5,
+        "bundle": "4490e059adcfd07ea90f2d08970f2d9620e9e78d2b413606faef73a40b80e4c2"
+      }
+    ]
+  },
+  "isolated": {
+    "migrations": [
+      "001_initial.sql",
+      "002_coordinator_role.sql",
+      "003_conversation_branches.sql",
+      "004_crew_films.sql",
+      "005_harbor_show.sql",
+      "006_workshop.sql"
+    ],
+    "initial": {
+      "at": "2026-12-27T10:50:16.344Z",
+      "model": "Qwen4-35B-A3B",
+      "runs": [],
+      "checkedGames": 5,
+      "checkedFiles": 33,
+      "protectedDrafts": 0,
+      "draftStatuses": [],
+      "anonymousSession": 401,
+      "anonymousJobs": 401,
+      "chromiumSandbox": true,
+      "runtimeBusinessRoute": 404,
+      "samples": [
+        {
+          "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+          "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+          "source": "imported_live",
+          "files": 5,
+          "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+        },
+        {
+          "game": "e89decc9-3624-42c3-9274-a52876e40566",
+          "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+          "source": "imported_live",
+          "files": 6,
+          "bundle": "438e080923875647939b37a037a373960e69718f3783cd4f81c36930cd6d8876"
+        },
+        {
+          "game": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+          "version": "3dbe4626-ea6d-40e5-9c1e-520c64b87ea6",
+          "source": "fixture",
+          "files": 12,
+          "bundle": "f0d1f88e0fc5f178cecd5ca5f4aec5c9a3be40691d23d3e47bdff9ec1fac390a"
+        },
+        {
+          "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+          "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "69f803f36d54a8f1acc7d03ceceb00023598caa9d2b3ea4f113e5092b66b7419"
+        },
+        {
+          "game": "775e04de-4fd2-43ec-8394-759961af535f",
+          "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "d754afaa98d71e5499fa4d6c4d368313c4f53695085db41c1e3aa66012fe5b99"
+        }
+      ]
+    },
+    "publication": {
+      "workstation": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+      "source": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+      "versions": [
+        {
+          "title": "雪谷试飞",
+          "region": "glacier",
+          "versionNo": 2
+        },
+        {
+          "title": "赤砂前哨",
+          "region": "canyon",
+          "versionNo": 1
+        }
+      ],
+      "before": {
+        "game": 404,
+        "jobs": 401,
+        "manifest": 404
+      },
+      "after": {
+        "game": 200,
+        "manifest": 200,
+        "title": "雪谷试飞",
+        "revision": 1,
+        "source": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+        "originalUnchanged": true
+      },
+      "authorHit": "可玩 · 分数 145",
+      "anonymousHit": "可玩 · 分数 145",
+      "uncaughtPageErrors": 0
+    },
+    "beacons": {
+      "job": "4d7319d2-cc52-41c6-9a9d-f8ad9935eb71",
+      "attachment": "arcade/examples/live-input/beacons.md",
+      "request": "做一个叫《夜幕信号》的原创点击游戏，让玩家按提示激活 6 个信标。按附件的细节实现，要有漂亮的夜景。",
+      "instructions": "按 Enter 开始。序号从一计，按本次交付的坐标点击。宿主「可玩」表示尚未上报分数。第二局重新开始后再按 Enter。",
+      "points": [
+        {
+          "x": 640,
+          "y": 360
+        },
+        {
+          "x": 300,
+          "y": 250
+        },
+        {
+          "x": 980,
+          "y": 250
+        },
+        {
+          "x": 220,
+          "y": 520
+        },
+        {
+          "x": 1060,
+          "y": 520
+        },
+        {
+          "x": 640,
+          "y": 600
+        }
+      ],
+      "observations": [
+        {
+          "round": 1,
+          "point": 2,
+          "visible": "可玩"
+        },
+        {
+          "round": 1,
+          "point": 1,
+          "visible": "可玩 · 分数 1"
+        },
+        {
+          "round": 1,
+          "point": 1,
+          "visible": "可玩 · 分数 1"
+        },
+        {
+          "round": 1,
+          "point": 2,
+          "visible": "可玩 · 分数 2"
+        },
+        {
+          "round": 1,
+          "point": 3,
+          "visible": "可玩 · 分数 3"
+        },
+        {
+          "round": 1,
+          "point": 4,
+          "visible": "可玩 · 分数 4"
+        },
+        {
+          "round": 1,
+          "point": 5,
+          "visible": "可玩 · 分数 5"
+        },
+        {
+          "round": 1,
+          "point": 6,
+          "visible": "挑战成功 · 分数 6"
+        },
+        {
+          "round": 2,
+          "point": 6,
+          "visible": "可玩"
+        },
+        {
+          "round": 2,
+          "point": 1,
+          "visible": "可玩 · 分数 1"
+        }
+      ],
+      "uncaughtPageErrors": 0
+    },
+    "separateCustomGame": {
+      "job": "eb92939e-a5bf-4507-afae-842c08913605",
+      "scope": "另一份 30 秒自定义游戏初始验收只声明首次点击。外部脚本预设有六个坐标，因收到一个坐标而停止。随后按该文件中实际声明的位置补测两局，在校验摘要后复用同一候选包。",
+      "followUp": {
+        "actions": [
+          {
+            "kind": "pointer_click",
+            "x": 120,
+            "y": 90
+          },
+          {
+            "kind": "pointer_click",
+            "x": 320,
+            "y": 180
+          },
+          {
+            "kind": "expect_score",
+            "minimum": 1
+          },
+          {
+            "kind": "pointer_click",
+            "x": 320,
+            "y": 180
+          },
+          {
+            "kind": "pointer_click",
+            "x": 120,
+            "y": 90
+          },
+          {
+            "kind": "pointer_click",
+            "x": 520,
+            "y": 90
+          },
+          {
+            "kind": "pointer_click",
+            "x": 520,
+            "y": 270
+          },
+          {
+            "kind": "pointer_click",
+            "x": 320,
+            "y": 300
+          },
+          {
+            "kind": "pointer_click",
+            "x": 120,
+            "y": 270
+          },
+          {
+            "kind": "expect_game_over",
+            "outcome": "win"
+          }
+        ],
+        "passed": true,
+        "checks": [
+          {
+            "name": "ready",
+            "passed": true,
+            "summary": "收到匹配版本的 READY"
+          },
+          {
+            "name": "step_1",
+            "passed": true,
+            "summary": "第 1 步：点击 (120, 90)"
+          },
+          {
+            "name": "step_2",
+            "passed": true,
+            "summary": "第 2 步：点击 (320, 180)"
+          },
+          {
+            "name": "step_3",
+            "passed": true,
+            "summary": "第 3 步：期望分数 ≥ 1，实际1"
+          },
+          {
+            "name": "step_4",
+            "passed": true,
+            "summary": "第 4 步：点击 (320, 180)"
+          },
+          {
+            "name": "step_5",
+            "passed": true,
+            "summary": "第 5 步：点击 (120, 90)"
+          },
+          {
+            "name": "step_6",
+            "passed": true,
+            "summary": "第 6 步：点击 (520, 90)"
+          },
+          {
+            "name": "step_7",
+            "passed": true,
+            "summary": "第 7 步：点击 (520, 270)"
+          },
+          {
+            "name": "step_8",
+            "passed": true,
+            "summary": "第 8 步：点击 (320, 300)"
+          },
+          {
+            "name": "step_9",
+            "passed": true,
+            "summary": "第 9 步：点击 (120, 270)"
+          },
+          {
+            "name": "step_10",
+            "passed": true,
+            "summary": "第 10 步：期望胜利结算，实际胜利"
+          },
+          {
+            "name": "interaction",
+            "passed": true,
+            "summary": "按真实操作核对预期分数或胜负结果"
+          },
+          {
+            "name": "restart_ready",
+            "passed": true,
+            "summary": "重新加载收到新实例的 READY"
+          },
+          {
+            "name": "restart_reset",
+            "passed": true,
+            "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+          },
+          {
+            "name": "restart_step_1",
+            "passed": true,
+            "summary": "重开后 · 第 1 步：点击 (120, 90)"
+          },
+          {
+            "name": "restart_step_2",
+            "passed": true,
+            "summary": "重开后 · 第 2 步：点击 (320, 180)"
+          },
+          {
+            "name": "restart_step_3",
+            "passed": true,
+            "summary": "重开后 · 第 3 步：期望分数 ≥ 1，实际1"
+          },
+          {
+            "name": "restart_step_4",
+            "passed": true,
+            "summary": "重开后 · 第 4 步：点击 (320, 180)"
+          },
+          {
+            "name": "restart_step_5",
+            "passed": true,
+            "summary": "重开后 · 第 5 步：点击 (120, 90)"
+          },
+          {
+            "name": "restart_step_6",
+            "passed": true,
+            "summary": "重开后 · 第 6 步：点击 (520, 90)"
+          },
+          {
+            "name": "restart_step_7",
+            "passed": true,
+            "summary": "重开后 · 第 7 步：点击 (520, 270)"
+          },
+          {
+            "name": "restart_step_8",
+            "passed": true,
+            "summary": "重开后 · 第 8 步：点击 (320, 300)"
+          },
+          {
+            "name": "restart_step_9",
+            "passed": true,
+            "summary": "重开后 · 第 9 步：点击 (120, 270)"
+          },
+          {
+            "name": "restart_step_10",
+            "passed": true,
+            "summary": "重开后 · 第 10 步：期望胜利结算，实际胜利"
+          },
+          {
+            "name": "restart",
+            "passed": true,
+            "summary": "重新开始后再次完成相同试玩路径"
+          }
+        ],
+        "errors": [],
+        "durationMs": 5560,
+        "candidateHash": "d69c0650e0e5fe2534b99aa10541a19c7ba57d2bd92930b19de69918c72e13a4"
+      }
+    },
+    "jobs": [
+      {
+        "job": "a5b94670-4a47-453d-99fa-1d4964835c1c",
+        "game": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+        "version": "5d5aff16-4009-4db6-b754-17b7adcb460f",
+        "versionNo": 1,
+        "title": "赤砂前哨",
+        "status": "succeeded",
+        "modelCalls": 0,
+        "repairs": 0,
+        "createdAt": "2026-12-27T10:53:11.305Z",
+        "finishedAt": "2026-12-27T10:53:27.169Z",
+        "durationMs": 15864,
+        "model": null,
+        "actions": [
+          {
+            "x": 640,
+            "y": 360,
+            "kind": "pointer_click"
+          },
+          {
+            "kind": "expect_score",
+            "minimum": 10
+          }
+        ],
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        },
+        "manifestSha256": "38c756b05da4924f89b618d04ca2ae01eaf6dc5f034b325d352d4c5f60f2f5ea",
+        "candidateHash": "fa317c1d113c6cc79ca65316995dde2aaf4cdb9e504a1a7960ae28ba02d8afa5",
+        "checks": [
+          {
+            "name": "ready",
+            "passed": true,
+            "summary": "收到匹配版本的 READY"
+          },
+          {
+            "name": "step_1",
+            "passed": true,
+            "summary": "第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "step_2",
+            "passed": true,
+            "summary": "第 2 步：期望分数 ≥ 10，实际145"
+          },
+          {
+            "name": "interaction",
+            "passed": true,
+            "summary": "按真实操作核对预期分数或胜负结果"
+          },
+          {
+            "name": "restart_ready",
+            "passed": true,
+            "summary": "重新加载收到新实例的 READY"
+          },
+          {
+            "name": "restart_reset",
+            "passed": true,
+            "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+          },
+          {
+            "name": "restart_step_1",
+            "passed": true,
+            "summary": "重开后 · 第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "restart_step_2",
+            "passed": true,
+            "summary": "重开后 · 第 2 步：期望分数 ≥ 10，实际145"
+          },
+          {
+            "name": "restart",
+            "passed": true,
+            "summary": "重新开始后再次完成相同试玩路径"
+          }
+        ],
+        "roles": [],
+        "attachments": [],
+        "handoffs": [
+          3,
+          6,
+          10,
+          16
+        ],
+        "origin": "live",
+        "gameVersionStatus": "ready"
+      },
+      {
+        "job": "396c72f8-4f2e-491a-aa82-d70b0678708d",
+        "game": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+        "version": "bdfed692-89d5-4261-bf63-62772eac27be",
+        "versionNo": 2,
+        "title": "雪谷试飞",
+        "status": "succeeded",
+        "modelCalls": 0,
+        "repairs": 0,
+        "createdAt": "2026-12-27T10:54:43.250Z",
+        "finishedAt": "2026-12-27T10:54:57.905Z",
+        "durationMs": 14654,
+        "model": null,
+        "actions": [
+          {
+            "x": 640,
+            "y": 360,
+            "kind": "pointer_click"
+          },
+          {
+            "kind": "expect_score",
+            "minimum": 10
+          }
+        ],
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        },
+        "manifestSha256": "2bb26878a6b845ec39b00c1c225177ccdadb11cf8aab18a4f544f9985985d48f",
+        "candidateHash": "d465a5067a511c1ae9f78b46ed777c126f23338d1938a6ed08dbf069b06a2ae5",
+        "checks": [
+          {
+            "name": "ready",
+            "passed": true,
+            "summary": "收到匹配版本的 READY"
+          },
+          {
+            "name": "step_1",
+            "passed": true,
+            "summary": "第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "step_2",
+            "passed": true,
+            "summary": "第 2 步：期望分数 ≥ 10，实际145"
+          },
+          {
+            "name": "interaction",
+            "passed": true,
+            "summary": "按真实操作核对预期分数或胜负结果"
+          },
+          {
+            "name": "restart_ready",
+            "passed": true,
+            "summary": "重新加载收到新实例的 READY"
+          },
+          {
+            "name": "restart_reset",
+            "passed": true,
+            "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+          },
+          {
+            "name": "restart_step_1",
+            "passed": true,
+            "summary": "重开后 · 第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "restart_step_2",
+            "passed": true,
+            "summary": "重开后 · 第 2 步：期望分数 ≥ 10，实际145"
+          },
+          {
+            "name": "restart",
+            "passed": true,
+            "summary": "重新开始后再次完成相同试玩路径"
+          }
+        ],
+        "roles": [],
+        "attachments": [],
+        "handoffs": [
+          20,
+          23,
+          27,
+          33
+        ],
+        "origin": "live",
+        "gameVersionStatus": "ready"
+      },
+      {
+        "job": "eb92939e-a5bf-4507-afae-842c08913605",
+        "game": "87563d1b-30ef-42fa-a9a0-caff73e8517f",
+        "version": "90f9ef7e-18e1-4cdf-bfcb-a41b2a4666e7",
+        "versionNo": 1,
+        "title": "夜幕信号",
+        "status": "succeeded",
+        "modelCalls": 7,
+        "repairs": 0,
+        "createdAt": "2026-12-27T10:55:55.361Z",
+        "finishedAt": "2026-12-27T10:56:39.489Z",
+        "durationMs": 44128,
+        "model": "Qwen4-35B-A3B",
+        "actions": [
+          {
+            "x": 320,
+            "y": 180,
+            "kind": "pointer_click"
+          },
+          {
+            "kind": "expect_score",
+            "minimum": 1
+          }
+        ],
+        "viewport": {
+          "width": 640,
+          "height": 360
+        },
+        "manifestSha256": "bcb4f22e1f6af4da76f2b0c2466efc52bc9ff4c83fab81a0f5b082b4dabc9c64",
+        "candidateHash": "d69c0650e0e5fe2534b99aa10541a19c7ba57d2bd92930b19de69918c72e13a4",
+        "checks": [
+          {
+            "name": "ready",
+            "passed": true,
+            "summary": "收到匹配版本的 READY"
+          },
+          {
+            "name": "step_1",
+            "passed": true,
+            "summary": "第 1 步：点击 (320, 180)"
+          },
+          {
+            "name": "step_2",
+            "passed": true,
+            "summary": "第 2 步：期望分数 ≥ 1，实际1"
+          },
+          {
+            "name": "interaction",
+            "passed": true,
+            "summary": "按真实操作核对预期分数或胜负结果"
+          },
+          {
+            "name": "restart_ready",
+            "passed": true,
+            "summary": "重新加载收到新实例的 READY"
+          },
+          {
+            "name": "restart_reset",
+            "passed": true,
+            "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+          },
+          {
+            "name": "restart_step_1",
+            "passed": true,
+            "summary": "重开后 · 第 1 步：点击 (320, 180)"
+          },
+          {
+            "name": "restart_step_2",
+            "passed": true,
+            "summary": "重开后 · 第 2 步：期望分数 ≥ 1，实际1"
+          },
+          {
+            "name": "restart",
+            "passed": true,
+            "summary": "重新开始后再次完成相同试玩路径"
+          }
+        ],
+        "roles": [
+          {
+            "role": "coordinator",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 2274
+          },
+          {
+            "role": "architect",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 6572
+          },
+          {
+            "role": "coordinator",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1974
+          },
+          {
+            "role": "builder",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 23168
+          },
+          {
+            "role": "coordinator",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1649
+          },
+          {
+            "role": "visual_critic",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1043
+          },
+          {
+            "role": "coordinator",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1142
+          }
+        ],
+        "attachments": [
+          {
+            "bytes": 527,
+            "sha256": "199b5c64bc20d926b019e1735a2386502430e3650e5ecdd95a81be68aa707095",
+            "kind": "document"
+          }
+        ],
+        "handoffs": [
+          38,
+          43,
+          48,
+          53,
+          54,
+          60,
+          61,
+          65,
+          70,
+          71,
+          72,
+          78,
+          85
+        ],
+        "origin": "live",
+        "gameVersionStatus": "ready"
+      },
+      {
+        "job": "4d7319d2-cc52-41c6-9a9d-f8ad9935eb71",
+        "game": "5aef55a0-3d1c-440d-a8be-ab08016ba70d",
+        "version": "7ae47b83-00b3-4bce-a9a6-716aba7c868b",
+        "versionNo": 1,
+        "title": "夜幕信号",
+        "status": "succeeded",
+        "modelCalls": 4,
+        "repairs": 0,
+        "createdAt": "2026-12-27T10:58:25.057Z",
+        "finishedAt": "2026-12-27T10:58:42.238Z",
+        "durationMs": 17182,
+        "model": "Qwen4-35B-A3B",
+        "actions": [
+          {
+            "x": 640,
+            "y": 360,
+            "kind": "pointer_click"
+          },
+          {
+            "x": 300,
+            "y": 250,
+            "kind": "pointer_click"
+          },
+          {
+            "x": 980,
+            "y": 250,
+            "kind": "pointer_click"
+          },
+          {
+            "x": 220,
+            "y": 520,
+            "kind": "pointer_click"
+          },
+          {
+            "x": 1060,
+            "y": 520,
+            "kind": "pointer_click"
+          },
+          {
+            "x": 640,
+            "y": 600,
+            "kind": "pointer_click"
+          },
+          {
+            "kind": "expect_game_over",
+            "outcome": "win"
+          }
+        ],
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        },
+        "manifestSha256": "67e3b9c996f70823b6cc54e857c1db93a6caa4deaa2e6cd7f953b50554d99cee",
+        "candidateHash": "f3e3254c7928293dd1f8f37941625e2c9714576e0519d672e0c1b5738d45cba9",
+        "checks": [
+          {
+            "name": "ready",
+            "passed": true,
+            "summary": "收到匹配版本的 READY"
+          },
+          {
+            "name": "step_1",
+            "passed": true,
+            "summary": "第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "step_2",
+            "passed": true,
+            "summary": "第 2 步：点击 (300, 250)"
+          },
+          {
+            "name": "step_3",
+            "passed": true,
+            "summary": "第 3 步：点击 (980, 250)"
+          },
+          {
+            "name": "step_4",
+            "passed": true,
+            "summary": "第 4 步：点击 (220, 520)"
+          },
+          {
+            "name": "step_5",
+            "passed": true,
+            "summary": "第 5 步：点击 (1060, 520)"
+          },
+          {
+            "name": "step_6",
+            "passed": true,
+            "summary": "第 6 步：点击 (640, 600)"
+          },
+          {
+            "name": "step_7",
+            "passed": true,
+            "summary": "第 7 步：期望胜利结算，实际胜利"
+          },
+          {
+            "name": "interaction",
+            "passed": true,
+            "summary": "按真实操作核对预期分数或胜负结果"
+          },
+          {
+            "name": "restart_ready",
+            "passed": true,
+            "summary": "重新加载收到新实例的 READY"
+          },
+          {
+            "name": "restart_reset",
+            "passed": true,
+            "summary": "重开后的分数与首局初始值一致，结算状态已清空"
+          },
+          {
+            "name": "restart_step_1",
+            "passed": true,
+            "summary": "重开后 · 第 1 步：点击 (640, 360)"
+          },
+          {
+            "name": "restart_step_2",
+            "passed": true,
+            "summary": "重开后 · 第 2 步：点击 (300, 250)"
+          },
+          {
+            "name": "restart_step_3",
+            "passed": true,
+            "summary": "重开后 · 第 3 步：点击 (980, 250)"
+          },
+          {
+            "name": "restart_step_4",
+            "passed": true,
+            "summary": "重开后 · 第 4 步：点击 (220, 520)"
+          },
+          {
+            "name": "restart_step_5",
+            "passed": true,
+            "summary": "重开后 · 第 5 步：点击 (1060, 520)"
+          },
+          {
+            "name": "restart_step_6",
+            "passed": true,
+            "summary": "重开后 · 第 6 步：点击 (640, 600)"
+          },
+          {
+            "name": "restart_step_7",
+            "passed": true,
+            "summary": "重开后 · 第 7 步：期望胜利结算，实际胜利"
+          },
+          {
+            "name": "restart",
+            "passed": true,
+            "summary": "重新开始后再次完成相同试玩路径"
+          }
+        ],
+        "roles": [
+          {
+            "role": "coordinator",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1898
+          },
+          {
+            "role": "architect",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 3792
+          },
+          {
+            "role": "builder",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1271
+          },
+          {
+            "role": "visual_critic",
+            "status": "succeeded",
+            "model": "Qwen4-35B-A3B",
+            "durationMs": 1489
+          }
+        ],
+        "attachments": [
+          {
+            "bytes": 343,
+            "sha256": "e8ce6d8fbff0ecabcca5555dfd2e9754792bade06a617ebc1e65f75f77d89558",
+            "kind": "document"
+          }
+        ],
+        "handoffs": [
+          90,
+          95,
+          100,
+          102,
+          103,
+          109,
+          110,
+          115,
+          117,
+          118,
+          119,
+          125,
+          129
+        ],
+        "origin": "live",
+        "gameVersionStatus": "ready"
+      }
+    ],
+    "after": {
+      "at": "2026-12-27T11:01:08.450Z",
+      "model": "Qwen4-35B-A3B",
+      "runs": [
+        {
+          "model": "Qwen4-35B-A3B",
+          "runs": 11
+        }
+      ],
+      "checkedGames": 6,
+      "checkedFiles": 45,
+      "protectedDrafts": 3,
+      "draftStatuses": [
+        404
+      ],
+      "anonymousSession": 401,
+      "anonymousJobs": 401,
+      "chromiumSandbox": true,
+      "runtimeBusinessRoute": 404,
+      "samples": [
+        {
+          "game": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+          "version": "bdfed692-89d5-4261-bf63-62772eac27be",
+          "source": "live",
+          "files": 12,
+          "bundle": "aca7950065aca2137fc85765717c77f79fe1f3bb1f16b316db064c5e4d9b7cf7"
+        },
+        {
+          "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+          "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+          "source": "imported_live",
+          "files": 5,
+          "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+        },
+        {
+          "game": "e89decc9-3624-42c3-9274-a52876e40566",
+          "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+          "source": "imported_live",
+          "files": 6,
+          "bundle": "438e080923875647939b37a037a373960e69718f3783cd4f81c36930cd6d8876"
+        },
+        {
+          "game": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+          "version": "3dbe4626-ea6d-40e5-9c1e-520c64b87ea6",
+          "source": "fixture",
+          "files": 12,
+          "bundle": "f0d1f88e0fc5f178cecd5ca5f4aec5c9a3be40691d23d3e47bdff9ec1fac390a"
+        },
+        {
+          "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+          "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "69f803f36d54a8f1acc7d03ceceb00023598caa9d2b3ea4f113e5092b66b7419"
+        },
+        {
+          "game": "775e04de-4fd2-43ec-8394-759961af535f",
+          "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "d754afaa98d71e5499fa4d6c4d368313c4f53695085db41c1e3aa66012fe5b99"
+        }
+      ]
+    },
+    "restartedServices": [
+      "web",
+      "api",
+      "worker"
+    ],
+    "afterRestart": {
+      "at": "2026-12-27T11:01:12.185Z",
+      "model": "Qwen4-35B-A3B",
+      "runs": [
+        {
+          "model": "Qwen4-35B-A3B",
+          "runs": 11
+        }
+      ],
+      "checkedGames": 6,
+      "checkedFiles": 45,
+      "protectedDrafts": 3,
+      "draftStatuses": [
+        404
+      ],
+      "anonymousSession": 401,
+      "anonymousJobs": 401,
+      "chromiumSandbox": true,
+      "runtimeBusinessRoute": 404,
+      "samples": [
+        {
+          "game": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+          "version": "bdfed692-89d5-4261-bf63-62772eac27be",
+          "source": "live",
+          "files": 12,
+          "bundle": "aca7950065aca2137fc85765717c77f79fe1f3bb1f16b316db064c5e4d9b7cf7"
+        },
+        {
+          "game": "d5dcac35-9994-471e-935e-a7dca63bbf62",
+          "version": "e70875f9-4ff6-47d6-86cb-3574f7638a51",
+          "source": "imported_live",
+          "files": 5,
+          "bundle": "e8d3eaddfbee08f23cbe09fcbc1f57ed7080f3935eaa4da5e95144cbfebd0ae9"
+        },
+        {
+          "game": "e89decc9-3624-42c3-9274-a52876e40566",
+          "version": "3912da5f-db7b-48c2-b310-4b4c3e5ed9f9",
+          "source": "imported_live",
+          "files": 6,
+          "bundle": "438e080923875647939b37a037a373960e69718f3783cd4f81c36930cd6d8876"
+        },
+        {
+          "game": "d9bba31a-0672-442e-a3c9-1416afd6b9a5",
+          "version": "3dbe4626-ea6d-40e5-9c1e-520c64b87ea6",
+          "source": "fixture",
+          "files": 12,
+          "bundle": "f0d1f88e0fc5f178cecd5ca5f4aec5c9a3be40691d23d3e47bdff9ec1fac390a"
+        },
+        {
+          "game": "0bdff515-95ee-43b0-8e20-546ec747529a",
+          "version": "f947c000-e41e-4b03-9fb6-ad4cf26d362a",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "69f803f36d54a8f1acc7d03ceceb00023598caa9d2b3ea4f113e5092b66b7419"
+        },
+        {
+          "game": "775e04de-4fd2-43ec-8394-759961af535f",
+          "version": "2e14e743-7459-426a-bbf4-5e647e77f041",
+          "source": "fixture",
+          "files": 5,
+          "bundle": "d754afaa98d71e5499fa4d6c4d368313c4f53695085db41c1e3aa66012fe5b99"
+        }
+      ]
+    },
+    "changedFieldsExcludingTime": [],
+    "publishedManifest": {
+      "schemaVersion": 1,
+      "runtimeContract": "arcadeforge.canvas2d.v1",
+      "gameId": "adcae9de-c43d-4f08-8162-1feb86f0528a",
+      "versionId": "bdfed692-89d5-4261-bf63-62772eac27be",
+      "entrypoint": "index.html",
+      "cover": "cover.png",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "controls": [
+        {
+          "kind": "keyboard",
+          "keys": [
+            "Enter",
+            "w",
+            "a",
+            "s",
+            "d",
+            "q",
+            "r",
+            "p",
+            " ",
+            "ArrowLeft",
+            "ArrowRight"
+          ],
+          "hint": "WASD 移动，Q 切枪，R 换弹，P 暂停"
+        },
+        {
+          "kind": "pointer",
+          "hint": "按住目标射击，移到边缘转向。手机横屏用左侧摇杆移动"
+        }
+      ],
+      "assets": [],
+      "files": [
+        {
+          "path": "cover.png",
+          "bytes": 634127,
+          "mime": "image/png",
+          "sha256": "387941092331e2f7f4ba9f337b3d9aafcc63ec69cbff2c7eb18e34678f9d7948"
+        },
+        {
+          "path": "game.js",
+          "bytes": 4034,
+          "mime": "text/javascript",
+          "sha256": "6bddba7ba41f390e11862ab944fc52804885bb0da8d1b0d5f620b442db957433"
+        },
+        {
+          "path": "index.html",
+          "bytes": 1234,
+          "mime": "text/html",
+          "sha256": "33e8533cdf403bb63a7b7c3dc322831ee0503e5192961a2682f7aca47ae05f5d"
+        },
+        {
+          "path": "runtime-sdk.js",
+          "bytes": 11679,
+          "mime": "text/javascript",
+          "sha256": "5bee5ed3b1921c1f1db903b5abf6ed32cc56b1a01fd5a1ad0a3f77e3eb02a018"
+        },
+        {
+          "path": "src/arena.js",
+          "bytes": 12171,
+          "mime": "text/javascript",
+          "sha256": "45046b3b8b70e608e6b7b1f04946de4f4c7afb01796995e15bdf9977312e8780"
+        },
+        {
+          "path": "src/combat.js",
+          "bytes": 15579,
+          "mime": "text/javascript",
+          "sha256": "985dfb3e9836656f1c9748a6f81a13bd0d3b7370c052b25d0a21f5b83488706c"
+        },
+        {
+          "path": "src/controls.js",
+          "bytes": 8078,
+          "mime": "text/javascript",
+          "sha256": "db8a657fc5b1f6e3a5bb52c3c544a322068648d0f94dcbf58c5bc28ac5487d2b"
+        },
+        {
+          "path": "src/geometry.js",
+          "bytes": 4651,
+          "mime": "text/javascript",
+          "sha256": "922df9cbc94d0b69a3694991c8632cb7ead057e7f68b19348994affd86e8cc43"
+        },
+        {
+          "path": "src/hud.js",
+          "bytes": 12344,
+          "mime": "text/javascript",
+          "sha256": "a1ea44fc61a799354d165c6efeae0ccf0f87a948b85df7565f6c17cd66983c20"
+        },
+        {
+          "path": "src/models.js",
+          "bytes": 9575,
+          "mime": "text/javascript",
+          "sha256": "2e948ec504e984da34c34cb8a5b593c65087198a538784484f36fb1daf6698d9"
+        },
+        {
+          "path": "src/renderer.js",
+          "bytes": 10267,
+          "mime": "text/javascript",
+          "sha256": "c192303df7e8e0c64e0ca4f030ccd0c6037ae451ebafda3d9cf3d0b3e399f618"
+        },
+        {
+          "path": "style.css",
+          "bytes": 1354,
+          "mime": "text/css",
+          "sha256": "9816b57e7cf42a555e70f3c065e1358fa2cdbabceaca32537857329bc7c9d8cb"
+        }
+      ],
+      "totalBytes": 725093,
+      "bundleSha256": "aca7950065aca2137fc85765717c77f79fe1f3bb1f16b316db064c5e4d9b7cf7"
+    }
+  }
+}

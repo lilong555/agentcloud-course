@@ -6,7 +6,7 @@
 
 [![ArcadeForge 游戏大厅，点击即可试玩](docs/course/diagrams/arcade-home.png)](https://arcade.liyinlong.me/)
 
-**[实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)**　·　[版本 v1.3.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.3.0)　·　[部署指南](arcade/README.md)　·　[课程汇报 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)　·　[操作提纲](docs/course/DEMO.md)
+**[实机录屏 · 2 分 50 秒](https://github.com/lilong555/agentcloud-course/releases/download/v1.4.0/ArcadeForge.mp4)**　·　[版本 v1.4.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.4.0)　·　[部署指南](arcade/README.md)　·　[答辩 PDF](docs/course/deliverables/ArcadeForge-课程答辩.pdf)　·　[操作提纲](docs/course/DEMO.md)
 
 ## 把沙漠前哨变成雪谷挑战
 
@@ -23,6 +23,8 @@
 > 做一款 30 秒的海边点灯游戏。第一座灯塔在正中央，点亮后换个位置。点满五座就获胜，误点保留分数。
 
 在[创作台](https://arcade.liyinlong.me/create)写下操作规则、胜负条件，或附上[玩法文件](arcade/examples/live-input/lantern.md)。主创按任务分配设计和实现工作。独立浏览器实际操作游戏，检查得分与重开。作者可以从历史版本继续修改，查看一轮创作中谁做了什么。
+
+**先点第二座信标，会加分吗？** 上传[《夜幕信号》规则](arcade/examples/live-input/beacons.md)，要求每次只激活一座。在[这次创作](docs/evidence/arcade-acceptance.json#L153-L237)中，先点第二座、再点第一座、重复点第一座，分别得到 0、1、1 分。按序点完六座获胜。[创作要求](docs/course/DEMO.md#现场输入) · [从一条故事查到测试](docs/course/README.md#逐条核对故事)
 
 ## 两个工位，两次决定
 
@@ -43,12 +45,14 @@
 | 用户故事 | [GitHub 故事](https://github.com/lilong555/agentcloud-course/issues?q=is%3Aissue%20label%3Astory) · [24 条基线故事](docs/course/USER_STORIES.md) · [课程变更与新增故事](docs/course/SRS_v1.1.md) |
 | 需求 | [SRS v1.0 Release](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0) · [30 条故事追溯](docs/course/TRACEABILITY.md) · [v1.1 待评审稿](docs/course/SRS_v1.1.md) |
 | 分析模型源文件 | [用例、类图、状态与顺序图](models/arcade.md) · [Mermaid 源文件](models/arcade/) · [v1.0 模型库](models/) |
-| 设计与 ADR | [系统架构](models/arcade.md#系统架构) · [构件与接口](models/arcade.md#构件与接口) · [数据模型](models/arcade.md#数据模型) · [架构决策](docs/adr/0004-0006-arcade.md) · [评审记录](https://github.com/lilong555/agentcloud-course/issues/51) |
+| 设计与 ADR | [系统架构](models/arcade.md#系统架构) · [构件与接口](models/arcade.md#构件与接口) · [数据模型](models/arcade.md#数据模型) · [架构决策](docs/adr/0004-0006-arcade.md) · [技术评审与签认入口](docs/course/REVIEW.md) |
 | 部署 | [部署图](models/arcade.md#部署图) · [运行指南](arcade/README.md) |
-| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [界面验收](docs/course/TESTING.md#大厅与创作台验收) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
+| 测试与 CI | [测试计划和报告](docs/course/TESTING.md) · [实机验收](docs/course/TESTING.md#从空库创作到访客回访) · [Actions 记录](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml) |
 | AI 使用报告 | [工具、提示、审核与实测](docs/course/AI_USAGE.md) · [个人分工](docs/course/TEAM.md) |
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)　[里程碑计划](docs/course/PROJECT.md) · [M1](https://github.com/lilong555/agentcloud-course/milestone/1) · [M2](https://github.com/lilong555/agentcloud-course/milestone/2) · [Tags](https://github.com/lilong555/agentcloud-course/tags) · [课程导航](docs/course/README.md)
+
+[首个可运行工作台 v0.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v0.1.0) · [游戏工位首版 v1.1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.1.0) · [八次检查点](docs/course/README.md#八次检查点) · [开源贡献与验证](docs/course/DEMO.md#开源贡献) · Agent Sandbox [#2492](https://github.com/kubernetes-sigs/agent-sandbox/pull/2492)、[#2222](https://github.com/kubernetes-sigs/agent-sandbox/pull/2222)
 
 ## 软件工程平时作业
 

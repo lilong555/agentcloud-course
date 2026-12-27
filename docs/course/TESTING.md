@@ -1,6 +1,12 @@
 # 游戏创作工位 · 测试计划与报告
 
-[公网试玩与创作授权](#公网试玩与创作授权)核对 7 款游戏、45 个文件和两份草稿。五组自动化测试共 **155 项**，详见[测试统计](#自动化结果与缺陷记录)和 [Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)。
+**2026-12-27 · 五组产品测试共 155 项通过。** [编译与应用测试](https://github.com/lilong555/agentcloud-course/actions/runs/52096624472/job/161089481831) · [两组浏览器测试](https://github.com/lilong555/agentcloud-course/actions/runs/52096624472/job/161089441407) · [实机操作数据](../evidence/arcade-acceptance.json) · [验收计划](#验收计划) · [缺陷记录](#自动化结果与缺陷记录)
+
+| 环境 | 公开作品与文件 | 对照用途 |
+| --- | --- | --- |
+| [公网](#公网试玩与创作授权) | 7 款、45 个文件 | 访客扫码、公开作品、跨入口登录与授权 |
+| [课程库](#可现场复测的非功能要求) | 5 款、33 个文件 | 实机检查 2 份私稿、25 条角色记录，现场核对权限与摘要 |
+| [本次隔离验收库](#从空库创作到访客回访) | 初始 5 款、33 个文件，发布后 6 款、45 个文件 | 独立数据，验证授权改编、真实创作、公开访问和重启 |
 
 公网应用在阿里云，游戏使用独立域名。独立课程库使用 `cannlab` 上的 Node 22.22.0、PostgreSQL 16 和 RustFS 1.1.0。两套环境都调用 `cannlab` 的 Qwen4-35B-A3B，并用阿里云私网 Chromium 检查候选游戏。用例编写与执行负责人均为 @lilong555，Codex 辅助执行。真实创作、浏览器自动化与同学试用分开记录。
 
@@ -42,7 +48,7 @@
 
 [星港夜景](diagrams/arcade-home.png)在 320 至 2560 像素宽的 Chromium 视口检查了 26 个页面状态。可用暂停按钮停止背景光束和星光，刷新后保持选择。启用系统的「减少动态效果」时显示静态海湾。手机竖屏和投影的试玩入口均在首屏。见[轮播与动效回归](../../arcade/tests/e2e/lobby.spec.ts)。
 
-[页面回归](../../arcade/tests/e2e/)含 43 项 Chromium 用例。真实浏览器验证公开试玩、登录和跨工位编辑，合成输入覆盖异常、超时和权限冲突。
+[页面回归](../../arcade/tests/e2e/)含 46 项 Chromium 用例。真实浏览器验证公开试玩、登录和跨工位编辑，合成输入覆盖异常、超时和权限冲突。
 
 | 操作 | 验收结果 |
 | --- | --- |
@@ -144,6 +150,30 @@
 
 **推理参数**　六个工具请求分别使用四种设置轮换执行，共 24 次。按总输出 token 除以请求总时长，温度 0.25、工具选择 `required` 为 90.63 token/s，温度 0 为 89.19，指定工具名为 81.28，两项同时调整为 85.24。该指标包含输入处理、工具约束与接口开销。生产保留温度 0.25 和 `required`，模型权重及推理服务配置保持原样。主要节省来自复用已验证的玩法、减少重复上下文与修复。
 
+## 从空库创作到访客回访
+
+2026-12-27 从[主线提交 7f817f4](https://github.com/lilong555/agentcloud-course/commit/7f817f41dbd595102bfab7e978e01bbda3004f33)构建 Web、API、Worker。使用 cannlab 已有工具链与离线依赖缓存，另建服务目录、端口、PostgreSQL 和 RustFS，复用独立 Chromium。六个迁移完成后，初始库的角色记录和私稿均为 0。[环境与发布前状态](../evidence/arcade-acceptance.json#L62-L120)
+
+| 场景与验收点 | 实际操作与结果 |
+| --- | --- |
+| T08 · 从授权作品开始 | 从《赤砂前哨》生成独立副本 `a5b94670`，再将原稿改为两波无人机，保存《雪谷试飞》`396c72f8`。两次任务分别用时 15.864、14.654 秒，各有 9 项检查，均复用原作资源，模型请求为 0。[任务明细](../evidence/arcade-acceptance.json#L425-L601) |
+| T06、T07 · 对照同一发布地址 | [新作和清单](../evidence/arcade-acceptance.json#L121-L152)在公开前返回 404，公开后均为 200。副本 v2 的首次发布修订号为 1，原作的发布版本保持不变。作者和访客各自命中首个目标，均得到 145 分 |
+| T04、T05 · 真实提交 | [规则文件](../../arcade/examples/live-input/beacons.md)共 343 字节。核对附件 SHA-256 与[任务 4d7319d2](../evidence/arcade-acceptance.json#L749-L950)中的记录一致。Qwen 完成主创、设计、制作、测量复核共 4 次请求，13 次交接。从受理到完成为 17.182 秒 |
+| T05 · 分开验证正例与反例 | 验证器按序点完六座，重开重复该路径，19 项检查通过。外部浏览器另做[两局 10 次点击](../evidence/arcade-acceptance.json#L153-L237)。先点第二座，宿主页仍显示「可玩」。点中央得 1 分，重复点击仍为 1 分。按序完成得 6 分。重开后先点末座也未得分，再点中央得 1 分 |
+| T07 · 重新启动 | 重启 Web、API、Worker，对照[重启前](../evidence/arcade-acceptance.json#L952-L1015)和[重启后](../evidence/arcade-acceptance.json#L1021)的检查结果。除采样时间外各字段一致，含 6 款公开作品、45 个文件、3 份私稿和 11 条角色记录 |
+
+**首次命中与整局验证。** 另一份 [30 秒自定义作品 eb92939e](../evidence/arcade-acceptance.json#L602-L747)提交的附件为 527 字节，模型请求 7 次，任务耗时 44.128 秒。其 9 项检查覆盖首击和重开。外部脚本预期取到六个坐标，实际只取到一个，脚本停止。随后从交付源码提取位置，以相同候选摘要在原验证器[补测两局](../evidence/arcade-acceptance.json#L238-L423)，共 25 项通过。补测与 20 秒任务分别计数。
+
+### 复核同一份交付
+
+从隔离库读取[《雪谷试飞》的发布清单](../evidence/arcade-acceptance.json#L1086)与其中的 12 个文件，逐个验证字节数和 SHA-256。按[运行包协议](../../arcade/packages/runtime/src/bundle.ts)分三步核对。验收时的文件列表对应 `candidateHash`。加入封面后的列表对应 `bundleSha256`。包含版本、控制方式和文件列表的完整清单对应数据库的 `manifestSha256`。三项分别匹配。
+
+在仓库根目录用以下命令复核已归档的数据。五项[离线测试](../../tests/tooling/test_course_delivery.py)检查附件和点击结果、补测对象、发布清单和重启记录，以及故事链接和测试行。它们随 `course-check` 运行。要核对当前服务器，请用[现场检查](#可现场复测的非功能要求)。
+
+```bash
+python3 -B -m unittest discover -s tests/tooling -p 'test_course_delivery.py' -v
+```
+
 ## 实际创作记录
 
 | 任务编号前缀 | 操作 | 受理至结束 | 模型请求 | 结果 |
@@ -163,7 +193,7 @@
 
 ## 独立环境复现
 
-按[运行指南](../../arcade/README.md#从源码部署)在 `cannlab` 建立独立目录、端口、工具链、数据库和对象存储。复用已部署的 Qwen 和独立 Chromium。每轮从真实浏览器提交，核对服务端事件与版本号。证据位于 `cleanStart`，演示库的账号和发布记录独立保留。
+[v1.1.0 独立验收](../evidence/arcade.json)按[运行指南](../../arcade/README.md#从源码部署)在 `cannlab` 建立独立目录、端口、工具链、数据库和对象存储。复用已部署的 Qwen 和独立 Chromium。每轮从真实浏览器提交，核对服务端事件与版本号。证据位于 `cleanStart`，演示库的账号和发布记录独立保留。
 
 | 步骤 | 可核对的结果 | 证据字段 |
 | --- | --- | --- |
@@ -175,11 +205,17 @@
 | 生成期间切换工位 | 《晨光采茶》任务 `7a2279e8` 在规划阶段出现第一个片段。切回星港找回输入，再返回查看进展。69.261 秒完成创作，按键得 1 分。7 段回放共 49 秒，可回看 #339 并定位至 #394 | `liveCreation`、`audit.films` |
 | 最终检查 | 6 个任务均完成，含一次修复和两次修复后通过的各 1 个。46 条角色执行记录使用同一模型。4 份私稿的公开地址均返回 404，5 款公开作品的 26 个文件通过校验 | `audit.jobs`、`final` |
 
-独立环境实测覆盖上述目录安装方式。整套 Compose 配置已通过解析检查。备用录屏为 1440 × 950 的 80.8 秒无声实机操作，截取 23 个画面核对，摘要见 `browser.backupVideo`。
+这次验收对应 `arcade.json` 的 `cleanStart` 和 `browser`。当时的录屏摘要保留在 `browser.backupVideo`，本次课程版的复验见[从空库创作到访客回访](#从空库创作到访客回访)。
+
+## 备用实机录像
+
+[ArcadeForge.mp4](https://github.com/lilong555/agentcloud-course/releases/download/v1.4.0/ArcadeForge.mp4) 全长 169.72 秒，1920 × 1080、H.264、25 帧/秒，静音。七章包括开场、访客试玩、星港与邮差、信标创作、授权改编、发布回访和权限核对。37 条中文字幕随画面显示。录像由实机片段剪辑，按画面标注的速度播放。已完整解码并逐秒抽查 170 帧，扫码指向公开原作。[操作与章节](DEMO.md#演示衔接与问答)
+
+文件大小为 31,809,381 字节。SHA-256 为 `e94775570998b3e1d113e1c5a0f1175bbdfde1aafd3d3890a85ff0c440f754a3`。
 
 ## 可现场复测的非功能要求
 
-先按[部署说明](../../arcade/README.md)打开通道，在仓库根目录执行 `python3 scripts/arcade.py check --brief`。去掉 `--brief` 可查看完整 JSON。每项检查由断言判定，任一失败返回非零退出码。下表取自演示库的 `runtime` 记录。
+先按[部署说明](../../arcade/README.md)打开通道，在仓库根目录执行 `python3 scripts/arcade.py check --brief`。去掉 `--brief` 可查看完整 JSON。每项检查由断言判定，任一失败返回非零退出码。下表取自 [12 月 27 日课程库记录](../evidence/arcade-acceptance.json#L5-L61)。
 
 | 证据字段 | 当次实际结果 | 核验含义 |
 | --- | --- | --- |
@@ -207,6 +243,8 @@
 
 | 现象 | 处理与复验 | 状态 |
 | --- | --- | --- |
+| [#74](https://github.com/lilong555/agentcloud-course/issues/74) 按序通关仍可能提前得分 | [测试第 104 行](https://github.com/lilong555/agentcloud-course/blob/df8aac338516d3a963a589d561a13c43353bd5e4/arcade/tests/worker/studio.test.mjs#L104)覆盖模型草案与规则相反时的处理。实机另查错序、重复和重开 | [复验通过](#从空库创作到访客回访) |
+| [协作影片成员点击](https://github.com/lilong555/agentcloud-course/actions/runs/52020058462/job/160843903236) 弹窗打开后点击主创，5 秒未出现详情 | [9a3275f](https://github.com/lilong555/agentcloud-course/commit/9a3275fa29b93f0e53f9444879f185031b9f58a9) 关闭播放器的资源加载遮罩，回归检查鼠标和键盘入口 | [主线复验通过](https://github.com/lilong555/agentcloud-course/actions/runs/52058418694) |
 | [#66](https://github.com/lilong555/agentcloud-course/issues/66) 试玩时难找返回入口，页面切换丢失浏览位置 | 用 1366 × 768 桌面和 390 × 844、844 × 390 两种模拟触屏，依次搜索、收藏、试玩得分、进入全屏并返回大厅。三次均收到退出事件，返回时滚动位置与离开时一致。星港从加载到首帧的舞台位置与尺寸变化均为 0 像素 | 复验通过 |
 | [#50](https://github.com/lilong555/agentcloud-course/issues/50) 星港首轮工具参数被拒 | [工具测试](../../arcade/tests/unit/gameplay.test.ts)检查有效作用域、缺失参数、其他工位和额外字段，重跑读取、写入、静态检查和两局试玩均通过 | 复验通过 |
 | 邮差右键得分未上报 | 同一任务自动修复一次，独立浏览器两次得到 1 分，演示页面再次按键得到 1 分 | 复验通过 |
@@ -221,4 +259,8 @@
 
 [首次全栈运行](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187)的[编译与数据库用例](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442545)、[容器与浏览器用例](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442796)和[课程基线检查](https://github.com/lilong555/agentcloud-course/actions/runs/51939461187/job/160586442770)均通过。[PR #53 检查](https://github.com/lilong555/agentcloud-course/pull/53/checks)与[版本记录](https://github.com/lilong555/agentcloud-course/issues/52)可定位交付提交。
 
-[交付事项](https://github.com/lilong555/agentcloud-course/issues/52) · [原始测试证据](../evidence/arcade.json) · [调研与人工反馈](RESEARCH_REPORT.md)
+**主线验收记录。** [#73 改编与调参](https://github.com/lilong555/agentcloud-course/actions/runs/52072527116)、[#75 计分规则](https://github.com/lilong555/agentcloud-course/actions/runs/52075030402)和 [#78 课程练习](https://github.com/lilong555/agentcloud-course/actions/runs/52096624472)各有三项检查。#78 的 [首次运行](https://github.com/lilong555/agentcloud-course/actions/runs/52096624472/job/161087653561)在渲染模型图时触发 Chromium 启动的 15 秒时限，同一提交的[再次检查](https://github.com/lilong555/agentcloud-course/actions/runs/52096624472/job/161089439408)通过。产品用例按各测试组报告计数，实机创作和录像抽查独立记录。
+
+[软件工程练习](https://github.com/lilong555/agentcloud-course/pull/78)另有 8 项 Python 检查、4 项插件与证据测试，以及 [16 个键盘与触屏观察点](../../homework/lilong555/records/final.json)。CI 通过离线样本重验协议和插件，模型实际调用见 [Qwen 回执](../../homework/lilong555/records/qwen.json)。
+
+[交付核对 #77](https://github.com/lilong555/agentcloud-course/issues/77) · [首版交付事项](https://github.com/lilong555/agentcloud-course/issues/52) · [原始测试证据](../evidence/arcade.json) · [调研与人工反馈](RESEARCH_REPORT.md)

@@ -9,7 +9,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/e2e/history-edit.spec.ts",
     "match": "切换工位仅显示当前游戏的任务，返回后找回该工位的草稿",
-    "check": "独立工位与输入"
+    "check": "独立工位与输入",
+    "test_line": 128
   },
   {
     "story": "US-02",
@@ -21,7 +22,8 @@
     "code": "arcade/apps/web/src/create.tsx",
     "test": "arcade/tests/e2e/history-edit.spec.ts",
     "match": "切换工位仅显示当前游戏的任务，返回后找回该工位的草稿",
-    "check": "往返切换工位"
+    "check": "往返切换工位",
+    "test_line": 128
   },
   {
     "story": "US-03",
@@ -33,7 +35,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/e2e/create-progress.spec.ts",
     "match": "创作进度合并后台复验，完成后显示结果和试玩入口",
-    "check": "创作进度与结果入口"
+    "check": "创作进度与结果入口",
+    "test_line": 11
   },
   {
     "story": "US-04",
@@ -45,7 +48,8 @@
     "code": "arcade/apps/web/src/crew.tsx",
     "test": "arcade/tests/e2e/history-edit.spec.ts",
     "match": "试玩记录按轮次展示失败与复验，切换截图时保留原轮次",
-    "check": "失败与复验截图"
+    "check": "失败与复验截图",
+    "test_line": 64
   },
   {
     "story": "US-05",
@@ -57,7 +61,8 @@
     "code": "arcade/apps/api/src/assets.ts",
     "test": "arcade/tests/e2e/interaction-design.spec.ts",
     "match": "创作灵感、附件校验与预览、草稿恢复和输入法快捷键",
-    "check": "规则附件与预览"
+    "check": "规则附件与预览",
+    "test_line": 59
   },
   {
     "story": "US-06",
@@ -69,7 +74,8 @@
     "code": "arcade/apps/worker/src/harness.ts",
     "test": "arcade/tests/unit/runtime.test.ts",
     "match": "清单必须匹配候选文件、固定版本及原始字节摘要",
-    "check": "版本清单与摘要"
+    "check": "版本清单与摘要",
+    "test_line": 40
   },
   {
     "story": "US-07",
@@ -81,7 +87,8 @@
     "code": "internal/control/scheduling.go",
     "test": "internal/control/scheduling_test.go",
     "match": "TestModelBoundarySuspendsAtSafePointAndRestoresFiles",
-    "check": "等待与文件恢复"
+    "check": "等待与文件恢复",
+    "test_line": 19
   },
   {
     "story": "US-08",
@@ -93,7 +100,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/integration/history.test.mjs",
     "match": "从回复继续包含该回复，编辑第一条要求回到空起点",
-    "check": "从原回复继续"
+    "check": "从原回复继续",
+    "test_line": 175
   },
   {
     "story": "US-09",
@@ -105,7 +113,8 @@
     "code": "internal/control/execution_slots.go",
     "test": "internal/control/execution_slots_test.go",
     "match": "TestExecutionSlotsResumeCannotOverbook",
-    "check": "恢复准入"
+    "check": "恢复准入",
+    "test_line": 96
   },
   {
     "story": "US-10",
@@ -117,7 +126,8 @@
     "code": "arcade/apps/web/src/crew-state.ts",
     "test": "arcade/tests/e2e/create-progress.spec.ts",
     "match": "创作进度合并后台复验，完成后显示结果和试玩入口",
-    "check": "任务阶段与反馈"
+    "check": "任务阶段与反馈",
+    "test_line": 11
   },
   {
     "story": "US-11",
@@ -129,7 +139,8 @@
     "code": "arcade/apps/web/src/create.tsx",
     "test": "arcade/tests/e2e/history-edit.spec.ts",
     "match": "历史编辑恢复原文与附件，跨导航和刷新保留，取消还原未发送草稿",
-    "check": "刷新找回草稿"
+    "check": "刷新找回草稿",
+    "test_line": 161
   },
   {
     "story": "US-12",
@@ -141,7 +152,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/scripts/smoke-live.mjs",
     "match": "idempotent.jobId !== accepted.jobId",
-    "check": "重复提交回执"
+    "check": "重复提交回执",
+    "test_line": 68
   },
   {
     "story": "US-13",
@@ -153,7 +165,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/integration/history.test.mjs",
     "match": "失败或取消后重试继承分支起点与上下文",
-    "check": "失败后按原分支重试"
+    "check": "失败后按原分支重试",
+    "test_line": 153
   },
   {
     "story": "US-14",
@@ -165,7 +178,8 @@
     "code": "internal/control/execution_slots.go",
     "test": "internal/control/execution_slots_test.go",
     "match": "TestExecutionSlotsThreeWorkstationsTwoSlots",
-    "check": "工位和占用数量"
+    "check": "工位和占用数量",
+    "test_line": 140
   },
   {
     "story": "US-15",
@@ -177,7 +191,8 @@
     "code": "bench/analysis/storage.py",
     "test": "tests/tooling/test_storage_analysis.py",
     "match": "test_cleanup_retains_autonomous_tags_absent_from_runner_suspend_events",
-    "check": "存储计量与缺测"
+    "check": "存储用量与缺测（部分）",
+    "test_line": 21
   },
   {
     "story": "US-16",
@@ -189,7 +204,8 @@
     "code": "internal/control/scheduler_v2.go",
     "test": "internal/control/scheduler_v2_test.go",
     "match": "TestV2KnownCostProtectsKeepAndSelectsEarliestSafeRelease",
-    "check": "策略成本判断"
+    "check": "策略成本判断",
+    "test_line": 45
   },
   {
     "story": "US-17",
@@ -201,7 +217,8 @@
     "code": "internal/control/execution_slots.go",
     "test": "internal/control/execution_slots_test.go",
     "match": "TestExecutionSlotsConcurrentAdmissionAndRestart",
-    "check": "容量约束与重启"
+    "check": "容量约束与重启",
+    "test_line": 31
   },
   {
     "story": "US-18",
@@ -213,7 +230,8 @@
     "code": "arcade/apps/api/src/play.ts",
     "test": "arcade/scripts/smoke-live.mjs",
     "match": "replay.revision !== published.revision",
-    "check": "重复发布回执"
+    "check": "重复发布回执",
+    "test_line": 111
   },
   {
     "story": "US-19",
@@ -225,7 +243,8 @@
     "code": "bench/analysis/scale.py",
     "test": "tests/tooling/test_scale_analysis.py",
     "match": "test_joint_acceptance_uses_total_reservation_and_interactive_tail",
-    "check": "联合验收判据"
+    "check": "联合验收判据",
+    "test_line": 71
   },
   {
     "story": "US-20",
@@ -237,7 +256,8 @@
     "code": "arcade/apps/api/src/seed.ts",
     "test": "arcade/tests/unit/runtime.test.ts",
     "match": "课程样例清单、生成来源与导入的不可变文件逐项匹配",
-    "check": "留存作品导入"
+    "check": "留存作品导入",
+    "test_line": 13
   },
   {
     "story": "US-21",
@@ -249,7 +269,8 @@
     "code": "arcade/apps/web/src/scene.tsx",
     "test": "arcade/tests/e2e/interaction-design.spec.ts",
     "match": "320px 窄屏和减少动态效果设置下的大厅、登录及试玩",
-    "check": "窄屏回归，实地试用另计"
+    "check": "窄屏回归，实地试用另计",
+    "test_line": 119
   },
   {
     "story": "US-22",
@@ -261,7 +282,8 @@
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/e2e/create-progress.spec.ts",
     "match": "创作进度合并后台复验，完成后显示结果和试玩入口",
-    "check": "阶段事件回查"
+    "check": "阶段事件回查",
+    "test_line": 11
   },
   {
     "story": "US-23",
@@ -273,7 +295,8 @@
     "code": "arcade/apps/api/src/auth.ts",
     "test": "arcade/tests/e2e/access.spec.ts",
     "match": "真实净化 PNG、拦截非法文件与隔离账户私有素材",
-    "check": "账户素材隔离"
+    "check": "账户素材隔离",
+    "test_line": 11
   },
   {
     "story": "US-24",
@@ -285,7 +308,8 @@
     "code": "arcade/apps/worker/src/job-state.ts",
     "test": "arcade/tests/integration/history.test.mjs",
     "match": "失败或取消后重试继承分支起点与上下文",
-    "check": "失败重试与起点保留"
+    "check": "失败重试与起点保留",
+    "test_line": 153
   },
   {
     "story": "US-25",
@@ -297,7 +321,8 @@
     "code": "arcade/apps/web/src/index.tsx",
     "test": "arcade/tests/e2e/interaction-design.spec.ts",
     "match": "从工位链接进入时，两处登录入口都返回指定游戏与历史任务",
-    "check": "登录时保留工位"
+    "check": "登录时保留工位",
+    "test_line": 136
   },
   {
     "story": "US-26",
@@ -305,11 +330,12 @@
     "scope": "M1",
     "requirement": "FR-11",
     "use_case": "UC-19",
-    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "commit": "1cfed2d289e8c88e9a89ec6228b955efb9e28428",
     "code": "arcade/apps/web/src/lobby.tsx",
     "test": "arcade/tests/e2e/workshop.spec.ts",
     "match": "从热玩榜打开公开作品，作者页可返回，海报可下载，匿名用户登录保留作品入口",
-    "check": "热玩、作者与分享"
+    "check": "热玩、作者与分享",
+    "test_line": 10
   },
   {
     "story": "US-27",
@@ -317,11 +343,12 @@
     "scope": "M1",
     "requirement": "FR-12",
     "use_case": "UC-20",
-    "commit": "bf8711b311115d8463acad5f159f03b7dd464587",
+    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
     "code": "arcade/apps/web/src/scene.tsx",
     "test": "arcade/tests/e2e/play.spec.ts",
     "match": "触屏试玩点亮星港，轻触中央得分后能重开",
-    "check": "触屏试玩、得分与重开"
+    "check": "触屏试玩、得分与重开",
+    "test_line": 189
   },
   {
     "story": "US-28",
@@ -329,11 +356,12 @@
     "scope": "M2",
     "requirement": "FR-13",
     "use_case": "UC-21",
-    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "commit": "1cfed2d289e8c88e9a89ec6228b955efb9e28428",
     "code": "arcade/apps/api/src/jobs.ts",
     "test": "arcade/tests/integration/workshop.test.mjs",
     "match": "同一改编请求只创建一份新稿，不带原作对话、设计记录或私有附件",
-    "check": "改编受理、重放与归属"
+    "check": "改编受理、重放与归属",
+    "test_line": 197
   },
   {
     "story": "US-29",
@@ -341,11 +369,12 @@
     "scope": "M2",
     "requirement": "FR-14",
     "use_case": "UC-22",
-    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "commit": "df8aac338516d3a963a589d561a13c43353bd5e4",
     "code": "arcade/apps/worker/src/intent.ts",
-    "test": "arcade/tests/worker/workshop.test.mjs",
-    "match": "按语义分开飞船、无人机与六颗水晶，在真实可玩配置中核对",
-    "check": "角色与规则核对"
+    "test": "arcade/tests/worker/studio.test.mjs",
+    "match": "附件指定每次只有一座待激活时，点击后序和已点亮的信标均不得分",
+    "check": "乱序、重复点击与按序得分",
+    "test_line": 104
   },
   {
     "story": "US-30",
@@ -353,10 +382,11 @@
     "scope": "M2",
     "requirement": "FR-15",
     "use_case": "UC-23",
-    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "commit": "1cfed2d289e8c88e9a89ec6228b955efb9e28428",
     "code": "arcade/apps/web/src/workshop.tsx",
     "test": "arcade/tests/e2e/workshop.spec.ts",
     "match": "真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草稿且保存只提交差异",
-    "check": "预览、对比、恢复与另存"
+    "check": "预览、对比、恢复与另存",
+    "test_line": 58
   }
 ]
