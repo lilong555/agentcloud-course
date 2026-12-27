@@ -178,7 +178,15 @@ export function studioTools(
         plan.wanted ? direction : details,
         (art) => {
           let { world } = art;
-          const { hint, detail } = art;
+          const { detail } = art;
+          const hint =
+            plan.rule === 'targets' && plan.wanted?.order
+              ? spec.controls[0].hint +
+                ' · 限时 ' +
+                plan.settings.duration +
+                ' 秒' +
+                (plan.settings.penalty ? ' · 点错扣 ' + plan.settings.penalty + ' 秒' : '')
+              : art.hint;
           if ('motifs' in art) {
             const chosen = direction.parse(art);
             plan.settings.motifs = Array.from(

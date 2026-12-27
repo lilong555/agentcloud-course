@@ -8,6 +8,7 @@ import { gameSpecSchema, gameplayTestSchema } from '@arcadeforge/contracts';
 import { validateEditable } from '@arcadeforge/runtime';
 import { customPlanTool, planTool, layout, timedRoute } from '../../apps/worker/dist/studio-plan.js';
 import { studioTools } from '../../apps/worker/dist/studio.js';
+import { describeLevel, readLevel } from '../../apps/worker/dist/workshop.js';
 import { bad, ok, workspaceTools } from '../../apps/worker/dist/tools.js';
 import * as rules from '../../examples/studio/rules.js';
 
@@ -99,6 +100,79 @@ function gameFor({ rule, settings }, dimensions = viewport, frameMs = 16, make =
   }
   return { state, step };
 }
+
+test('附件指定每次只有一座待激活时，点击后序和已点亮的信标均不得分', async () => {
+  const prompt = '点击六座信标。每次只有一座处于待激活状态。最先待激活的在正中心，点空不扣分。';
+  const level = {
+    ...intro,
+    summary: '任意点击',
+    object: 'beacon',
+    duration: 20,
+    penalty: 2,
+    order: 'any',
+    points: [
+      { x: 200, y: 150 },
+      { x: 400, y: 260 },
+      { x: 600, y: 150 },
+      { x: 200, y: 370 },
+      { x: 600, y: 370 },
+      { x: 400, y: 120 },
+    ],
+  };
+  async function design(message) {
+    let result;
+    const answer = await planTool(
+      'targets',
+      (spec, plan) => {
+        result = { spec, plan };
+        return ok('完成');
+      },
+      undefined,
+      message,
+    ).invoke(level);
+    assert.ok(answer.ok, answer.summary);
+    return result;
+  }
+  const { spec, plan } = await design(prompt);
+  assert.equal(plan.settings.order, 'sequence');
+  assert.equal(plan.settings.penalty, 0);
+  assert.deepEqual(plan.settings.points[0], { x: 400, y: 260 });
+  assert.deepEqual(plan.settings.points[1], { x: 200, y: 150 });
+  assert.match(spec.controls[0].hint, /依次/);
+  assert.doesNotMatch(spec.summary, /任意/);
+  const files = new Map();
+  const [paint] = studioTools(files, spec, () => ok('完成'), plan);
+  const result = await paint.invoke({ world: 'valley', hint: '任意点击', tint: 'night', motifs: ['moon'], detail: '' });
+  assert.ok(result.ok, result.summary);
+  const { settings } = readLevel(files);
+  assert.match(settings.hint, /依次.*20 秒/);
+  const checks = describeLevel(files, plan.adjusted, plan.wanted).requirements;
+  assert.equal(checks.find((c) => c.label === '点击顺序').state, 'adjusted');
+  for (let run = 0; run < 2; run++) {
+    const { state, step } = gameFor({ rule: 'targets', settings });
+    const click = (i) => step({ kind: 'pointer_click', ...settings.points[i] });
+    click(1);
+    assert.equal(state.score, 0);
+    click(0);
+    click(0);
+    click(2);
+    assert.equal(state.score, 1);
+    for (let i = 1; i < 6; i++) click(i);
+    assert.deepEqual(state, { score: 6, won: true });
+  }
+  const free = await design('六座信标，顺序不限。');
+  const { state, step } = gameFor(free.plan);
+  step({ kind: 'pointer_click', ...level.points[1] });
+  assert.equal(state.score, 1);
+  const relay = await design('每次只显示一个目标，点中后换位置。第一个目标在正中心，点中六次通关。');
+  assert.equal(relay.plan.settings.order, 'relay');
+  assert.equal(relay.plan.wanted.hits, 6);
+  assert.deepEqual(relay.plan.settings.points[0], { x: 400, y: 260 });
+  assert.equal((await design('点击一个目标，点中后换个位置，点中六次通关。')).plan.wanted.hits, 6);
+  assert.equal((await design('只有六座信标，请逐个激活。')).plan.wanted.hits, 6);
+  const untouched = await design('背景里只有一座山，只显示一颗月亮，点击六座信标。');
+  assert.equal(untouched.plan.wanted.order, undefined);
+});
 
 test('射速和出场间隔匹配时，连续跟随敌机可以完成二十次击落', async () => {
   const { plan } = await planFor('shooter', {
