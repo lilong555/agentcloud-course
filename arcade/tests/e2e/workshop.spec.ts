@@ -73,7 +73,7 @@ test('真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草
       '\'><link rel="stylesheet" href="style.css"><main id="stage"><canvas id="game" tabindex="0"></canvas><div id="hud"><span id="hud-title"></span><span id="hud-body"></span><span id="hud-score"></span><span id="hud-hint"></span></div><button id="sound"></button></main><script type="module" src="./runtime-sdk.js"></script>',
     'runtime-sdk.js': sdk,
     'game.js':
-      'export function createGame(sdk){const c=sdk.canvas;return {update(){},render(){c.dataset.rate=String(sdk.tuning?.rate??7)},dispose(){c.dataset.closes=String(Number(c.dataset.closes||0)+1)}}}',
+      'export function createGame(sdk){const c=sdk.canvas;return {update(){},render(){c.dataset.rate=String(sdk.tuning?.rate??7);c.dataset.title=sdk.tuning?.title??"射击"},dispose(){c.dataset.closes=String(Number(c.dataset.closes||0)+1)}}}',
     'cover.png': 'png',
   };
   const manifest = JSON.stringify({
@@ -140,7 +140,10 @@ test('真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草
             versionNo: 1,
             status: 'ready',
             gameSpec: { title: '射击' },
-            workshop: { kind: 'shooter', values: { rate: 7, goal: 10, player: 'fighter', enemy: 'drone' } },
+            workshop: {
+              kind: 'shooter',
+              values: { title: '射击', rate: 7, goal: 10, player: 'fighter', enemy: 'drone' },
+            },
           },
         ],
       },
@@ -171,9 +174,13 @@ test('真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草
   await expect(canvas).toHaveAttribute('data-closes', '2');
   await page.getByRole('button', { name: '看调整效果' }).click();
   await expect(canvas).toHaveAttribute('data-rate', '13');
+  await page.getByLabel('开场标题').fill('星港 · 夜航');
+  await expect(canvas).toHaveAttribute('data-title', '星港 · 夜航');
+  await expect(page.locator('.project-title h1')).toHaveText('星港 · 夜航');
   expect(entries).toBe(1);
   await page.reload();
   await expect(canvas).toHaveAttribute('data-rate', '13');
+  await expect(canvas).toHaveAttribute('data-title', '星港 · 夜航');
   await page.locator('.tune-save').click();
   await expect(page.getByRole('alert')).toHaveText('暂时无法保存');
   expect(requests).toHaveLength(1);
@@ -182,9 +189,10 @@ test('真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草
     baseVersionId: versionId,
     assets: [],
     message: '',
-    studio: { mode: 'tune', changes: { rate: 13 } },
+    studio: { mode: 'tune', changes: { title: '星港 · 夜航', rate: 13 } },
   });
   await page.getByRole('button', { name: '恢复原稿' }).click();
+  await expect(canvas).toHaveAttribute('data-title', '射击');
   await expect(canvas).toHaveAttribute('data-rate', '7');
   await page.getByRole('button', { name: '回到对话' }).click();
   await expect(page.locator('textarea[name=message]')).toHaveValue('另一个想法');

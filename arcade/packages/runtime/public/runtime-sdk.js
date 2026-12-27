@@ -109,8 +109,12 @@ function enablePreview(create, sdk) {
       || d.gameId !== gameId || d.versionId !== versionId || d.loadId !== loadId || !Number.isSafeInteger(d.revision)
       || d.revision <= latest || !d.values || typeof d.values !== 'object') return;
     const pairs = Object.entries(d.values);
-    if (pairs.length > 20 || pairs.some(([k,v])=>!(/^[a-z][A-Za-z]{0,24}$/).test(k) || k==='constructor' ||
-      !(Number.isFinite(v) || typeof v === 'string' && /^[a-zA-Z0-9_-]{1,25}$/.test(v)))) return;
+    if (pairs.length > 20 || pairs.some(([k,v])=>{
+      if (k === 'title') return typeof v !== 'string' || !v.length || v.length > 24 || v.trim() !== v ||
+        /[\p{Cc}\p{Cs}\u2028\u2029]/u.test(v);
+      return !(/^[a-z][A-Za-z]{0,24}$/).test(k) || k==='constructor' ||
+        !(Number.isFinite(v) || typeof v === 'string' && /^[a-zA-Z0-9_-]{1,25}$/.test(v));
+    })) return;
     latest = d.revision;
     try {
       cancelAnimationFrame(frame);

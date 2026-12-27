@@ -10,9 +10,10 @@
 .tune-row { min-height:58px; display:grid; align-items:center; grid-template-columns:minmax(80px,.85fr) minmax(60px,1fr) minmax(86px,auto);
   gap:10px; border-top:1px solid var(--border); padding:8px 0; font-size:14px; }
 .tune-row label { gap:0; font-size:inherit; display:grid; }
-.tune-row label small { font-weight:400; font-size:12px; }
+.tune-row label small { font-weight:400; font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .tune-row[data-changed] label { color:var(--gold); }
-.tune-row select { grid-column:2/-1; background:#10152e; font-size:14px; min-height:42px; }
+.tune-row select, .tune-row input[type=text] { grid-column:2/-1; min-width:0; background:#10152e; font-size:14px; min-height:42px; }
+.tune-row input[type=text] { font-size:16px; }
 .tune-row input[type=range] { appearance:auto; min-width:0; width:100%; min-height:36px; accent-color:var(--brand); padding:0; margin:0; cursor:ew-resize; box-shadow:none; }
 .tune-row output { color:var(--brand); text-align:right; font:650 14px/1.5 system-ui; font-variant-numeric:tabular-nums; }
 .tune-panel footer { padding:12px var(--studio-inset) var(--studio-inset); background:#11163088; border-top:1px solid var(--border); border-radius:0 0 15px 15px; }

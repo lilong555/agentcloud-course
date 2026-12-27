@@ -517,7 +517,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
   return <main id="main-content" tabIndex={-1} className="shell create-page">
     <header className="create-heading">
       <div className="project-title">
-        <h1>{ready?.gameSpec?.title || (game?.status === 'published' ? game.title : gameId ? '创作台' : '新建游戏')}</h1>
+        <h1>{tuning.values?.title || ready?.gameSpec?.title || (game?.status === 'published' ? game.title : gameId ? '创作台' : '新建游戏')}</h1>
         {ready && <span className="project-badge" data-public={ready === publicVersion}>
           {ready === publicVersion ? '已发布' : '草稿'} v{ready.versionNo}
         </span>}

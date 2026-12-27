@@ -50,6 +50,7 @@ export function Scene({ access, gameId, fullscreenBack, tuning, renew }: { acces
   const renewal=useRef(renew);
   renewal.current=renew;
   const pendingTune=useRef({revision:0,started:0,loadId:''});
+  const lastTitle=useRef<string | undefined>(undefined);
   const [applied,setApplied]=useState('');
   const signature=tuning?JSON.stringify(tuning):'{}';
   useEffect(()=>{
@@ -61,7 +62,10 @@ export function Scene({ access, gameId, fullscreenBack, tuning, renew }: { acces
     pendingTune.current={revision,started:performance.now(),loadId:id};
     setApplied('正在应用调整…');
     const timer=setTimeout(()=>{
-      target.postMessage({type:'STUDIO_TUNE',gameId,versionId:access.versionId,loadId:id,revision,values:JSON.parse(signature),start:true},'*');
+      const values: DialValues = JSON.parse(signature);
+      const start = values.title === lastTitle.current;
+      lastTitle.current = values.title;
+      target.postMessage({type:'STUDIO_TUNE',gameId,versionId:access.versionId,loadId:id,revision,values,start},'*');
     },90);
     const slow=setTimeout(()=>setApplied(current=>current==='正在应用调整…'?'未收到预览，请重新开始':current),3500);
     return ()=>{clearTimeout(timer);clearTimeout(slow);};

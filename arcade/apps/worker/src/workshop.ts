@@ -7,6 +7,7 @@ import {
   gameSpecSchema,
   levelTypes,
   looks,
+  openingTitle,
   regions,
   validChanges,
   worlds,
@@ -66,6 +67,7 @@ export function readLevel(files: ReadonlyMap<string, Buffer>): Source | undefine
     const value = settings[key];
     if (
       value === undefined ||
+      (key === 'title' && !openingTitle.safeParse(value).success) ||
       (key === 'duration' && value === 0) ||
       (key === 'object' && value === 'uploaded') ||
       (key === 'hazard' && value === 'pit') ||
@@ -307,6 +309,7 @@ export function tune(files: Files, spec: GameSpec, changes: DialValues): GameSpe
     '。';
   const next = gameSpecSchema.parse({
     ...spec,
+    title: changes.title ?? spec.title,
     winCondition,
     loseCondition,
     summary,

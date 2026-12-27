@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { controlsFor, dialLabel, levelTypes, validChanges } from '@arcadeforge/contracts';
+import { controlsFor, dialLabel, levelTypes, openingTitle, validChanges } from '@arcadeforge/contracts';
 import type { DialKey, DialValues, RequirementCheck, Workshop } from '@arcadeforge/contracts';
 import { Icon } from './icons.js';
 import { readSession, writeSession } from './create-session.js';
@@ -113,6 +113,50 @@ export function RuleList({ version, previous }: { version: Source; previous?: So
   );
 }
 
+function TitleField({
+  value,
+  disabled,
+  change,
+}: {
+  value: string;
+  disabled: boolean;
+  change: (title: string) => void;
+}) {
+  const [text, setText] = useState<string>();
+  const composing = useRef(false);
+  function edit(raw: string) {
+    setText(raw);
+    const name = raw.trim();
+    if (!composing.current && openingTitle.safeParse(name).success) change(name);
+  }
+  return (
+    <input
+      type="text"
+      name="title"
+      id="dial-title"
+      autoComplete="off"
+      maxLength={24}
+      disabled={disabled}
+      value={text ?? value}
+      onChange={(e) => edit(e.target.value)}
+      onCompositionStart={() => {
+        composing.current = true;
+      }}
+      onCompositionEnd={(e) => {
+        composing.current = false;
+        edit(e.currentTarget.value);
+      }}
+      onBlur={() => {
+        composing.current = false;
+        setText(undefined);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 export function TunePanel({
   tuning,
   version,
@@ -179,7 +223,9 @@ export function TunePanel({
                   {label}
                   {changed && <small>原为 {dialLabel(key, base)}</small>}
                 </label>
-                {'choices' in field ? (
+                {'text' in field ? (
+                  <TitleField value={String(value)} disabled={busy} change={(name) => change(key, name)} />
+                ) : 'choices' in field ? (
                   <select
                     id={testId}
                     name={key}

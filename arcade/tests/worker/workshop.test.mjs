@@ -58,6 +58,7 @@ test('按语义分开飞船、无人机与六颗水晶，在真实可玩配置�
   const { files, spec, plan } = await game();
   const { workshop, requirements } = describeLevel(files, plan.adjusted, plan.wanted);
   assert.deepEqual(workshop.values, {
+    title: '云海巡游',
     player: 'fighter',
     hazard: 'drone',
     prize: 'gem',
@@ -94,7 +95,10 @@ test('同一版本仅能修改其支持的参数，校验无效时保留源码�
     { prize: 'fighter' },
     { world: 'unknown' },
     { waves: 4 },
-    { title: '私改' },
+    { title: ' ' },
+    { title: '两\n行' },
+    { title: '过长'.repeat(13) },
+    { title: '尾部空格 ' },
   ]) {
     assert.throws(() => tune(files, spec, changes), { code: 'invalid_dials' });
     assert.equal(original, files.get('game.js'));
@@ -104,6 +108,9 @@ test('同一版本仅能修改其支持的参数，校验无效时保留源码�
   assert.deepEqual(spec.testActions, updated.testActions);
   assert.equal(readLevel(files).settings.player, 'bunny');
   assert.equal(readLevel(files).settings.goal, 9);
+  const renamed = tune(files, updated, { title: '云海 · “星”旅行' });
+  assert.equal(renamed.title, '云海 · “星”旅行');
+  assert.equal(readLevel(files).settings.title, renamed.title);
   assert.ok(validateEditable(files, { checkSceneControls: true }).passed);
   files.set(
     'game.js',
@@ -219,6 +226,7 @@ test('3D 任务使用原创建模和战斗模块，切换战场不改写共享�
   assert.ok(outcome.ok, outcome.summary);
   const { files, spec } = await buildArena(mission);
   assert.deepEqual(readLevel(files).workshop.values, {
+    title: '寒霜哨站',
     waves: 2,
     squad: 4,
     armor: 120,

@@ -226,11 +226,14 @@ test('创作工位的发布许可、独立副本、榜单和可编辑版本', as
     for (const changes of [{ waves: 10 }, { waves: 3 }, { player: 'fighter' }, { squad: 7 }, { region: 'invalid' }]) {
       assert.equal((await call(reader, 'jobs', save(changes))).statusCode, 400);
     }
-    const edit = await call(reader, 'jobs', save({ region: 'glacier', troops: 'drones', waves: 2 }));
+    const edit = await call(reader, 'jobs', save({ title: '雪谷巡逻', region: 'glacier', troops: 'drones', waves: 2 }));
     assert.equal(edit.statusCode, 202);
     assert.equal((await execute(edit.json())).status, 'succeeded');
     const { versions } = (await call(reader, 'games/' + data.gameId + '/versions')).json();
     assert.equal(versions[0].workshop.values.region, 'glacier');
+    assert.equal(versions[0].workshop.values.title, '雪谷巡逻');
+    assert.equal(versions[0].gameSpec.title, '雪谷巡逻');
+    assert.notEqual(versions[1].gameSpec.title, '雪谷巡逻');
     assert.equal(versions[1].workshop.values.region, 'canyon');
     assert.equal(versions[0].baseVersionId, versions[1].id);
     assert.equal(verified, 2);

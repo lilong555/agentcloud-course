@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { GameSpec } from '@arcadeforge/contracts';
+import type { GameSpec, Workshop } from '@arcadeforge/contracts';
 import { api, ApiError, post, problem } from './api.js';
 import type { Game } from './api.js';
 import { Icon } from './icons.js';
 
 export interface PublicationTarget {
   game: Game;
-  version: { id: string; versionNo: number; gameSpec: GameSpec | null };
+  version: { id: string; versionNo: number; gameSpec: GameSpec | null; workshop?: Workshop | null };
   publicNumber?: number;
 }
 
@@ -122,6 +122,7 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
     <form id="publication-form" onSubmit={event => void publish(event)} aria-busy={sending}>
       <label>游戏标题<input ref={formTitle} name="title" autoComplete="off" required maxLength={100} readOnly={sending || Boolean(pending)}
         defaultValue={update ? game.title : version.gameSpec?.title ?? game.title} /></label>
+      {version.workshop?.values.title && <small className="publish-source">此处填写大厅展示名。游戏开场显示「{version.workshop.values.title}」。</small>}
       <label>简介<textarea name="description" autoComplete="off" rows={3} required maxLength={500} readOnly={sending || Boolean(pending)}
         defaultValue={update ? game.description : version.gameSpec?.summary ?? game.description} /></label>
       <label>标签（用逗号分隔）<input name="tags" autoComplete="off" readOnly={sending || Boolean(pending)}

@@ -62,8 +62,15 @@ export const levelTypes = {
 } as const;
 
 const number = (low: number, high: number) => z.int().min(low).max(high);
+export const openingTitle = z
+  .string()
+  .min(1)
+  .max(24)
+  .regex(/^[^\p{Cc}\p{Cs}\u2028\u2029]+$/u)
+  .refine((s) => s.trim() === s, '请去掉标题首尾的空格');
 export const dialSchema = z
   .strictObject({
+    title: openingTitle,
     look: z.enum(looksKeys(looks)),
     world: z.enum(looksKeys(worlds)),
     region: z.enum(looksKeys(regions)),
@@ -121,6 +128,7 @@ export const studioActionSchema = z.discriminatedUnion('mode', [
 
 export type Dial = { label: string; key: DialKey } & (
   | { choices: Readonly<Record<string, string>> }
+  | { text: true }
   | { min: number; max: number; unit: string; step: number }
 );
 const range = (key: DialKey, label: string, min: number, max: number, unit: string, step = 1): Dial => ({
@@ -136,6 +144,7 @@ const choice = (key: DialKey, label: string, choices: Readonly<Record<string, st
   label,
   choices,
 });
+const title: Dial = { key: 'title', label: '开场标题', text: true };
 const visual = [choice('look', '画风', looks), choice('world', '场景', worlds)];
 const time = range('duration', '限时', 3, 600, '秒');
 const count = range('goal', '目标', 1, 100, '个');
@@ -184,11 +193,11 @@ const fields: Record<LevelType, Dial[]> = {
 };
 export function controlsFor(workshop: Workshop) {
   const { kind, values } = workshop;
-  return [...fields[kind], ...(kind === 'arena' ? [] : visual)].filter((c) => values[c.key] !== undefined);
+  return [title, ...fields[kind], ...(kind === 'arena' ? [] : visual)].filter((c) => values[c.key] !== undefined);
 }
 export function dialLabel(key: DialKey, value: string | number) {
   const field = [...Object.values(fields).flat(), ...visual].find((f) => f.key === key);
-  if (!field) return String(value);
+  if (!field || 'text' in field) return String(value);
   return 'choices' in field ? (field.choices[value] ?? String(value)) : String(value) + ' ' + field.unit;
 }
 export function validChanges(base: Workshop, patch: DialValues) {
@@ -201,7 +210,11 @@ export function validChanges(base: Workshop, patch: DialValues) {
     allowed.some(
       (f) =>
         f.key === key &&
-        ('choices' in f ? Object.hasOwn(f.choices, String(v)) : typeof v === 'number' && v >= f.min && v <= f.max),
+        ('text' in f
+          ? typeof v === 'string'
+          : 'choices' in f
+            ? Object.hasOwn(f.choices, String(v))
+            : typeof v === 'number' && v >= f.min && v <= f.max),
     ),
   );
 }
