@@ -151,6 +151,7 @@ test('减少动态效果使用当前片段稳定末态，保留键盘操作', as
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { dialog, slider, film } = await workspace(page, () => ({ status: 'ready', clips: records(), errorCode: null }));
   await expect(slider).toBeEnabled();
+  await expect(dialog.locator('hyperframes-player')).toHaveAttribute('assets-loading-ui', 'none');
   await dialog.getByRole('button', { name: '暂停', exact: true }).click();
   await slider.fill('3');
   const actor = await actorAtThreeSeconds(film, 'member');
