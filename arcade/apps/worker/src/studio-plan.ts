@@ -4,7 +4,7 @@ import type { AgentToolResult, GameSpec, TestAction } from '@arcadeforge/contrac
 import { bad, designTool, tool } from './tools.js';
 import type { Tool } from './tools.js';
 import { collector } from '../../../examples/studio/rules/collector.js';
-import { requested, requireFields } from './intent.js';
+import { requested, requireFields, targetLabels } from './intent.js';
 
 export const interactionGuide = `优先匹配玩法，题材、装饰、背景动效、画风、尺寸可自由发挥。
 targets：限时点击固定目标，如点亮灯塔、信标，每个命中得 1 分，错点保留进度或扣时间。
@@ -125,6 +125,7 @@ const goal = z.int().min(1).max(100);
 const lives = z.int().min(1).max(20);
 const speed = z.int().min(40).max(650).describe('Pixels per second');
 const point = z.strictObject({ x: z.number().nonnegative(), y: z.number().nonnegative() });
+const minTargetGap = 0.12;
 const bricksSchema = z.strictObject({
   ...common,
   rowsCount: z.int().min(1).max(7),
@@ -427,8 +428,14 @@ export function planTool(
     const adjusted = requireFields(data, wanted, Object.keys(data));
     if ('points' in data && wanted.hits && data.points.length !== wanted.hits)
       return bad('target_count', '请按要求安排 ' + wanted.hits + ' 个目标位置。');
-    if ('points' in data && /第(?:一|1)[^，。]{0,7}(正中央|正中心|画面中心)/.test(request)) {
-      data.points[0] = { x: data.viewport.width / 2, y: data.viewport.height / 2 };
+    if ('points' in data && wanted.firstAtCenter) {
+      const x = data.viewport.width / 2,
+        y = data.viewport.height / 2;
+      const gap = Math.min(data.viewport.width, data.viewport.height) * minTargetGap;
+      // Keep an existing center target and move the displaced target to its old slot.
+      const existing = data.points.findIndex((p) => Math.hypot(p.x - x, p.y - y) < gap);
+      if (existing > 0) data.points[existing] = data.points[0];
+      data.points[0] = { x, y };
     }
     if (
       ('points' in data && (data.penalty > 10 || data.duration < 3 || data.duration > 600)) ||
@@ -505,7 +512,9 @@ export function planTool(
     } else if ('points' in data) {
       if (
         data.points.some(outside) ||
-        data.points.some((a, i) => data.points.some((b, j) => j < i && Math.hypot(a.x - b.x, a.y - b.y) < u * 0.12))
+        data.points.some((a, i) =>
+          data.points.some((b, j) => j < i && Math.hypot(a.x - b.x, a.y - b.y) < u * minTargetGap),
+        )
       ) {
         return bad('target_layout', '请在画布中间 15% 至 90% 高度安排目标，中心间距至少为短边的 12%。');
       }
@@ -514,12 +523,7 @@ export function planTool(
       genre = '点击';
       winCondition = '激活全部 ' + data.points.length + ' 个目标';
       loseCondition = data.duration + ' 秒内未完成';
-      hint =
-        data.order === 'sequence'
-          ? '按顺序点亮目标'
-          : data.order === 'relay'
-            ? '点击目标，再找到它的新位置'
-            : '点击目标';
+      hint = targetLabels[data.order];
     } else if ('sequence' in data) {
       const { pads, rounds, beatMs } = data;
       if (data.sequence.length < rounds) return bad('missing_beat', '最终序列需要 ' + rounds + ' 个编号。');
@@ -667,14 +671,18 @@ export function planTool(
       );
     }
     if (!testActions.some((a) => a.kind === 'expect_game_over')) testActions.push({ kind: 'expect_score', minimum: 1 });
+    const resolvedSummary =
+      'points' in data && adjusted.includes('order')
+        ? hint + '，' + data.duration + ' 秒内激活全部 ' + data.points.length + ' 个目标获胜。'
+        : summary;
     const candidate = gameSpecSchema.safeParse({
       title,
-      summary,
+      summary: resolvedSummary,
       artDirection,
       viewport,
       genre,
       objective: winCondition,
-      gameplayLoop: summary,
+      gameplayLoop: resolvedSummary,
       winCondition,
       loseCondition,
       controls: [...(keys.length ? [{ kind: 'keyboard', keys, hint: keyboardHint }] : []), { kind: 'pointer', hint }],

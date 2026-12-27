@@ -86,6 +86,29 @@ export function wantsArena(text: string) {
   );
 }
 
+export const targetLabels = {
+  any: '任意顺序点击目标',
+  sequence: '跟随光圈依次点击',
+  relay: '点击目标，再找到它的新位置',
+} as const;
+function targetOrder(text: string): keyof typeof targetLabels | undefined {
+  if (/任意顺序|顺序不限|不分先后|无序|(?:无需|不用|不必)按顺序|先点哪个都/.test(text)) return 'any';
+  if (
+    /只(?:显示|出现|展示)(?:一|1)(?:个|座|盏|枚|颗|只)(?:目标|信标|灯塔|花灯|灯笼|气球|水晶|星星|金币|云朵)|(?:点中|击中|点亮|点击成功)后(?:就|再|会)?(?:换|移到|移动到)(?:个|一个|另一个|新)?位置/.test(
+      text,
+    )
+  )
+    return 'relay';
+  if (
+    /按顺序|顺序点|依次(?:点|激活)|按编号(?:依次)?(?:点|激活)|逐个激活/.test(text) ||
+    /(?:仅有|只有|只允许)(?:一|1)(?:个|座|盏|枚|颗|只)[^，,。；;！!？?]{0,10}(?:待激活|待点亮|待点击|可以点击|可点击|可被激活|高亮|有光圈)/.test(
+      text,
+    ) ||
+    /(?:只能|仅能|只可)(?:点击|激活|点亮)(?:当前|下一个|带光圈|亮起|高亮)/.test(text)
+  )
+    return 'sequence';
+}
+
 // Parse only explicit, actionable words. Ambiguous fields remain with the level designer.
 export function requested(kind: LevelType, message: string): Values {
   const text = message
@@ -95,8 +118,8 @@ export function requested(kind: LevelType, message: string): Values {
   const result: Values = {};
   const title = message.match(/[《「]([^》」\r\n]{1,80})[》」]/u)?.[1]?.trim();
   if (title) result.title = title;
-  function count(key: string, before: string, after: string) {
-    const match = new RegExp('(?:' + before + ')(' + numeral + ')(?:' + after + ')').exec(text);
+  function count(key: string, before: string, after: string, input = text) {
+    const match = new RegExp('(?:' + before + ')(' + numeral + ')(?:' + after + ')').exec(input);
     if (match) result[key] = numeric(match[1]);
   }
   if (kind === 'arena') {
@@ -161,9 +184,23 @@ export function requested(kind: LevelType, message: string): Values {
     if (kind === 'targets' || kind === 'lights' || kind === 'pop') {
       const object = iconAfter(text, /点击|点亮|激活|翻转|点中/) || firstIcon(text);
       if (object) result.object = object;
-      count('hits', '', '座(?:灯塔|信标)|(?:个|盏|颗|朵|枚|只)(?:灯塔|信标|目标|灯笼|花灯|气球|水晶|星星|金币|云朵)');
-      if (/任意顺序|顺序不限|无序/.test(text)) result.order = 'any';
-      else if (/按顺序|依次点|顺序点/.test(text)) result.order = 'sequence';
+      if (kind === 'targets') {
+        const order = targetOrder(text);
+        if (order) result.order = order;
+        // Ordinals and simultaneous visibility describe layout, not the total hits required.
+        const totals = text
+          .replace(new RegExp('(?:第|每次(?:点击|点亮)?|只显示|只出现|只展示|只允许)' + numeral, 'g'), ',')
+          .replace(/(?:只有|仅有)[一1](?=个|座|盏|枚|颗|只)/g, ',');
+        count(
+          'hits',
+          '',
+          '座(?:灯塔|信标)|(?:个|盏|颗|朵|枚|只)(?:灯塔|信标|目标|灯笼|花灯|气球|水晶|星星|金币|云朵)',
+          totals,
+        );
+        count('hits', '点中|点击|命中|点亮|激活', '次(?:获胜|胜利|就赢|通关|即可|为胜)', totals);
+        if (/(?:第(?:一|1)(?![十百0-9])|最先)[^不，,。；;！!？?]{0,9}(?:正中央|正中心|画面中心)/.test(text))
+          result.firstAtCenter = true;
+      }
       if (/(?:点错|误触|点空)(?:保留进度|不扣时|不扣分)/.test(text)) result.penalty = 0;
       count('penalty', '(?:点错|误触|点空)(?:扣掉|扣|减|扣除)', '秒');
     }
@@ -215,6 +252,7 @@ export function requireFields(data: Values, wanted: Values, keys: readonly strin
 }
 
 const labels: Record<string, string> = {
+  order: '点击顺序',
   goal: '获胜目标',
   lives: '失败条件',
   duration: '时限',
@@ -259,6 +297,11 @@ export function checklist(
     )
       continue;
     const value = settings[key];
+    if (key === 'order') {
+      if (kind === 'targets' && typeof value === 'string' && Object.hasOwn(targetLabels, value))
+        add(key, targetLabels[value as keyof typeof targetLabels]);
+      continue;
+    }
     const display =
       value === 'uploaded'
         ? '上传的图片'
