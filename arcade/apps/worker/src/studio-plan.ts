@@ -9,6 +9,7 @@ export const interactionGuide = `优先匹配玩法，题材、装饰、背景�
 targets：限时点击固定目标，如点亮灯塔、信标，每个命中得 1 分，错点保留进度或扣时间。
 memory：先看闪光，再按记忆复现，序列逐轮延长，错序失败。
 board：单个角色逐格手动收集固定物品，避开致命陷阱。
+alignment：双人同屏轮流在空格落子连线，如井字棋或五子棋。每手一分，支持横竖和可选斜线。电脑对手、重力落子选 custom。
 trail：持续前进，转向吃食物长尾，撞墙或自己失败。
 shooter：左右移动射击下落敌人，漏掉扣命。
 collector：自由移动寻物，躲避巡逻物体。
@@ -18,7 +19,19 @@ survival：限时躲避落物，收集得分并坚持到时间结束。
 custom：以上玩法之外的规则，例如随机冒头、物理反弹、组合玩法或特殊计分。`;
 
 export const interaction = z
-  .enum(['targets', 'memory', 'board', 'trail', 'shooter', 'collector', 'runner', 'lights', 'survival', 'custom'])
+  .enum([
+    'targets',
+    'memory',
+    'board',
+    'alignment',
+    'trail',
+    'shooter',
+    'collector',
+    'runner',
+    'lights',
+    'survival',
+    'custom',
+  ])
   .describe(
     'Select by controls and objectives, independent of visual theme. Use custom for games with unsupported rules.',
   );
@@ -160,6 +173,15 @@ const boardSchema = z.strictObject({
     .describe(
       'Equal-width rows. @ player, * pickup, . floor, ! lethal trap, # wall. Place exactly goal pickups. Use @* for pickup immediately right of player.',
     ),
+});
+const mark = z.enum(['circle', 'cross', 'moon', 'star', 'black', 'white']);
+const alignmentSchema = z.strictObject({
+  ...common,
+  size: z.int().min(3).max(15).describe('Square board side. Tic-tac-toe: 3.'),
+  connect: z.int().min(3).max(6).describe('Consecutive marks of the same player required to win, at most size.'),
+  diagonals: z.boolean().describe('Allow diagonal lines unless the creator asks for rows and columns only.'),
+  firstMark: mark.describe('First player. circle = orange O, cross = cyan X.'),
+  secondMark: mark.describe('Second player. Choose a different mark.'),
 });
 const trailSchema = z.strictObject({
   ...common,
@@ -332,6 +354,7 @@ type Draft =
   | z.infer<typeof memorySchema>
   | z.infer<typeof trailSchema>
   | z.infer<typeof boardSchema>
+  | z.infer<typeof alignmentSchema>
   | z.infer<typeof shooterSchema>
   | z.infer<typeof collectorSchema>
   | z.infer<typeof lightsSchema>
@@ -412,6 +435,26 @@ export function planTool(
       keyboardHint = '按数字键复现闪光顺序';
       hint = '按闪光顺序点击符号';
       keys = points.map((_, i) => String(i + 1));
+    } else if ('connect' in data) {
+      const { size, connect, diagonals, firstMark, secondMark } = data;
+      if (connect > size || firstMark === secondMark)
+        return bad('alignment_layout', '双方棋子须不同，连线长度须在棋盘边长以内。');
+      const unit = Math.min(width * 0.88, height * 0.7) / size;
+      // Alternate in adjacent rows. The first player completes a line in 2K-1 legal moves.
+      for (let i = 0; i < connect * 2 - 1; i++) {
+        testActions.push({
+          kind: 'pointer_click',
+          x: width / 2 + (Math.floor(i / 2) + 0.5 - size / 2) * unit,
+          y: height * 0.53 + ((i % 2) + 0.5 - size / 2) * unit,
+        });
+      }
+      testActions.push({ kind: 'expect_game_over', outcome: 'win' });
+      genre = '双人连线';
+      winCondition = '先在' + (diagonals ? '横、竖或斜线' : '横线或竖线') + '连成 ' + connect + ' 子';
+      loseCondition = '对方先连线。棋盘下满仍未连线则平局';
+      keyboardHint = '方向键移动，空格落子';
+      hint = '双方轮流点空格落子';
+      keys = [...directions, ' ', 'Enter'];
     } else if ('firstTurn' in data) {
       if (data.goal > data.columns * data.rowsCount - 3)
         return bad('trail_capacity', '请增大场地，给所有食物和初始身体留出空间。');
@@ -546,6 +589,8 @@ export function planTool(
       return tool('plan_memory', description, memorySchema, design);
     case 'board':
       return tool('plan_board', description, boardSchema, design);
+    case 'alignment':
+      return tool('plan_alignment', description, alignmentSchema, design);
     case 'trail':
       return tool('plan_trail', description, trailSchema, design);
     case 'shooter':

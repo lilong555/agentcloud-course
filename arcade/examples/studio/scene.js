@@ -48,8 +48,10 @@ export function scene(sdk, options, make) {
       lastReport = undefined;
     } else lastReport = score;
   }
-  function end(won) {
+  let resultTitle = '';
+  function end(won, title) {
     if (phase !== 'play') return;
+    if (typeof title === 'string') resultTitle = title.slice(0, 30);
     phase = won === true || won === 'win' ? 'win' : 'lose';
     sdk.sfx.play(phase);
     sdk.gameOver({ outcome: phase, score });
@@ -97,7 +99,7 @@ export function scene(sdk, options, make) {
     ctx.fillText(str, x, y, width);
   }
   // The cover uses the actual level actors. Keep its title, controls and button clear of the artwork.
-  function poster({ player, object, prize, enemy, pads }) {
+  function poster({ player, object, prize, enemy, pads, firstMark, secondMark }) {
     const wide = W >= H * 1.26;
     const accent = world.accent;
     const unit = wide ? Math.min(W / 825, H / 400) : Math.min(W / 448, H / 566);
@@ -121,7 +123,15 @@ export function scene(sdk, options, make) {
     const main = player || object || prize;
     const side = player && (prize || enemy);
     glow(0, 0, d * 0.98, accent, 0.48);
-    if (pads) {
+    if (firstMark && secondMark) {
+      ctx.rotate(-0.09);
+      for (let i = 0; i < 9; i++) {
+        const cx = ((i % 3) - 1) * d * 0.345;
+        const cy = (Math.floor(i / 3) - 1) * d * 0.345;
+        box(cx - 0.16 * d, cy - 0.16 * d, 0.32 * d, 0.32 * d, 0.053 * d, '#122442ee', '#abdbff75');
+        if (i % 4 === 0 || i === 1 || i === 5) sprite(i % 4 === 0 ? firstMark : secondMark, cx, cy, 0.264 * d);
+      }
+    } else if (pads) {
       const colors = ['#42f5e0', '#ffbb43', '#fe6283', '#b38bff', '#7cdbff', '#b6ef72'];
       for (let i = 0; i < pads; i++) {
         const a = (i / pads) * Math.PI * 2 - Math.PI / 2 + 0.11 * bob;
@@ -236,7 +246,7 @@ export function scene(sdk, options, make) {
     box(-w / 2, -h / 2, w, h, 24, '#0c172bf2', '#e1f7ff66');
     ctx.shadowBlur = 0;
     box(-45, -h / 2 - 2, 90, 5, 2, accent);
-    const heading = won ? '挑战成功' : '再试一次';
+    const heading = resultTitle || (won ? '挑战成功' : '再试一次');
     const size = Math.min(48, Math.max(25, (w - 58) / Math.max(1, heading.length)));
     fit(heading, w - 52, size, '#f6fbff', 0, -58);
     fit('本局得分   ' + score, w - 54, 23, '#d4e9ff', 0, -1);

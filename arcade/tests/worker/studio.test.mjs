@@ -14,6 +14,7 @@ import * as rules from '../../examples/studio/rules.js';
 const viewport = { width: 800, height: 520 };
 const intro = { title: '星河之旅', summary: '探索星河，寻找能量', artDirection: '深蓝星空和星际轨道', viewport };
 const cases = {
+  alignment: { size: 3, connect: 3, diagonals: true, firstMark: 'circle', secondMark: 'cross' },
   targets: {
     object: 'star',
     duration: 10,
@@ -114,6 +115,74 @@ test('各玩法分别用设计阶段确定的输入，在两个新实例上得�
       }
     }
   }
+});
+
+test('双人轮流落子，拒绝重复位置，区分双方胜利、斜线、平局与新一轮', async () => {
+  const config = cases.alignment;
+  const rejected = planTool('alignment', () => assert.fail());
+  for (const change of [{ connect: 4 }, { secondMark: 'circle' }])
+    assert.equal((await rejected.invoke({ ...intro, ...config, ...change })).code, 'alignment_layout');
+  for (const [size, connect] of [
+    [3, 3],
+    [4, 4],
+    [5, 5],
+    [6, 6],
+    [15, 5],
+  ]) {
+    const { spec, plan } = await planFor('alignment', {
+      ...config,
+      size,
+      connect,
+      viewport: { width: 390, height: 844 },
+    });
+    assert.equal(spec.testActions.length, 2 * connect);
+    const run = gameFor(plan, spec.viewport);
+    for (const step of spec.testActions.slice(0, -1)) run.step(step);
+    assert.deepEqual(run.state, { score: 2 * connect - 1, won: true });
+  }
+  const side = 300;
+  function play(moves, diagonals = true) {
+    const state = { score: 0, turn: '', winner: '' };
+    const game = rules.alignment(
+      {
+        W: side,
+        H: side,
+        setScore: (n) => (state.score = n),
+        setStatus: (value) => (state.turn = value),
+        end: (won, value) => {
+          assert.equal(won, true);
+          assert.equal(state.winner, '');
+          state.winner = value;
+        },
+      },
+      { ...config, diagonals },
+    );
+    for (const move of moves) {
+      const input = { pointer: { clicked: false }, keysPressed: new Set() };
+      if (typeof move === 'string') input.keysPressed.add(move);
+      else input.pointer = { clicked: true, x: 80 + 70 * (move % 3), y: 89 + 70 * Math.floor(move / 3) };
+      game.update(0.016, input);
+    }
+    return state;
+  }
+  assert.equal(play([0, 0, 9]).score, 1);
+  assert.match(play([' ', ' ', 'ArrowRight', 'Enter']).turn, /圆环/);
+  assert.equal(play([0, 3, 2, 4, 1]).winner, '圆环获胜');
+  assert.equal(play([0, 1, 3, 4, 8, 7]).winner, '叉号获胜');
+  for (const cells of [
+    [0, 2, 8, 5, 4],
+    [2, 0, 6, 3, 4],
+  ]) {
+    assert.equal(play(cells).winner, '圆环获胜');
+    assert.equal(play(cells, false).winner, '');
+  }
+  assert.equal(play([2, 6, 3, 7, 4]).winner, '');
+  const draw = [0, 1, 2, 4, 3, 5, 7, 6, 8];
+  assert.match(play(draw).turn, /平局/);
+  assert.equal(play(draw).winner, '');
+  assert.deepEqual(play([...draw, 'Enter']), play([]));
+  assert.deepEqual(play([...draw, 1, 0]), play([0]));
+  assert.equal(play([0, 1, 2, 3, 4, 5, 7, 6, 8]).winner, '圆环获胜');
 });
 
 test('角色、奖励、危险物各自可辨，竖屏慢帧的高速子弹能命中横越路径的敌人', async () => {

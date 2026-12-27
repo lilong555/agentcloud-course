@@ -264,6 +264,35 @@ export function brush(ctx) {
     oval(0, 11, 39, 9, ice);
   }
   const shapes = {
+    circle() {
+      ring(0, 2, 35, '#923422', 17);
+      ring(0, -1, 35, '#ff994b', 13);
+      ring(0, -1, 35, '#ffe599', 3);
+    },
+    cross() {
+      ctx.rotate(Math.PI / 4);
+      for (let i = 0; i < 2; i++) {
+        box(-9, -46, 18, 92, 9, '#27d8eb', '#156093');
+        box(-3, -40, 6, 80, 3, '#aeffff');
+        ctx.rotate(Math.PI / 2);
+      }
+    },
+    moon() {
+      ctx.beginPath();
+      ctx.moveTo(13, -44);
+      ctx.bezierCurveTo(-59, -46, -59, 50, 9, 43);
+      ctx.quadraticCurveTo(33, 40, 42, 16);
+      ctx.bezierCurveTo(-2, 36, -21, -21, 13, -44);
+      shape('#a3efff', '#4672bb', 4);
+    },
+    black() {
+      oval(0, 0, 40, 40, '#12182d', '#8babc9');
+      oval(-13, -17, 13, 7, '#536586');
+    },
+    white() {
+      oval(0, 0, 40, 40, '#e5ecfc', '#97b0d0');
+      oval(-13, -17, 13, 7, '#fff');
+    },
     apple,
     fighter,
     drone,
