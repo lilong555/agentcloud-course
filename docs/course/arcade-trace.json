@@ -305,11 +305,11 @@
     "scope": "M1",
     "requirement": "FR-11",
     "use_case": "UC-19",
-    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
-    "code": "arcade/apps/web/src/index.tsx",
-    "test": "arcade/tests/e2e/interaction-design.spec.ts",
-    "match": "大厅分页请求去重，失败后保留卡片并从原页重试",
-    "check": "大厅分页与重试"
+    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "code": "arcade/apps/web/src/lobby.tsx",
+    "test": "arcade/tests/e2e/workshop.spec.ts",
+    "match": "从热玩榜打开公开作品，作者页可返回，海报可下载，匿名用户登录保留作品入口",
+    "check": "热玩、作者与分享"
   },
   {
     "story": "US-27",
@@ -329,11 +329,11 @@
     "scope": "M2",
     "requirement": "FR-13",
     "use_case": "UC-21",
-    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
+    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
     "code": "arcade/apps/api/src/jobs.ts",
-    "test": "arcade/tests/e2e/access.spec.ts",
-    "match": "真实净化 PNG、拦截非法文件与隔离账户私有素材",
-    "check": "规则上传与归属"
+    "test": "arcade/tests/integration/workshop.test.mjs",
+    "match": "同一改编请求只创建一份新稿，不带原作对话、设计记录或私有附件",
+    "check": "改编受理、重放与归属"
   },
   {
     "story": "US-29",
@@ -341,11 +341,11 @@
     "scope": "M2",
     "requirement": "FR-14",
     "use_case": "UC-22",
-    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
-    "code": "arcade/apps/worker/src/harness.ts",
-    "test": "arcade/tests/e2e/history-edit.spec.ts",
-    "match": "试玩记录按轮次展示失败与复验，切换截图时保留原轮次",
-    "check": "同一操作两轮核对"
+    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "code": "arcade/apps/worker/src/intent.ts",
+    "test": "arcade/tests/worker/workshop.test.mjs",
+    "match": "按语义分开飞船、无人机与六颗水晶，在真实可玩配置中核对",
+    "check": "角色与规则核对"
   },
   {
     "story": "US-30",
@@ -353,10 +353,10 @@
     "scope": "M2",
     "requirement": "FR-15",
     "use_case": "UC-23",
-    "commit": "8f1bfb173943a1309acb3966e4782e70929a7a0f",
-    "code": "arcade/apps/api/src/play.ts",
-    "test": "arcade/tests/e2e/history-edit.spec.ts",
-    "match": "预览新稿能单独打开大厅版，编辑已发布版本沿用作者填写的信息",
-    "check": "草稿与已发布版本"
+    "commit": "3c973540307ac57aa6db0cf7e4ed5bb1cf2c9784",
+    "code": "arcade/apps/web/src/workshop.tsx",
+    "test": "arcade/tests/e2e/workshop.spec.ts",
+    "match": "真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草稿且保存只提交差异",
+    "check": "预览、对比、恢复与另存"
   }
 ]

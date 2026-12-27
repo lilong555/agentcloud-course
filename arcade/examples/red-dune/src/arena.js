@@ -177,22 +177,65 @@ function canyon(m){
   }
 }
 
-export function world(){
-  const m=new Mesh();
-  canyon(m); yard(m);
+const snow=new Map([
+  [0xebaa71,0xc0def2],[0x986059,0x7297bb],[0x724c49,0x445d89],[0xd58a58,0xf0ffff],
+  [0xf4c48c,0xeaf6ff],[0xba7855,0xa2c6e4],[0xd99761,0x87b3d8],[0x937363,0x829ebc],
+  [0xdda467,0xa4c6d6],[0xc85e3d,0x4a659d],[0xe6bb88,0xc3dfe8],[0xd7b585,0x6994b2],
+  [0x4b646d,0x3566a4],[0xd46b39,0xef862d],[0xffd49c,0x4775af],[bone,0xeaf6ff],
+]);
+const violet=new Map([
+  [0xebaa71,0x292946],[0x986059,0x14172d],[0x724c49,0x111327],[0xd58a58,0x392f57],
+  [0xf4c48c,0x423765],[0xba7855,0x35274d],[0xd99761,0x363360],[0x937363,0x393563],
+  [0xdda467,0x4d4783],[0xc85e3d,0x43296d],[0xe6bb88,0x524589],[0xd7b585,0x885094],
+  [0x4b646d,0x246190],[0xd46b39,0x694aaa],[0xffd49c,0x52eaff],[bone,0xada6ff],
+  [orange,0xdb378e],[steel,0x384476],[graphite,0x161831],[teal,0x5be6ff],[rust,0xd95eff],
+]);
+function skyline(m,night){
+  const random=rand(808);
+  for(let i=0;i<46;i++){
+    const a=TAU*i/46,r=34+random()*26,h=8+random()**2*22,w=4+random()*5;
+    m.part(pose(Math.sin(a)*r,0,Math.cos(a)*r,a),()=>{
+      if(night){
+        m.box(0,h*.5,0,w,h,w,i%2?0x121836:0x272350,0,DARK);
+        m.box(0,h+.6,0,w*.67,1.2,w*.62,0x171b36);
+        const neon=i%3?0x4cc3f9:0xe153b6;
+        m.box(-w*.44,h*.56,-w*.5,.15,h*.88,.15,neon,0,LIGHT);
+        for(let j=3;j<h;j+=1.35){
+          const x=-(.05+.24*random())*w,z=-w*.51;
+          m.face([[x,j,z],[x,j+.32,z],[w*.36,j+.32,z],[w*.36,j,z]],random()>.6?neon:0x575691,DARK);
+        }
+      }else{
+        const top=(random()-.5)*w;
+        m.tube([0,-2,0],[top,h*.65,0],w*1.32,i%2?0x4489b9:0x5179ad,5,ROCK,w*.5);
+        m.tube([top,h*.63,0],[top*1.3,h,0],w*.55,0xdfefff,5,ROCK,.1);
+        m.tube([w*.6,-1,-2],[w*.45,h*.72,-2],w*.47,0x77cae6,4,ROCK,.19);
+      }
+    });
+  }
+}
+
+export function world(region='canyon'){
+  const m=new Mesh(region==='glacier'?snow:region==='nocturne'?violet:undefined);
+  if(region==='canyon')canyon(m);
+  else skyline(m,region==='nocturne');
+  yard(m);
   for(let i=0;i<4;i++)wall(m,i);
   cover.forEach((b,i)=>container(m,b,i));
   return m.finish();
 }
 
 // A cylindrical panorama stays fixed to the world as the player turns.
-export function paintSky(canvas) {
+export function paintSky(canvas,region='canyon') {
   const pano=canvas.ownerDocument.createElement('canvas');
   const width=4608,height=1220;
   pano.width=width;pano.height=height;
   const c=pano.getContext('2d'), r=rand(34671);
   const grad=c.createLinearGradient(0,0,0,850);
-  for(const [p,col] of [[0,'#102544'],[.31,'#194c71'],[.52,'#42839b'],[.72,'#f8bd8f'],[.86,'#ffb369'],[1,'#d87953']])grad.addColorStop(p,col);
+  const ice=region==='glacier',night=region==='nocturne';
+  const colors=ice?['#132555','#21588a','#4c9dc6','#93e3ed','#e5fcff','#94bedd']:
+    night?['#070621','#100d37','#26195a','#583b92','#d34c9e','#67377c']:
+      ['#102544','#194c71','#42839b','#f8bd8f','#ffb369','#d87953'];
+  colors.forEach((color,i)=>grad.addColorStop([0,.31,.52,.72,.86,1][i],color));
   c.fillStyle=grad;c.fillRect(0,0,width,height);
   for(let i=0;i<1500;i++){
     const x=r()*width,y=r()*570;
@@ -204,7 +247,9 @@ export function paintSky(canvas) {
     c.translate(x,y);c.rotate(-.33);
     c.beginPath();c.arc(0,0,radius,0,TAU);c.clip();
     const g=c.createLinearGradient(0,-radius,0,radius);
-    g.addColorStop(0,'#ffe2ac');g.addColorStop(.33,'#eb9e76');g.addColorStop(.78,'#b76669');g.addColorStop(1,'#82465b');
+    const planetColors=ice?['#feffff','#aeeaff','#6793de','#51548c']:
+      night?['#ffe8ec','#ff95bb','#b12f9e','#3d206c']:['#ffe2ac','#eb9e76','#b76669','#82465b'];
+    planetColors.forEach((color,i)=>g.addColorStop([0,.33,.78,1][i],color));
     c.fillStyle=g;c.fillRect(-radius,-radius,radius*2,radius*2);
     for(let i=0;i<55;i++){
       c.fillStyle=i%3?'#fbc39a40':'#8f5a6733';c.fillRect(-radius,r()*radius*2-radius,2*radius,1+r()*10);
@@ -224,12 +269,14 @@ export function paintSky(canvas) {
   planet(width*.5-1570,457,87);
   for(let i=0;i<58;i++){
     const x=r()*width,y=470+r()*210;
-    c.fillStyle=i%2?'#ffddbb60':'#ffce9e70';
+    c.fillStyle=ice?'#e9ffff70':night?'#f988db37':i%2?'#ffddbb60':'#ffce9e70';
     c.beginPath();c.moveTo(x,y);c.lineTo(x+57,y-5);c.lineTo(x+103,y-4);c.lineTo(x+178,y+2);c.lineTo(x-56,y+4);c.fill();
   }
-  return (ctx,cam)=>{
+  const draw=(ctx,cam)=>{
     const scale=cam.focal/735, off=W*.5-(.5+cam.yaw/TAU%1)*width*scale;
     const y=H*.5+Math.tan(cam.pitch)*cam.focal-735*scale;
     for(const t of [-1,0,1])ctx.drawImage(pano,off+t*width*scale,y,width*scale+1,height*scale);
   };
+  draw.dispose=()=>{pano.width=pano.height=0;};
+  return draw;
 }

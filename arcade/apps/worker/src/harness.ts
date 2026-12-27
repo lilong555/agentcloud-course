@@ -20,13 +20,16 @@ import { RoleMemory } from './role-memory.js';
 import { artInstructions, studioTools, sceneInstructions } from './studio.js';
 import { customPlanTool, imageInteraction, imageInteractionGuide, interaction, interactionGuide, planTool } from './studio-plan.js';
 import type { Plan } from './studio-plan.js';
+import { buildArena, copySpec, describeLevel, fitsArena, missionTool, tune } from './workshop.js';
+import type { LevelInfo, Mission } from './workshop.js';
+import { wantsArena } from './intent.js';
 
 const prompts = {
   coordinator: "Lead a small ArcadeForge team. Use the creator language and one tool per decision. A mission is one specific sentence, acceptance one checkable sentence, each under 65 Chinese characters. Refer to existing design and evidence instead of copying them. Give each role a short task-specific name. First inputsFrom is []; later it only contains agent-N IDs present in completedWork. Use inputsFrom for actual dependencies. For a new design select interaction by the main player action. Prefer a supplied rule for exact mechanics. Any theme, scenery, background animation or screen size is supported. Use custom for additional gameplay mechanics. First design a new game; reuse an existing design for focused edits unless its rules, controls or assets change. Once design is ready, delegate code. Use read-only analysis only for a distinct research need. After failed independent checks, delegate a targeted code fix using the exact feedback. On pass delegate review of measured frame diversity, visible response and gameplay checks, not unobserved visuals. When verified and reviewed deliver a short playable draft with controls, never claim publication. Keep within the task and repair budgets.",
 
   architect: "Create an original, achievable game that follows the latest request and attached rules. For plan_* supply the exact playable data requested by the tool. Match the requested objects and quantities. Use the native game dimensions of the intended device. Keep collectibles, players and hazards distinct. Tests will be derived from the map. Use the creator language and concise phrases. Preserve the current game on revisions. Bind supplied sprite images by ID, not mood references. Give the artist a recognizable subject, distinctive background and action feedback. Keep a compact layout safe on mobile. Specify a reproducible playable opening, including initial positions and motion timing. The independent browser starts with Enter. Plan up to 12 normal controls and 12 seconds of holds/waits. Use key_press for taps, key_hold for movement. Assert an earned positive score or a win/lose with expect_game_over as the final step. For a short deterministic sequence click all target centers in order and verify the full win. Skip redundant waits and repeated key presses. For moving targets choose ONE early earned point and allow realistic travel time, e.g. an aligned first enemy hit by a 1200 ms Space hold. Specify the opening layout and inputs, avoid dependence on random spawns. Aim for 2–6 actions including the assertion. Never include Enter twice. Never reduce the requested difficulty. Call submit_design promptly.",
   builder: "Create an original polished playable game from the approved design. Use paint_scene for predesigned levels when available. Otherwise use compose_game for custom 2D games. It handles the host lifecycle, writes editable files and hands off automatically. For a custom engine use write_file with the supplied SDK. Follow all creator rules, real controls and assets. Draw a distinctive scene with readable contrast and visible reactions. Support pointer and keyboard when applicable. No external dependencies, network, or dynamic imports. For revisions read game.js and then make exact, focused patch_file edits. Keep the style and unrelated behavior. Update rules, artwork and hints together. For manual edits run_static_check then finish_build; an unsuccessful edit preserves the previous source. Avoid redundant reads. Never add verifier-specific code.",
-  visual_critic: 'Review actual gameplay checks and pixel measurements of the first and post-action frames. You receive numeric summaries only. Report the measurement used, in Chinese. A uniform or unchanged frame is a major defect. Accept diverse changing frames with successful gameplay assertions. Leave visual composition, readability, overlap and subject identity to the human tester. Do not claim to have seen screenshots. Submit the structured verdict once.',
+  visual_critic: '仅用真实试玩断言和截图采样检查画面响应。两帧都包含多种颜色、操作后像素发生变化且断言通过时，判定通过。开场海报、游戏局内、结算页的内容各异，色彩数量的升降是正常现象。仅在发现单色空白帧、无响应或断言失败时报告严重缺陷。用一句中文引用具体测量值。你只收到数字，构图、角色辨识与文字可读性留给玩家核对。',
   repairer: "Read game.js and fix the actual failure, preserving rules, assets and the frozen test. Inspect the relevant code including draw/HUD after the last move. Check off-by-one access, initialization, key taps, score callbacks and travel times. For compose_game keep the scene helpers and edit the game logic directly. For a clearly marked injected fault remove the injected statement. Use one focused patch_file with exact unique oldText and different newText. Failed edits leave source unchanged. Once fixed, run_static_check then finish_repair. No test shortcuts.",
 } as const;
 const roleCalls = { coordinator: 2, architect: 4, builder: 18, visual_critic: 2, repairer: 8 };
@@ -148,22 +151,34 @@ async function ingest(services: WorkServices, control: JobControl, job: JobRow) 
   const materials = new Map<string, Material>();
   const baseFiles = new Map<string, Buffer>();
   let previous: GameSpec | undefined;
-  if (job.base_version_id) {
-    const { rows: [base] } = await services.db.pool.query<{ artifact_prefix: string; manifest_sha256: string; manifest_json: unknown; game_spec: unknown }>(`
-      SELECT v.* FROM game_versions v JOIN games g ON g.id=v.game_id WHERE v.id=$1 AND v.game_id=$2 AND g.owner_id=$3 AND v.status='ready' AND v.revoked_at IS NULL`,
-    [job.base_version_id, job.game_id, job.owner_id]);
+  const action=job.input_json.studio;
+  const remix=action?.mode==='remix'?action:undefined;
+  const version=remix?.sourceVersionId??job.base_version_id;
+  const game=remix?.sourceId??job.game_id;
+  let originalArena=false;
+  if (version) {
+    const { rows: [base] } = await services.db.pool.query<{ artifact_prefix: string; manifest_sha256: string; manifest_json: unknown; game_spec: unknown;
+      title:string;description:string;seed_key:string|null;actions:unknown }>(`
+      SELECT v.artifact_prefix,v.manifest_sha256,v.manifest_json,g.title,g.description,g.seed_key,v.game_spec->'testActions' AS actions,
+        CASE WHEN $4::boolean THEN NULL ELSE v.game_spec END AS game_spec
+      FROM game_versions v JOIN games g ON g.id=v.game_id WHERE v.id=$1 AND v.game_id=$2 AND v.status='ready' AND v.revoked_at IS NULL
+        AND ((NOT $4 AND g.owner_id=$3) OR ($4 AND g.status='published' AND v.released_at IS NOT NULL
+          AND v.id=g.published_version_id AND v.id=g.remix_version_id))`,
+    [version, game, job.owner_id,Boolean(remix)]);
+    if(remix&&!base)throw new WorkError('remix_unavailable','原作已停止开放这个版本，请回到作品页选择可改编版本。');
     if (!base) throw new WorkError('base_unavailable', '所选基础版本已不可用');
     const databaseManifest = manifestSchema.parse(base.manifest_json);
-    if (databaseManifest.gameId !== job.game_id || databaseManifest.versionId !== job.base_version_id || prefixFor(databaseManifest) !== base.artifact_prefix) {
+    if (databaseManifest.gameId !== game || databaseManifest.versionId !== version || prefixFor(databaseManifest) !== base.artifact_prefix) {
       throw new WorkError('invalid_base_manifest', '所选基础版本与存储清单不一致');
     }
     const bytes = await services.storage.get(`${base.artifact_prefix}manifest.json`, limits.manifestBytes, control.signal);
-    const manifest = decodeManifest(bytes, base.manifest_sha256, job.game_id, job.base_version_id);
-    previous = gameSpecSchema.parse(base.game_spec);
+    const manifest = decodeManifest(bytes, base.manifest_sha256, game, version);
+    previous = remix?copySpec(base.title,base.description,manifest,base.actions):gameSpecSchema.parse(base.game_spec);
+    originalArena=Boolean(remix && base.seed_key==='red-dune' && version==='3dbe4626-ea6d-40e5-9c1e-520c64b87ea6');
     for (const file of manifest.files) {
       if (!/^(game\.js|hud\.css|src\/|assets\/)/.test(file.path)) continue;
       const data = await services.storage.get(`${base.artifact_prefix}${file.path}`, file.bytes, control.signal);
-      if (digest(data) !== file.sha256) throw new WorkError('base_file_changed', '所选基础版本的文件摘要不一致');
+      if (data.length!==file.bytes || digest(data) !== file.sha256) throw new WorkError('base_file_changed', '所选基础版本的文件摘要不一致');
       baseFiles.set(file.path, data);
     }
     for (const asset of manifest.assets) {
@@ -181,7 +196,7 @@ async function ingest(services: WorkServices, control: JobControl, job: JobRow) 
     if (digest(content) !== row.sha256) throw new WorkError('asset_corrupt', '素材摘要不一致');
     materials.set(attachment.assetId, { ...attachment, content });
   }
-  return { materials, baseFiles, previous };
+  return { materials, baseFiles, previous, originalArena };
 }
 
 async function verify(services: WorkServices, signal: AbortSignal, job: JobRow, spec: GameSpec, candidate: Awaited<ReturnType<typeof makeCandidate>>) {
@@ -208,7 +223,7 @@ async function saveFrames(services: WorkServices, control: JobControl, job: JobR
 }
 
 async function finishJob(services: WorkServices, control: JobControl, job: JobRow, spec: GameSpec, bundle: ReturnType<typeof packageBundle>,
-  report: VerificationReport, review: VisualReview, summary: string, faultInjected: boolean, repairs: number) {
+  report: VerificationReport, review: VisualReview, summary: string, faultInjected: boolean, repairs: number, level:LevelInfo) {
   await control.stage('finalizing', '正在确认对象完整性并提交草稿');
   await services.db.tx(async client => {
     const { rows: [current] } = await client.query<JobRow & { expired: boolean }>(`SELECT *,deadline_at<=now() AS expired FROM generation_jobs WHERE id=$1 FOR UPDATE`, [job.id]);
@@ -216,7 +231,14 @@ async function finishJob(services: WorkServices, control: JobControl, job: JobRo
     if (current.cancel_requested) throw new WorkError('user_canceled', '任务已取消');
     if (current.expired || control.signal.aborted) throw new WorkError('job_expired', '任务已超过提交时限或执行器正在停止');
     const verified = { candidateHash: report.candidateHash, durationMs: report.durationMs, checks: report.checks, visual: review, repairs };
-    const provenance = { sourceJobId: job.id, model: services.model.model, baseVersionId: job.base_version_id,
+    const action=job.input_json.studio;
+    if(action?.mode==='remix'){
+      const permission=await client.query(`SELECT 1 FROM games g JOIN game_versions v ON v.id=g.published_version_id AND v.game_id=g.id
+        WHERE g.id=$1 AND v.id=$2 AND v.id=g.remix_version_id AND g.status='published' AND v.status='ready'
+        AND v.released_at IS NOT NULL AND v.revoked_at IS NULL FOR SHARE OF g,v`,[action.sourceId,action.sourceVersionId]);
+      if(!permission.rowCount)throw new WorkError('remix_unavailable','原作者已关闭这个版本的改编。');
+    }
+    const provenance = { sourceJobId: job.id, ...(action?{studio:action}:{model:services.model.model}), baseVersionId: job.base_version_id,...level,
       candidateHash: report.candidateHash, ...(faultInjected ? { faultInjection: 'startup_error' } : {}),
     };
     const write = await client.query(`UPDATE game_versions SET status='ready',artifact_prefix=$2,manifest_sha256=$3,manifest_json=$4::jsonb,
@@ -240,10 +262,115 @@ async function handoff(services: WorkServices, job: JobRow, control: JobControl,
   await writeEvent(services.db.pool, job.id, 'crew_handoff', packet.artifact, control.step, { ...packet });
 }
 
+type Build = Awaited<ReturnType<typeof makeCandidate>>;
+async function inspectBuild(services:WorkServices, control:JobControl,job:JobRow,spec:GameSpec,files:Map<string,Buffer>,round:number){
+  await control.stage('static_check','正在检查游戏文件');
+  const checked=validateEditable(files,{checkSceneControls:true});
+  let errors:VerificationReport['errors']=checked.errors;
+  let candidate:Build|undefined,report:VerificationReport|undefined;
+  let evidence:{id:string;label:string}[]=[];
+  if(checked.passed){
+    try {candidate=await makeCandidate(job.game_id,job.version_id,spec,files);}
+    catch(error){ errors=[{code:'invalid_bundle',message:(error as Error).message.slice(0,300)}]; }
+    if(candidate){
+      await control.stage('browser_check','正在试玩、核对得分并重新开局');
+      report=await verify(services,control.signal,job,spec,candidate);
+      const frames=await saveFrames(services,control,job,round,report);
+      evidence=Object.entries(frames).map(([k,id])=>({id,label:k.startsWith('first')?'进入游戏时':'操作之后'}));
+      errors=report.errors;
+    }
+  }
+  const passed=Boolean(report?.passed);
+  await writeEvent(services.db.pool,job.id,passed?'verification_passed':'verification_failed',passed?'浏览器检查通过':'检查结果已返回主创',control.step,
+    {round,candidateHash:report?.candidateHash,checks:report?.checks,errors,evidence});
+  await handoff(services,job,control,{from:'verifier',to:'coordinator',artifact:passed?'试玩结果':'检查反馈',
+    detail:passed?'启动、试玩与重新开始检查通过。':(errors[0]?.message??'请按检查结果调整。').slice(0,350),evidence});
+  return {candidate,report,errors,evidence};
+}
+
+async function measure(report:VerificationReport) {
+  if(!report.firstFramePngBase64||!report.afterActionPngBase64)throw new WorkError('missing_screenshots','画面审查需要实际截图');
+  const metrics=await compareFrames(report.firstFramePngBase64,report.afterActionPngBase64);
+  const summary='首帧和操作后分别有 '+metrics.first.colorBuckets+'、'+metrics.after.colorBuckets+' 组颜色，'+metrics.changedPixels+'/'+metrics.sampledPixels+' 个采样点发生变化。';
+  const passed=metrics.first.colorBuckets>=2&&metrics.after.colorBuckets>=2&&metrics.changedPixels>0;
+  const review:VisualReview={passed,summary,defects:passed?[]:[{severity:'major',category:'response',evidence:summary,suggestion:'请检查游戏的初始绘制和操作反馈。'}]};
+  return {metrics,review};
+}
+
+async function saveDraft(services:WorkServices,control:JobControl,job:JobRow,spec:GameSpec,candidate:Build,
+  report:VerificationReport,review:VisualReview,reply:string,fault:boolean,repairs:number,level:LevelInfo){
+  await control.stage('uploading','正在保存经过验证的草稿');
+  const useTitle=candidate.files.has('src/scene.js')||level.workshop?.kind==='arena';
+  const cover=useTitle?report.firstFramePngBase64:report.afterActionPngBase64;
+  const bundle=packageBundle(job.game_id,job.version_id,spec,candidate.files,Buffer.from(cover!,'base64'));
+  try {
+    await uploadBundle(services.storage,bundle,control.signal);
+    await finishJob(services,control,job,spec,bundle,report,review,reply,fault,repairs,level);
+  }catch(error){
+    // Each job owns a fresh version prefix. A rejected transaction must not leave
+    // behind a usable copy. Avoid deleting anything after an uncertain commit.
+    if(error instanceof WorkError && ['remix_unavailable','user_canceled','job_expired'].includes(error.code)){
+      for(const path of ['manifest.json',...bundle.files.keys()]){
+        await services.storage.remove(bundle.prefix+path).catch(()=>{
+          console.warn(JSON.stringify({jobId:job.id,code:'draft_cleanup_failed'}));
+        });
+      }
+    }
+    throw error;
+  }
+}
+
+async function workshopJob(services:WorkServices,job:JobRow,control:JobControl,base:Awaited<ReturnType<typeof ingest>>) {
+  const action=job.input_json.studio, request=job.input_json.message;
+  let files=base.baseFiles,spec=base.previous;
+  let adjusted:string[]=[];
+  await handoff(services,job,control,{from:'creator',to:'coordinator',artifact:'创作请求',detail:request.slice(0,350)});
+  if(!action){
+    await control.stage('planning','正在设计战场与进攻编队');
+    const agent:CrewAgent={id:'agent-1',name:'关卡设计师',capability:'design',mission:'设计 3D 射击任务',acceptance:'匹配战场、编队和难度',inputsFrom:[]};
+    await writeEvent(services.db.pool,job.id,'crew_spawned',agent.name,control.step,{...agent});
+    await handoff(services,job,control,{from:'coordinator',to:agent.id,artifact:'战场设计',detail:agent.acceptance});
+    let planned:Mission|undefined;
+    const mission=await role(services,control,job,'architect',[text(request)],[missionTool(request,(value,changes)=>{
+      planned=value; adjusted=changes;
+    })],()=>planned,control.signal,agent);
+    await control.stage('building','正在搭建战场、部署敌人和武器');
+    ({files,spec}=await buildArena(mission));
+    await handoff(services,job,control,{from:agent.id,to:'coordinator',artifact:'关卡方案',detail:spec.summary});
+  }else{
+    if(!spec)throw new WorkError('base_unavailable','请重新选择起始版本。');
+    if(action.mode==='tune'){
+      await control.stage('building','正在将试玩参数写入独立版本');
+      spec=tune(files,spec,action.changes);
+    }else{
+      await control.stage('building','已核对原作授权，正在创建独立草稿');
+      if(base.originalArena)({files,spec}=await buildArena());
+    }
+  }
+  if(!hasGameplayAssertion(spec.testActions))throw new WorkError('missing_gameplay_test','这个版本缺少可复验的玩法目标，请选择已完成验证的作品。');
+  const level=describeLevel(files,adjusted);
+  await writeEvent(services.db.pool,job.id,'tool_completed','已核对可玩参数',control.step,{name:'check_settings',requirements:level.requirements});
+  await handoff(services,job,control,{from:'coordinator',to:'verifier',artifact:'可玩关卡',detail:'检查启动、操作和重新开始。'});
+  const {report,candidate,errors}=await inspectBuild(services,control,job,spec,files,0);
+  if(!report?.passed||!candidate)throw new WorkError('verification_failed','试玩未通过，'+(errors[0]?.message??'请调整参数后再试。').slice(0,220));
+  await control.stage('visual_review','正在对照开场与操作后的画面');
+  const {review,metrics}=await measure(report);
+  await writeEvent(services.db.pool,job.id,'visual_reviewed',review.summary,control.step,{passed:review.passed,round:0,metrics});
+  if(!review.passed)throw new WorkError('visual_check_failed','未检测到有效画面变化，请检查场景或操作。');
+  const reply=(action?.mode==='remix'?'已建立独立草稿。':action?.mode==='tune'?'新版本已保存。':'')+spec.summary+' '+spec.controls.map(c=>c.hint).join('。');
+  await saveDraft(services,control,job,spec,candidate,report,review,reply.slice(0,450),false,0,level);
+}
+
 export async function runJob(services: WorkServices, job: JobRow, lifetime: AbortSignal) {
   const control = controlJob(services.db, job, lifetime);
   try {
-    const { materials, baseFiles, previous } = await ingest(services, control, job);
+    const base = await ingest(services, control, job);
+    const { materials, baseFiles, previous } = base;
+    const arena = !previous && !materials.size && wantsArena(job.input_json.message);
+    if(job.input_json.studio || (arena && fitsArena(job.input_json.message))){
+      await workshopJob(services,job,control,base);
+      return;
+    }
     await control.stage('planning', '主创正在理解目标并安排协作');
     const gameRequest = { request: job.input_json.message, baseVersionId: job.base_version_id,
       history: job.input_json.history, previousDesign: previous,
@@ -258,7 +385,9 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       const { summary } = await measureImage(item.content);
       images.push(text(JSON.stringify({ imageAsset: item.assetId, usage: item.usage, measurements: summary })));
     }
-    const documents = [...materials.values()].filter(item => item.kind === 'document')
+    const notes = [...materials.values()].filter(item => item.kind === 'document');
+    const request=[job.input_json.message,...notes.map(item=>item.content.toString('utf8').slice(0,14000))].join('。');
+    const documents = notes
       .map(item => text(`Rules ${item.assetId} (${item.originalName}; already read from storage; ${item.content.toString('utf8').length <= 14000 ? 'complete text' : 'first 14000 characters, inspect_asset can read the rest'}): ${item.content.toString('utf8').slice(0, 14000)}`));
     const files = new Map([...baseFiles].map(([path, bytes]) => [path, Buffer.from(bytes)]));
     const outputs = new Map<string, { agent: CrewAgent; result: unknown }>();
@@ -280,7 +409,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       let next: Delegation | undefined;
       let reply: string | undefined;
       const ready = deliverable(state);
-      const choose = !state.designed && imageIds.length <= 1 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
+      const choose = !arena && !state.designed && imageIds.length <= 1 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
       let method: z.infer<typeof interaction> = 'custom';
       const decisions = ready ? [tool('deliver_draft', 'Describe the verified playable draft and how to try it.',
         z.strictObject({ message: z.string().trim().min(1).max(450) }), value => { reply = value.message; return ok('交付说明已整理'); })]
@@ -294,25 +423,33 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
           return ok('专家任务已安排');
         })];
       if (!ready && state.tasks >= 8) throw new WorkError('team_budget', '团队已用完本轮任务预算');
-      const deliveryTimeout = new AbortController();
-      const timer = ready ? setTimeout(() => deliveryTimeout.abort(new WorkError('reply_timeout', '试玩说明生成超时')), 12_000) : undefined;
-      try {
-        await role(services, control, job, 'coordinator', [text(JSON.stringify({ ...gameRequest, state,
-          ...(choose ? { interactionGuide: imageIds.length ? imageInteractionGuide : interactionGuide,
-            ...(documents.length ? { attachedRules: documents[0].text } : {}) } : {}),
-          completedWork: [...outputs.values()].map(({ agent, result }) => ({ agent, result: agent.capability === 'design' ? 'See current design.' : result })),
-          previousDesign: undefined, design: spec, availableCapabilities: availableCapabilities(state), validation: { errors, checks: report?.checks, visual: review }, work: summary }))], decisions,
-        () => next ?? reply, ready ? AbortSignal.any([control.signal, deliveryTimeout.signal]) : control.signal);
-      } catch (error) {
-        if (!ready || !(error instanceof WorkError)) throw error;
-        await control.check();
-      } finally { clearTimeout(timer); }
+      // A rule plan already contains all dependencies for painting and verification.
+      // Save open-ended delegation for manual source edits and repair decisions.
+      const scripted=plan && !faultInjected && !state.reviewAttempted && !errors.length && state.builds<=1;
+      if (plan && ready && spec) {
+        reply=spec.summary+' '+spec.controls.map(control=>control.hint).join('。');
+      } else if (scripted && !state.builds) {
+        next={name:'场景画师',capability:'code',mission:'完成场景与操作提示',acceptance:'保留角色、关卡和操作规则',inputsFrom:[...outputs.keys()].slice(-1)};
+      } else if(scripted && state.verified) {
+        next={name:'画面检查员',capability:'review',mission:'审查真实试玩结果和画面测量',acceptance:'开场与操作后画面清晰可区分',inputsFrom:[...outputs.keys()].slice(-1)};
+      } else {
+        const deliveryTimeout = new AbortController();
+        const timer = ready ? setTimeout(() => deliveryTimeout.abort(new WorkError('reply_timeout', '试玩说明生成超时')), 12_000) : undefined;
+        try {
+          await role(services, control, job, 'coordinator', [text(JSON.stringify({ ...gameRequest, state,
+            ...(choose ? { interactionGuide: imageIds.length ? imageInteractionGuide : interactionGuide,
+              ...(documents.length ? { attachedRules: documents[0].text } : {}) } : {}),
+            completedWork: [...outputs.values()].map(({ agent, result }) => ({ agent, result: agent.capability === 'design' ? 'See current design.' : result })),
+            previousDesign: undefined, design: spec, availableCapabilities: availableCapabilities(state), validation: { errors, checks: report?.checks, visual: review }, work: summary }))], decisions,
+          () => next ?? reply, ready ? AbortSignal.any([control.signal, deliveryTimeout.signal]) : control.signal);
+        } catch (error) {
+          if (!ready || !(error instanceof WorkError)) throw error;
+          await control.check();
+        } finally { clearTimeout(timer); }
+      }
       if (ready && spec && report && review && candidate) {
-        await control.stage('uploading', '正在保存经过验证的草稿');
-        const cover = files.has('src/scene.js') ? report.firstFramePngBase64 : report.afterActionPngBase64;
-        const bundle = packageBundle(job.game_id, job.version_id, spec, candidate.files, Buffer.from(cover!, 'base64'));
-        await uploadBundle(services.storage, bundle, control.signal);
-        await finishJob(services, control, job, spec, bundle, report, review, reply ?? summary ?? spec.summary, faultInjected, state.builds - 1);
+        const level=describeLevel(files,plan?.adjusted,plan?.wanted);
+        await saveDraft(services,control,job,spec,candidate,report,review,reply??summary??spec.summary,faultInjected,state.builds-1,level);
         return;
       }
       if (!next) throw new WorkError('missing_assignment', '主创尚未给出下一项任务');
@@ -345,7 +482,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
         plan = undefined; opening = undefined;
         const planners = method !== 'custom' ? [planTool(method, (value, layout) => {
           design = value; plan = layout; return ok('玩法与布局已确定');
-        }, imageIds[0])] : [];
+        }, imageIds[0], request)] : [];
         const approve = (value: GameSpec) => {
           if (value.assetBindings.some(binding => materials.get(binding.assetId)?.kind !== 'image')) return bad('unknown_image', '规划需要使用已授权图片');
           design = value; return ok('玩法蓝图已完成');
@@ -360,17 +497,15 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
         result = spec; artifact = '玩法蓝图'; detail = spec.objective.slice(0, 350);
       } else if (agent.capability === 'review' && spec && report) {
         let verdict: VisualReview | undefined;
-        if (!report.firstFramePngBase64 || !report.afterActionPngBase64) throw new WorkError('missing_screenshots', '画面审查需要实际截图');
-        const metrics = await compareFrames(report.firstFramePngBase64, report.afterActionPngBase64);
-        const measurement = `首帧和操作后分别有 ${metrics.first.colorBuckets}、${metrics.after.colorBuckets} 组颜色，${metrics.changedPixels}/${metrics.sampledPixels} 个采样点发生变化。`;
+        const {metrics,review:measured}=await measure(report);
+        const measurement=measured.summary;
         await handoff(services, job, control, { from: 'verifier', to: agent.id, artifact: '试玩截图与测量', detail: measurement, evidence });
         await control.stage('visual_review', `${agent.name}正在核对截图测量和试玩结果`);
-        review = await role(services, control, job, 'visual_critic', [...context, text(JSON.stringify({ metrics }))],
+        const observations={sampledPixels:metrics.sampledPixels,changedPixels:metrics.changedPixels,
+          firstColors:metrics.first.colorBuckets,afterColors:metrics.after.colorBuckets,checks:report.checks};
+        review = await role(services, control, job, 'visual_critic', [text(JSON.stringify(observations))],
           [reviewTool(value => { verdict = value; return ok('画面检查已完成'); })], () => verdict, control.signal, agent);
-        if (metrics.first.colorBuckets < 2 || metrics.after.colorBuckets < 2 || !metrics.changedPixels) {
-          review = { passed: false, summary: measurement, defects: [{ severity: 'major', category: 'response',
-            evidence: measurement, suggestion: '请检查游戏的初始绘制和操作反馈。' }] };
-        }
+        if (!measured.passed) review=measured;
         state.reviewed = review.passed; state.reviewAttempted = true;
         await writeEvent(services.db.pool, job.id, 'visual_reviewed', review.summary, control.step, { passed: review.passed, round: state.builds - 1, agentId: agent.id, metrics });
         result = review; artifact = '画面检查结论'; detail = review.summary.slice(0, 350);
@@ -418,24 +553,11 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
           }
         }
         await handoff(services, job, control, { from: agent.id, to: 'verifier', artifact: round ? '复验候选' : '游戏候选', detail: '独立检查游戏文件、启动和操作。' });
-        await control.stage('static_check', '正在检查游戏文件');
-        const staticResult = validateEditable(files, { checkSceneControls: true });
-        errors = staticResult.errors;
-        if (staticResult.passed) {
-          try { candidate = await makeCandidate(job.game_id, job.version_id, spec, files); }
-          catch (error) { errors = [{ code: 'invalid_bundle', message: (error as Error).message.slice(0, 300) }]; }
-          if (candidate) {
-            await control.stage('browser_check', '正在实际试玩并截图');
-            report = await verify(services, control.signal, job, spec, candidate);
-            const frames = await saveFrames(services, control, job, round, report);
-            evidence = Object.entries(frames).map(([key, id]) => ({ id, label: key.startsWith('first') ? '进入游戏时' : '操作之后' }));
-            errors = report.errors; state.verified = report.passed;
-          }
-        }
-        await writeEvent(services.db.pool, job.id, state.verified ? 'verification_passed' : 'verification_failed', state.verified ? '浏览器检查通过' : '检查结果已返回主创', control.step,
-          { round, candidateHash: report?.candidateHash, checks: report?.checks, errors, evidence });
-        await handoff(services, job, control, { from: 'verifier', to: 'coordinator', artifact: state.verified ? '试玩结果' : '检查反馈',
-          detail: state.verified ? '启动、试玩结果与重新开始检查通过，可以结合实际画面委托审查。' : (errors[0]?.message ?? '请根据检查结果调整。').slice(0, 350), evidence });
+        const level=describeLevel(files,plan?.adjusted,plan?.wanted);
+        if(level.workshop)await writeEvent(services.db.pool,job.id,'tool_completed','已核对关卡参数',control.step,
+          {name:'check_settings',requirements:level.requirements});
+        ({candidate,report,errors,evidence}=await inspectBuild(services,control,job,spec,files,round));
+        state.verified=Boolean(report?.passed);
         if (!state.verified && state.builds >= 3) throw new WorkError('repairs_exhausted', '两轮调整后候选仍未通过验证');
         continue;
       } else throw new WorkError('invalid_assignment', '当前任务缺少必需输入');

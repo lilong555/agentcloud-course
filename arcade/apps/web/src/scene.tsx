@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { limits, manifestSchema, runtimeMessageSchema } from '@arcadeforge/contracts';
-import type { PlayAccess, PlayEvent, PlayEventType, PreviewAccess } from '@arcadeforge/contracts';
+import type { DialValues, PlayAccess, PlayEvent, PlayEventType, PreviewAccess } from '@arcadeforge/contracts';
 import { Icon, Pilot } from './icons.js';
 
 interface Trace { type: PlayEventType; elapsed: number; details: string }
@@ -29,7 +29,7 @@ export function StageLoading() {
   </div>;
 }
 
-export function Scene({ access, gameId, fullscreenBack }: { access: Access; gameId: string; fullscreenBack?: ReactNode }) {
+export function Scene({ access, gameId, fullscreenBack, tuning, renew }: { access: Access; gameId: string; fullscreenBack?: ReactNode; tuning?:DialValues;renew?:()=>void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const autoStart = useRef(false);
   const stageBlock = useRef<HTMLDivElement>(null);
@@ -47,6 +47,29 @@ export function Scene({ access, gameId, fullscreenBack }: { access: Access; game
   const [firstFrame, setFirstFrame] = useState<number>();
   const [events, setEvents] = useState<Trace[]>([]);
   const session = 'playSessionId' in access ? access : null;
+  const renewal=useRef(renew);
+  renewal.current=renew;
+  const pendingTune=useRef({revision:0,started:0,loadId:''});
+  const lastTitle=useRef<string | undefined>(undefined);
+  const [applied,setApplied]=useState('');
+  const signature=tuning?JSON.stringify(tuning):'{}';
+  useEffect(()=>{
+    if(session||stage.phase!=='ready'||!stage.url)return;
+    const target=frame.current?.contentWindow;
+    const id=new URLSearchParams(new URL(stage.url).hash.slice(1)).get('loadId');
+    if(!target||!id||signature==='{}'&&pendingTune.current.loadId!==id)return;
+    const revision=pendingTune.current.revision+1;
+    pendingTune.current={revision,started:performance.now(),loadId:id};
+    setApplied('正在应用调整…');
+    const timer=setTimeout(()=>{
+      const values: DialValues = JSON.parse(signature);
+      const start = values.title === lastTitle.current;
+      lastTitle.current = values.title;
+      target.postMessage({type:'STUDIO_TUNE',gameId,versionId:access.versionId,loadId:id,revision,values,start},'*');
+    },90);
+    const slow=setTimeout(()=>setApplied(current=>current==='正在应用调整…'?'未收到预览，请重新开始':current),3500);
+    return ()=>{clearTimeout(timer);clearTimeout(slow);};
+  },[signature,stage.phase,stage.url,access.versionId,gameId,session]);
   const telemetry = useRef<{ sessionId: string; seq: number; pending: PlayEvent[]; busy: boolean }>({ sessionId: '', seq: 0, pending: [], busy: false });
   if (session && telemetry.current.sessionId !== session.playSessionId) {
     telemetry.current = { sessionId: session.playSessionId, seq: 0, pending: [], busy: false };
@@ -143,6 +166,12 @@ export function Scene({ access, gameId, fullscreenBack }: { access: Access; game
       if (!parsed.success) return;
       const message = parsed.data;
       if (message.loadId !== loadId || message.gameId !== gameId || message.versionId !== access.versionId) return;
+      if (message.type==='TUNED' && !session && ready && pendingTune.current.loadId===loadId && pendingTune.current.revision===message.payload.revision){
+        scoreTime=-Infinity;
+        completed=false;
+        setResult(undefined);setScore(undefined);
+        setApplied('已应用 · '+Math.round(performance.now()-pendingTune.current.started)+' ms');
+      }
       if (message.type === 'READY' && !ready) {
         ready = true;
         clearTimeout(timer);
@@ -171,7 +200,12 @@ export function Scene({ access, gameId, fullscreenBack }: { access: Access; game
     };
 
     async function load() {
+      if(restart>0&&!session&&'expiresAt' in access&&Date.parse(access.expiresAt)<=Date.now()+1500&&renewal.current){
+        renewal.current();
+        return;
+      }
       setStage({ phase: 'manifest' });
+      setApplied('');
       setScore(undefined);
       setResult(undefined);
       setFirstFrame(undefined);
@@ -251,7 +285,7 @@ export function Scene({ access, gameId, fullscreenBack }: { access: Access; game
     <div className="stage-toolbar">
       {fullscreen && fullscreenBack}
       <div className="stage-readout"><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
-        {hint && <span className="stage-keyboard-hint">{hint}</span>}
+        {applied ? <span className="preview-timing" role="status">{applied}</span> : hint && <span className="stage-keyboard-hint">{hint}</span>}
         {fullscreenError && <span className="stage-keyboard-hint" role="status">{fullscreenError}</span>}</div>
       <div className="stage-actions">
         <button type="button" className="button subtle restart" aria-label="重新开始" title="重新开始" onClick={() => setRestart(value => value + 1)}><Icon name="restore" size={17} /><span>重新开始</span></button>

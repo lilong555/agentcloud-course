@@ -1,5 +1,5 @@
 import { W,H,TAU,clamp,angle } from './geometry.js';
-import { arms,total,waveCount,wallDistance,targetAt } from './combat.js';
+import { arms,wallDistance,targetAt } from './combat.js';
 import { touchButtons } from './controls.js';
 
 const cream='#fff2d6',blue='#66faf3',yellow='#ffb744',hot='#ff582b',navy='#0d192a',ink='#101c2c';
@@ -141,18 +141,20 @@ function title(c,s) {
   rect(c,0,510,W,210,shade);
   c.save();c.translate(78,118);
   stripe(c,0,-8,11,24,3,hot);
-  text(c,'07  /  沙海防区',64,3,24,'#ffdc9f',800);
+  text(c,'07  /  '+s.sector,64,3,24,'#ffdc9f',800);
   c.translate(-5,0);c.transform(1,0,-.112,1,18,0);
-  text(c,'赤砂前哨',4,148,124,'#0c1422',1000);
-  text(c,'赤砂前哨',2,138,124,'#a43b23',1000);
+  const size=Math.min(124,532/Math.max(1,Array.from(s.mission).length));
+  text(c,s.mission,4,148,size,'#0c1422',1000);
+  text(c,s.mission,2,138,size,'#a43b23',1000);
   const titleInk=c.createLinearGradient(0,68,0,186);
   titleInk.addColorStop(0,'#fffcdd');titleInk.addColorStop(.56,'#ffe7b4');titleInk.addColorStop(1,'#ffb34f');
-  text(c,'赤砂前哨',0,130,124,titleInk,1000);
+  text(c,s.mission,0,130,size,titleInk,1000);
   c.restore();
-  text(c,'D U N E    O U T P O S T',79,345,22,'#ff9552',900,'left',tech);
+  text(c,s.sector==='沙海防区'?'D U N E    O U T P O S T':s.sector==='极地雪谷'?'P O L A R    W A T C H':'N I G H T    W A T C H',79,345,22,'#ff9552',900,'left',tech);
   rect(c,401,343,146,2,'#ff945382');
   stripe(c,552,337,7,14,3,'#ff9859');
-  text(c,'击退三波机甲，摧毁重装首领。',80,406,31,'#fff1d9',750);
+  const objective=s.troops==='drones'?'架无人机':s.troops==='walkers'?'台步行机甲':'台敌机';
+  text(c,'击退 '+s.waveCount+' 波进攻，消灭 '+s.total+' '+objective+'。',80,406,28,'#fff1d9',750);
   const hover=s.hover;
   panel(c,80,480,359,82,'#a73d27',18);
   panel(c,80,473,359,81,hover?'#ffda79':'#ffad3d',18);
@@ -213,10 +215,10 @@ function end(c,s) {
   rect(c,0,0,W,H,'#060f20bd');
   panel(c,303,112,674,493,'#101e2ef6',28,'#54737c');
   stripe(c,356,169,12,22,3,col);
-  text(c,'沙海防区  /  07',417,178,20,cream,800);
+  text(c,s.sector+'  /  07',417,178,20,cream,800);
   text(c,paused?'战斗暂停':s.win?'前哨守住了':'防线失守',350,257,69,col,950);
   const accuracy=s.fired?Math.round(s.hits/s.fired*100):0;
-  const labels=[['击毁',s.kills+' / '+total],['得分',s.score],['命中率',accuracy+'%']];
+  const labels=[['击毁',s.kills+' / '+s.total],['得分',s.score],['命中率',accuracy+'%']];
   for(let i=0;i<3;i++){
     const x=362+i*190;
     text(c,labels[i][0],x,348,20,'#b8ccd6',700);
@@ -241,7 +243,7 @@ export function drawHUD(c,s,input){
   const heavy=s.enemies.find(e=>e.kind==='heavy');
   panel(c,35,34,316,65,'#0c2036db');
   stripe(c,57,54,8,25,3,hot);
-  text(c,'第 '+s.wave+' / '+waveCount+' 波',107,64,26,cream,850);
+  text(c,'第 '+s.wave+' / '+s.waveCount+' 波',107,64,26,cream,850);
   rect(c,239,48,2,36,'#61717e');text(c,'余 '+s.enemies.length,260,64,24,blue,850);
   panel(c,939,34,186,65,'#0c2036db');
   text(c,String(s.score).padStart(5,'0'),1032,66,35,'#ffdb86',900,'center',tech);
@@ -260,7 +262,7 @@ export function drawHUD(c,s,input){
   const hp=s.player.life>30?blue:'#ff6342';
   rect(c,53,656,28,8,hp);rect(c,63,646,8,28,hp);
   text(c,String(s.player.life),91,660,30,cream,900,'left',tech);
-  for(let i=0;i<10;i++)rect(c,170+i*12,649,9,22,i*10<s.player.life?hp:'#45566b');
+  for(let i=0;i<10;i++)rect(c,170+i*12,649,9,22,i*s.maxLife/10<s.player.life?hp:'#45566b');
   const weapon=arms[s.gun];
   c.save();c.translate(-input.inset*.63,0);
   panel(c,794,627,306,65,'#0c1b31e8');

@@ -8,3 +8,5 @@ export { collector } from './rules/collector.js';
 export { lights } from './rules/lights.js';
 export { runner } from './rules/runner.js';
 export { survival } from './rules/survival.js';
+export { bricks } from './rules/bricks.js';
+export { pop } from './rules/pop.js';

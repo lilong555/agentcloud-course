@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { api, problem } from './api.js';
 import type { Game } from './api.js';
 import { Icon, PixelStar } from './icons.js';
@@ -51,7 +51,7 @@ export function useLobbyLink() {
   const navigate = useNavigate();
   const fromLobby = pathname.startsWith('/play/') && typeof state?.lobby === 'string';
   return {
-    to: { pathname: '/', search: fromLobby ? state.lobby : '' },
+    to: { pathname: fromLobby && typeof state.authorPage==='string' && /^\/author\/[0-9a-f-]+$/.test(state.authorPage)?state.authorPage:'/', search: fromLobby ? state.lobby : '' },
     replace: pathname.startsWith('/play/'),
     onClick(event: MouseEvent<HTMLAnchorElement>) {
       if (fromLobby && !hash && window.history.state?.idx > 0 && plainClick(event)) {
@@ -109,13 +109,16 @@ function Favorite({ game, library, iconOnly }: { game: Game; library: ReturnType
   </button>;
 }
 
-export function Artwork({ game, large = false }: { game: Game; large?: boolean }) {
+export function Artwork({ game, large = false, reveal = true }: { game: Game; large?: boolean; reveal?:boolean }) {
   const poster = gamePoster(game.id);
   const [unavailable, setUnavailable] = useState('');
-  const shot = game.coverUrl && game.coverUrl !== unavailable ? game.coverUrl : undefined;
+  const thumb=game.thumbnailUrl?game.thumbnailUrl+'?size='+(large?'large':'card'):null;
+  const shot=thumb&&unavailable!==thumb&&unavailable!==game.coverUrl?thumb:game.coverUrl&&game.coverUrl!==unavailable?game.coverUrl:undefined;
   return <>
     {poster && <img className="poster" src={poster} alt="" width="640" height="192" fetchPriority={large ? 'high' : 'auto'} draggable="false" />}
-    {shot && (!large || !poster) && <img className={poster ? 'cover shot' : 'cover'} src={shot} alt=""
+    {shot && game.portrait&&!poster&&<img className="art-backdrop" src={shot} alt="" aria-hidden="true" loading={large?'eager':'lazy'} />}
+    {shot && (!poster||reveal&&!large) && <img className={poster ? 'cover shot' : 'cover'} src={shot} alt="" data-portrait={game.portrait||undefined}
+      fetchPriority={large?'high':poster?'low':'auto'} decoding="async"
       onError={() => setUnavailable(shot)} width="800" height="500" loading={large ? 'eager' : 'lazy'} />}
     {!shot && !poster && <Gamepad className="default-cover" />}
   </>;
@@ -127,10 +130,14 @@ interface GameProps {
 }
 
 function Card({ game, library, from, remember }: GameProps) {
+  const {authorId}=useParams();
+  const [reveal,setReveal]=useState(false);
   return <article className="game-tile">
-    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} data-game-id={game.id} state={{ lobby: from, listing: game }}
+    <Link className="game-card" to={game.playUrl} id={cardId(game.id)} data-game-id={game.id} state={{ lobby: from, listing: game,authorPage:authorId?'/author/'+authorId:undefined }}
+      onFocus={()=>setReveal(true)} onPointerEnter={()=>setReveal(true)}
       onClick={event => remember(event, game.id)}>
-      <div className="card-cover"><Artwork game={game} />
+      <div className="card-cover"><Artwork game={game} reveal={reveal} />
+        {game.weeklyPlays!==undefined?<span className="ranking-count">{game.weeklyPlays} 局</span>:game.allowRemix&&<span className="remix-tag"><Icon name="remix" size={13}/>可改编</span>}
         <span className="card-play" aria-hidden="true"><Icon name="play" size={15} filled />立即试玩</span>
       </div>
       <div className="card-body">
@@ -203,6 +210,13 @@ function Spotlight({ games, library, from, remember, index, select }: Omit<GameP
 }
 
 export function Lobby() {
+  const {authorId}=useParams();
+  const [params]=useSearchParams();
+  const popular=params.get('order')==='popular';
+  return <Collection key={(authorId??'lobby')+String(popular)} popular={popular} author={authorId}/>;
+}
+
+function Collection({author,popular}:{author?:string;popular:boolean}) {
   const location = useLocation();
   const navigation = useNavigationType();
   const [resume] = useState(() => navigation === 'POP' ? returnVisit(location.key) : undefined);
@@ -249,14 +263,14 @@ export function Lobby() {
     setLoading(true);
     setError('');
     try {
-      const response = await api<Listing>(`/games?offset=${offset}`, { signal: controller.signal });
+      const response = await api<Listing>(`/games?offset=${offset}`+(author?'&author='+encodeURIComponent(author):'')+(popular?'&order=popular':''), { signal: controller.signal });
       if (controller.signal.aborted) return;
       if (!offset) first.current = response;
       setGames(previous => offset ? Array.from(new Map([...(previous ?? []), ...response.games].map(game => [game.id, game])).values()) : response.games);
       setNext(response.nextOffset != null && response.nextOffset > offset ? response.nextOffset : null);
     } catch (error) { if (!controller.signal.aborted) { setError(problem(error)); setFailedOffset(offset); } }
     finally { if (request.current === controller) { request.current = null; setLoading(false); } }
-  }, []);
+  }, [author,popular]);
   useEffect(() => { void load(0); return () => { request.current?.abort(); request.current = null; }; }, [load]);
 
   const collection = savedOnly ? games?.filter(game => library.ids.has(game.id)) : games;
@@ -293,12 +307,23 @@ export function Lobby() {
     setParams(update, { replace: true });
   }
 
+  const by=games?.[0]?.author;
+  const order=new URLSearchParams(params);
+  if(popular)order.delete('order');else order.set('order','popular');
   return <main id="main-content" tabIndex={-1} className="lobby">
-    {games?.length ? <Spotlight games={spotlight} library={library} from={location.search} remember={remember} index={index} select={setFeatured} />
+    {author?<header className="author-heading shell">
+      <Link className="back-link" to="/"><Icon name="return" size={16}/>返回大厅</Link>
+      <div className="author-identity"><span aria-hidden="true">{Array.from(by??'✦')[0]}</span>
+        <div><h1>{by||'创作者'}</h1><p>公开作品{games&&!next?' · '+games.length+' 款':''}</p></div></div>
+    </header>: games?.length ? <Spotlight games={spotlight} library={library} from={location.search} remember={remember} index={index} select={setFeatured} />
       : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
     <section className="gallery shell" aria-labelledby="gallery-title">
       <div className="section-heading">
-        <h1 id="gallery-title" tabIndex={-1}><PixelStar />游戏大厅</h1>
+        <div className="gallery-nav">
+          {author?<h2 id="gallery-title"><PixelStar />作品集</h2>:<h1 id="gallery-title" tabIndex={-1}><PixelStar />游戏大厅</h1>}
+          <Link to={{pathname:location.pathname,search:order.toString()}} className="order-switch" aria-current={popular?'page':undefined}>
+            {popular?'按最新排序':'七日热玩'}</Link>
+        </div>
         <div className="library-filter">
           <div className="search-box">
             <Icon name="search" size={19} />
@@ -311,10 +336,11 @@ export function Lobby() {
           </button>
         </div>
       </div>
+      {popular&&<p className="ranking-note">七日热玩 · 按近七天内获得分数或完成结算的试玩局数排序</p>}
       {error && <div className="notice" role="alert"><p>{error}</p><button className="button subtle" onClick={() => void load(failedOffset)}>重试</button></div>}
       {!games && !error && <div className="games" role="status" aria-label="正在加载游戏">{[1,2,3,4].map(key => <div key={key} className="skeleton" />)}</div>}
-      {games?.length === 0 && <div className="gallery-empty"><Gamepad /><h2>大厅等候第一款作品</h2>
-        <Link to="/create" className="button primary">创作第一款游戏</Link></div>}
+      {games?.length === 0 && <div className="gallery-empty"><Gamepad /><h2>{author?'这里还没有公开作品':'大厅等候第一款作品'}</h2>
+        {author?<Link to="/" className="button subtle">去大厅逛逛</Link>:<Link to="/create" className="button primary">创作第一款游戏</Link>}</div>}
       {games && games.length > 0 && !results?.length && !error && !needMore &&
         <div className="gallery-empty">
           <Icon name={term ? 'search' : 'heart'} size={32} />

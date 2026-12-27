@@ -3,8 +3,8 @@ import type { Tx } from './index.js';
 
 export interface AttachmentSnapshot { assetId: string; usage: string; originalName: string; kind: 'image' | 'document'; mime: string; bytes: number }
 export interface JobInput {
-  requested: { clientRequestId: string; gameId?: string; baseVersionId?: string; message: string; assets: Array<{ assetId: string; usage: string }>; retryOfJobId?: string;
-    historyFrom?: { messageId: string; mode: 'edit' | 'continue' } };
+  studio?: import('@arcadeforge/contracts').StudioAction;
+  requested: import('@arcadeforge/contracts').CreateJobRequest;
   message: string;
   assets: AttachmentSnapshot[];
   history: Array<{ role: 'user' | 'assistant'; text: string }>;

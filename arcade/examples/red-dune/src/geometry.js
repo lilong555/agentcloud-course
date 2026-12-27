@@ -51,6 +51,7 @@ const rgb = c => [(c>>16)/255, (c>>8&255)/255, (c&255)/255];
 export class Mesh {
   data = [];
   frame = identity;
+  constructor(palette) { this.palette=palette; }
   part(matrix, fn) {
     const previous = this.frame;
     this.frame = combine(previous,matrix);
@@ -62,7 +63,7 @@ export class Mesh {
     const p = points.map(v => apply(this.frame,...v));
     let n = unit(cross(sub(p[1],p[0]),sub(p[2],p[0])));
     if (interior && dot(n,sub(p[0],apply(this.frame,...interior)))<0) n = mul(n,-1);
-    const values = [...n,...rgb(color),material];
+    const values = [...n,...rgb(this.palette?.get(color)??color),material];
     for (let i=2;i<p.length;i++) {
       this.data.push(...p[0],...values,...p[i-1],...values,...p[i],...values);
     }

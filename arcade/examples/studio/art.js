@@ -264,6 +264,69 @@ export function brush(ctx) {
     oval(0, 11, 39, 9, ice);
   }
   const shapes = {
+    frog() {
+      for (const sign of [-1, 1]) {
+        oval(29 * sign, 24, 16, 13, '#3aaf61', ink);
+        oval(sign * 23, -20, 18, 20, '#65db75', ink);
+      }
+      oval(0, 6, 41, 30, '#75e978', ink);
+      oval(0, 16, 30, 17, '#fff9bc');
+      for (const sign of [-1, 1]) {
+        oval(22 * sign, -19, 12, 14, ice, ink);
+        oval(21 * sign, -18, 7, 9, ink);
+        oval(21 * sign - 2, -22, 3, 3, ice);
+        oval(28 * sign, 7, 6, 4, '#ff8a71');
+      }
+      ctx.beginPath();
+      ctx.arc(0, 3, 13, 0.3, Math.PI - 0.3);
+      shape(null, ink, 3);
+    },
+    cat() {
+      poly([-41, -14, -40, -46, -12, -27, 12, -27, 40, -46, 41, -14, 28, 15, -28, 15], gold, ink);
+      oval(0, 4, 42, 35, gold, ink);
+      oval(0, 21, 26, 15, ice);
+      for (const sign of [-1, 1]) {
+        oval(sign * 16, 1, 5, 7, ink);
+        oval(sign * 16 - 2, -2, 1.8, 2, ice);
+        for (const y of [10, 17]) poly([23 * sign, y, 46 * sign, y + sign * 3, 24 * sign, y + 2], ink);
+      }
+      oval(0, 12, 5, 3, '#bc5566');
+      box(-3, -28, 6, 13, 3, '#ec752c');
+    },
+    fox() {
+      poly([-41, -14, -42, -45, -10, -27, 10, -27, 42, -45, 41, -14, 44, 10, 0, 43, -44, 10], '#fc7b36', ink);
+      poly([-42, 1, -18, 6, 0, 26, 18, 6, 42, 1, 41, 10, 0, 41, -41, 10], ice);
+      for (const sign of [-1, 1]) {
+        poly([sign * 36, -18, sign * 36, -34, sign * 20, -23], ink);
+        oval(sign * 16, -1, 4, 6, ink);
+      }
+      oval(0, 29, 7, 5, ink);
+    },
+    rocket() {
+      poly([-16, 15, -27, 39, -30, 12, -14, -6, 14, -6, 30, 12, 27, 39, 16, 15], red, ink);
+      poly([-12, 23, 0, 48, 12, 23], gold, ink);
+      poly([-6, 22, 0, 38, 6, 22], ice);
+      oval(0, -7, 19, 36, ice, ink);
+      poly([-16, -24, -8, -39, 0, -46, 8, -39, 16, -24], red, ink);
+      oval(0, -3, 12, 12, sky, ink);
+      oval(-4, -6, 4, 4, ice);
+    },
+    fish() {
+      poly([-17, -4, -46, -25, -42, 25, -17, 7], '#ff8a50', ink);
+      oval(6, 0, 36, 25, '#ffbd4c', ink);
+      oval(-2, 0, 7, 23, ice);
+      oval(23, -5, 7, 8, ink);
+      oval(24, -8, 2, 3, ice);
+      poly([-8, 5, -25, -4, -24, 13], '#f37552', ink);
+    },
+    heart() {
+      ctx.beginPath();
+      ctx.moveTo(0, 42);
+      ctx.bezierCurveTo(-92, -16, -22, -66, 0, -22);
+      ctx.bezierCurveTo(22, -66, 92, -16, 0, 42);
+      shape(red, ink, 4);
+      oval(-22, -22, 9, 5, '#fff5e5', null, -0.58);
+    },
     circle() {
       ring(0, 2, 35, '#923422', 17);
       ring(0, -1, 35, '#ff994b', 13);

@@ -2,11 +2,21 @@
 
 **[打开创作台](https://arcade.liyinlong.me/create)**　·　[逛游戏大厅](https://arcade.liyinlong.me/)　·　[3D 射击《赤砂前哨》](https://arcade.liyinlong.me/play/d9bba31a-0672-442e-a3c9-1416afd6b9a5)　·　[试玩《点亮星港》](https://arcade.liyinlong.me/play/d5dcac35-9994-471e-935e-a7dca63bbf62)
 
-写下玩法，让 AI 分工设计、编写和试玩小游戏。每款作品都有独立的工位，保存对话、版本和检查记录。你可以先玩新稿，满意后再把它发给玩家。
+**玩到喜欢的游戏，亲手改一局。** 从作者开放改编的作品出发，换战场、调难度，马上试玩。也可以写下一句玩法，让 AI 分工设计、制作和检查。每款游戏都有自己的工位，作者决定把哪一版交给玩家。
 
 [![ArcadeForge 游戏大厅，点击即可试玩](docs/course/diagrams/arcade-home.png)](https://arcade.liyinlong.me/)
 
 **[实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)**　·　[版本 v1.3.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.3.0)　·　[部署指南](arcade/README.md)　·　[课程汇报 PDF](docs/course/deliverables/ArcadeForge-第7课汇报与答辩.pdf)　·　[操作提纲](docs/course/DEMO.md)
+
+## 把沙漠前哨变成雪谷挑战
+
+1. 打开[《赤砂前哨》](https://arcade.liyinlong.me/play/d9bba31a-0672-442e-a3c9-1416afd6b9a5)，瞄准机甲开火。用创作者账号选择「制作我的版本」，确认创建独立草稿。
+2. 在「边玩边调」里把开场标题改为「雪谷试飞」，选极地雪谷、两波无人机，每波四架。点「对比原稿」切回原场景。调整参数时舞台直接重开，随时可以恢复原稿。
+3. 点「保存为新版本」，由独立浏览器复验首局和重开。确认发布后，玩家可以扫码试玩、查看原作和作者的其他游戏。
+
+[![创作台实机画面，寒霜哨站从雪谷无人机改为夜色基地的三波步行机甲](docs/course/diagrams/arcade-workshop.webp)](https://arcade.liyinlong.me/create)
+
+图中，作者把从文字生成的《寒霜哨站》改成《暮光漫游》。雪谷中的两波无人机换成了夜城里的三波步行机甲，装甲和射速保持原样。[创作与调参实测](docs/course/TESTING.md#授权改编与边玩边调) · [七日热玩](https://arcade.liyinlong.me/?order=popular)
 
 ## 从一句玩法开始
 

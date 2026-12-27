@@ -23,11 +23,13 @@ flowchart LR
   Check[独立浏览器]
   Guest --- Lobby
   Guest --- Play
+  Author --- Play
   Author --- Login
   Author --- Submit
   Author --- Team
   Author --- Release
-  Release -. 从历史继续 .-> Submit
+  Play -. 获授权并确认改编 .-> Submit
+  Release -. 从历史继续或保存调整 .-> Submit
   Submit -. 受理后制作 .-> Team
   Team --- Model
   Team --- Check
@@ -50,7 +52,9 @@ classDiagram
   class Game {
     title
     revision
+    allowRemix
     publish()
+    remix()
   }
   class Message {
     role
@@ -81,7 +85,9 @@ classDiagram
   class Version {
     number
     status
+    settings
     preview()
+    tune()
   }
   class PlaySession {
     startedAt
@@ -91,6 +97,7 @@ classDiagram
   Account "1" --> "0..*" Asset : uploads
   Game "1" *-- "0..*" Message : history
   Game "1" *-- "0..*" Version : versions
+  Game "0..*" --> "0..1" Version : adapted from
   Game "1" *-- "0..*" Job : requests
   Message "0..1" <-- "0..*" Message : parent
   Version "0..1" <-- "0..*" Version : base
@@ -169,11 +176,15 @@ sequenceDiagram
   participant W as 大厅
   participant A as 游戏服务
   participant D as PostgreSQL
-  P->>W: 打开大厅或查看更多
-  W->>A: 按偏移量请求作品
+  P->>W: 打开大厅、七日热玩或作者页
+  W->>A: 请求作品、作者筛选、排序与分页位置
   A->>D: 查公开且版本可用的作品
-  D-->>A: 按发布时间排序的游戏
-  A-->>W: 卡片、封面地址与下一页位置
+  alt 七日热玩
+    D-->>A: 按近七日就绪且得分或结算的会话数排序
+  else 最新
+    D-->>A: 按发布时间排序
+  end
+  A-->>W: 卡片、改编许可、封面地址与下一页位置
   W-->>P: 展示可玩作品
 ```
 
@@ -206,6 +217,12 @@ sequenceDiagram
     P->>W: 重新开始
     W->>F: 以新加载标识重载同一版本
     F-->>W: 新一局 READY
+    opt 保存分享海报
+      P->>W: 请求海报
+      W->>A: 获取当前公开版封面
+      A-->>W: 封面图片
+      W-->>P: 含公开试玩二维码的海报
+    end
   else 资源缺失或摘要错误
     W-->>P: 显示加载失败和重试入口
   end
@@ -223,22 +240,34 @@ sequenceDiagram
   participant A as 任务服务
   participant O as RustFS
   participant D as PostgreSQL
-  C->>W: 添加规则文档并提交创意
-  W->>A: 上传素材
-  A->>O: 写入校验后的文件
-  O-->>A: 对象已保存
-  A-->>W: 素材编号与用途
-  W->>A: 请求编号、创意、素材、可选基础版本
+  alt 文字创作
+    C->>W: 提交创意，可附规则或素材
+    opt 上传素材
+      W->>A: 上传素材
+      A->>O: 写入校验后的文件
+      O-->>A: 对象已保存
+      A-->>W: 素材编号与用途
+    end
+    W->>A: 请求编号、创意、素材、可选基础版本
+  else 授权改编
+    C->>W: 在公开作品页确认创建独立草稿
+    W->>A: 请求编号、原作编号和原作版本
+  end
   A->>D: 核对身份、重复请求、素材和版本归属
-  D-->>A: 已有任务或可受理
+  D-->>A: 受理条件与原作授权状态
   alt 同编号且内容相同
     A-->>W: 已有任务回执
+  else 新改编请求的版本或授权已变
+    A-->>W: 409 原作版本已停止开放
+    W-->>C: 提示重新选择可改编版本
   else 新请求
     A->>D: 同一事务保存版本、任务、消息和首条事件
     D-->>A: 已提交
     A-->>W: 202 和任务、游戏、版本编号
   end
-  W-->>C: 打开对应游戏的创作现场
+  opt 收到任务回执
+    W-->>C: 打开对应游戏的创作现场
+  end
 ```
 
 同一编号更换正文返回 409。已有活动任务时，另一个新请求返回 429。来源、基础版本和附件必须归当前账号使用。
@@ -259,11 +288,20 @@ sequenceDiagram
   W->>A: 按任务号订阅进度
   H->>A: 领取任务和基础版本
   A-->>H: 目标与已授权输入
-  H->>Q: 选择专家、生成或沿用规则
-  Q-->>H: 委托及验收动作
-  loop 首次制作和至多两次修复
-    H->>Q: 编码任务与检查反馈
-    Q-->>H: 受限文件工具调用
+  alt 授权改编或调参
+    H->>H: 核对版本、取公开资源或应用白名单参数
+  else 3D 战场
+    H->>Q: 按文字设计任务
+    Q-->>H: 战场、编队与战斗参数
+  else 文字或素材创作
+    H->>Q: 选择专家、生成或沿用规则
+    Q-->>H: 委托及验收动作
+  end
+  loop 首次制作，支持修复的任务至多再试两次
+    opt 需要模型绘制或编写逻辑
+      H->>Q: 场景设计或编码任务与检查反馈
+      Q-->>H: 受限工具调用
+    end
     H->>A: 记录委托和工具结果
     A-->>W: 推送交接事件
     opt 静态检查通过
@@ -274,7 +312,8 @@ sequenceDiagram
     end
     H->>A: 记录本轮结果、具体步骤及截图编号
     A-->>W: 分轮显示首次检查和复验
-    opt 试玩通过
+    H->>H: 试玩通过后测量两帧画面
+    opt 需要模型复核画面指标
       H->>Q: 复核得分和两帧采样指标
       Q-->>H: 返回结构化结论
     end
@@ -282,8 +321,12 @@ sequenceDiagram
   alt 候选通过全部检查
     H->>O: 写入版本包和清单
     O-->>H: 写入确认
-    H->>A: 事务保存可用版本和主创回复
-    A-->>W: 草稿可试玩
+    H->>A: 提交版本与回复，改编任务再次核实原作授权
+    alt 通过
+      A-->>W: 草稿可试玩
+    else 授权已变
+      A-->>W: 提示重新选择原作，任务失败
+    end
   else 已耗尽机会或失败
     H->>A: 保存失败结果
     A-->>W: 展示重试入口
@@ -299,10 +342,20 @@ sequenceDiagram
 sequenceDiagram
   actor C as 创作者
   participant W as 创作台
+  participant F as 私有预览舞台
   participant A as 版本服务
   participant D as PostgreSQL
-  C->>W: 从历史回复继续
-  W->>A: 按消息与版本建立新任务
+  alt 文字改稿
+    C->>W: 从历史回复继续
+    W->>A: 按消息与版本建立新任务
+  else 边玩边调
+    C->>W: 修改标题或玩法参数
+    W->>F: 发送版本、加载标识、调整序号及参数
+    F-->>W: 重新绘制并确认本次调整
+    W-->>C: 展示试玩效果，可切换原稿
+    C->>W: 保存为新版本
+    W->>A: 请求编号、基础版本及参数差异
+  end
   A->>D: 查父链并建立新版本
   D-->>A: 基础版本及新任务
   A-->>W: 交给 UC-22 制作
@@ -310,7 +363,7 @@ sequenceDiagram
   A-->>W: 有时限的清单和舞台地址
   W-->>C: 试玩新版本
   C->>W: 确认发布
-  W->>A: 选定版本、展示信息、预期修订号
+  W->>A: 选定版本、展示信息、改编许可、预期修订号
   A->>D: 锁定游戏并核对归属及修订号
   D-->>A: 当前发布信息
   alt 内容与当前发布完全相同
@@ -318,7 +371,7 @@ sequenceDiagram
   else 修订号冲突
     A-->>W: 409 请刷新后重试
   else 已通过核对
-    A->>D: 记录发布时间并切换公开版本
+    A->>D: 记录发布时间、公开版本和该版本的改编许可
     D-->>A: 已提交
     A-->>W: 新公开版本与试玩链接
   end
@@ -353,16 +406,17 @@ flowchart TB
 | 调用 | 输入及正常结果 | 失败处理 |
 | --- | --- | --- |
 | `POST /api/auth/login` | 邮箱、密码，返回账号与会话 | 凭据错误 401 |
-| `GET /api/games` | 按 `offset` 与 `limit` 分页取公开游戏 | 客户端原页重试 |
+| `GET /api/games` | 按 `offset` 与 `limit` 分页取公开游戏。`author` 指定作者，`order=popular` 按七日有效试玩局数排序 | 客户端原页重试 |
+| `GET /api/games/:id/cover/:versionId` | `size=card` 或 `size=large` 返回当前公开版的 WebP 封面 | 版本不匹配或作品未公开时返回 404 |
 | `POST /api/assets` | `file` 与 `usage`，返回素材编号 | 内容与类型不符 415 |
-| `POST /api/jobs` | `clientRequestId`、`message`、`assets`，可指定 `gameId`、`baseVersionId`、`historyFrom` 或 `retryOfJobId`。返回 202 和 `jobId`、`gameId`、`versionId`、`status` | 编号内容冲突 409，账户忙 429 |
+| `POST /api/jobs` | `clientRequestId`、`message`、`assets`，可指定 `gameId`、`baseVersionId`、`historyFrom` 或 `retryOfJobId`。改编和调参分别用 `studio.mode=remix` 和 `studio.mode=tune`。返回 202 和 `jobId`、`gameId`、`versionId`、`status` | 编号内容冲突 409，账户忙 429 |
 | `GET /api/jobs`、`GET /api/jobs/:id`、`POST /api/jobs/:id/cancel` | 读取个人任务列表、单项阶段与用量，或请求取消并取得 `cancelRequested` | 匿名 401，访问他人任务 404。失败或取消后重试使用新请求编号 |
 | `GET /api/games/:id/chat`、`GET /api/games/:id/versions` | 按 `offset` 分页读取消息和版本。指定 `jobId` 可沿所选消息分支读取对话 | 仅作者可读。跨游戏的历史起点或基础版本会被拒绝 |
 | `GET /api/jobs/:id/events`、`GET /api/jobs/:id/stream` | 按 `afterSeq` 查历史或订阅新事件，SSE 重连接受 `Last-Event-ID` | 先按原任务核对权限，再补读缺失事件 |
 | `GET /api/jobs/:id/evidence/:evidenceId` | 按任务及轮次获取进入游戏或实际操作后的 PNG 截图 | 只接受该任务可读的截图名，跨账号读取返回 404 |
 | `POST /api/jobs/:id/film`、`GET /api/jobs/:id/film` | 作者申请影片，按 `afterId` 读取追加片段、状态与 `canRetry`。角色名、事件序号和交接来自已保存记录 | 审片失败后保留已完成片段，重试受次数及模型预算约束 |
 | `POST /api/games/:id/versions/:vid/preview-token` | 作者申请指定草稿的临时预览地址 | 作品或版本归属不符 404 |
-| `POST /api/games/:id/publish` | `versionId`、`expectedRevision`、标题、简介、标签，返回公开链接 | 过期修订号引发实际变更时返回 409 |
+| `POST /api/games/:id/publish` | `versionId`、`expectedRevision`、标题、简介、标签和本版 `allowRemix`，返回公开链接 | 过期修订号引发实际变更时返回 409 |
 | `POST /api/games/:id/play-sessions`、`POST /api/play-sessions/:id/events` | 锁定试玩版本，按会话、序号记录首帧、得分、结算和退出 | 客户端分批发送，按唯一序号去重 |
 
 [账户](../arcade/apps/api/src/auth.ts) · [素材](../arcade/apps/api/src/assets.ts) · [作业和 SSE](../arcade/apps/api/src/jobs.ts) · [发布与运行时](../arcade/apps/api/src/play.ts) · [契约](../arcade/packages/contracts/src/schemas.ts)
@@ -373,6 +427,12 @@ flowchart TB
 - 从用户原话编辑时，沿用该条要求提交前的基础版本与父消息。从主创回复继续时，选取这条回复交付的版本并纳入历史。两者都生成新任务和新版本。重复发布完全相同的内容时复用修订号，修改公开信息时核对预期修订号。
 - [清单](../arcade/examples/cannlab-live/manifest.json)声明 `arcadeforge.canvas2d.v1`、画布、控制方式、入口和文件摘要。每个版本包含 `index.html`、`runtime-sdk.js`、`style.css`、`game.js` 和 `cover.png`，可附加脚本与图片。最多 32 个文件、总计 10 MiB。公开入口为 `/g/{gameId}/v/{versionId}/manifest.json`。草稿在路径前附加由作者申请的短期预览签名。
 - 宿主页核对清单摘要后加载舞台，以 `gameId`、`versionId`、`loadId` 关联本次加载的 `READY`、`SCORE`、`GAME_OVER` 和 `ERROR`。重开产生新加载标识。公开试玩事件使用会话凭证提交，按会话与序号去重。[消息处理](../arcade/apps/web/src/scene.tsx) · [运行包校验](../arcade/packages/runtime/src/bundle.ts)
+
+### 预览、改编与调参
+
+- 玩家在公开试玩页确认改编后，系统使用原作编号和公开版本号受理任务。受理、读取资源与新版本提交均核对授权。公开资源按清单取回，改编作品保存原作编号和版本号，原作的私人设计、消息和任务记录留在原工位。[版本与来源](../arcade/packages/db/migrations/006_workshop.sql) · [受理](../arcade/apps/api/src/jobs.ts) · [提交](../arcade/apps/worker/src/harness.ts)
+- 创作台按版本读取可调字段。私有预览舞台核对父窗口、来源、游戏、版本、本轮加载标识与递增的调整序号。处理 `STUDIO_TUNE` 时释放上一局资源，在同一张画布上重建游戏，首帧完成后返回 `TUNED`。切回原稿和恢复原稿分别对应保留参数与清除参数。[参数契约](../arcade/packages/contracts/src/workshop.ts) · [私有舞台](../arcade/packages/runtime/public/runtime-sdk.js)
+- 保存时只提交参数差异。Worker 读取结构化配置，检查范围、角色冲突和关卡约束，复用版本中的资源并重新验证。改编、调参和 3D 设计的检查结果均来自隔离浏览器和画面测量。[制作与复验](../arcade/apps/worker/src/workshop.ts) · [独立浏览器](../arcade/apps/verifier/src/verify.ts)
 
 ### 任务历史与分工记录
 
@@ -389,6 +449,8 @@ erDiagram
   users ||--o{ games : owns
   users ||--o{ assets : uploads
   games ||--o{ game_versions : contains
+  game_versions o|--o{ games : source_version
+  game_versions o|--o| games : remix_permission
   games ||--o{ chat_messages : retains
   games ||--o{ generation_jobs : requests
   game_versions ||--o| generation_jobs : output

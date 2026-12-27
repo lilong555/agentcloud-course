@@ -4,6 +4,7 @@ import type { AgentToolResult, GameSpec, TestAction } from '@arcadeforge/contrac
 import { bad, designTool, tool } from './tools.js';
 import type { Tool } from './tools.js';
 import { collector } from '../../../examples/studio/rules/collector.js';
+import { requested, requireFields } from './intent.js';
 
 export const interactionGuide = `优先匹配玩法，题材、装饰、背景动效、画风、尺寸可自由发挥。
 targets：限时点击固定目标，如点亮灯塔、信标，每个命中得 1 分，错点保留进度或扣时间。
@@ -16,7 +17,9 @@ collector：自由移动寻物，躲避巡逻物体。
 lights：翻转自己与相邻格子，点亮全部。
 runner：跳跃越障并收集。
 survival：限时躲避落物，收集得分并坚持到时间结束。
-custom：以上玩法之外的规则，例如随机冒头、物理反弹、组合玩法或特殊计分。`;
+bricks：底部移动挡板，发射弹球反弹消除砖块，每块加一分。
+pop：目标随机冒头，限时点击计分，支持点空扣分、达到总分获胜。
+custom：以上玩法之外的规则，例如组合玩法或特殊计分。`;
 
 export const interaction = z
   .enum([
@@ -30,6 +33,8 @@ export const interaction = z
     'runner',
     'lights',
     'survival',
+    'bricks',
+    'pop',
     'custom',
   ])
   .describe(
@@ -42,6 +47,8 @@ export type Interaction = Exclude<z.infer<typeof interaction>, 'custom'>;
 export interface Plan {
   rule: Interaction;
   settings: Record<string, unknown>;
+  adjusted?: string[];
+  wanted?: Record<string, unknown>;
 }
 
 // Custom mechanics need a concrete opening shared by the designer and builder. Keep
@@ -85,6 +92,13 @@ export function customPlanTool(submit: (spec: GameSpec, opening: string) => Agen
 }
 const directions = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'];
 const sprite = z.enum([
+  'frog',
+  'cat',
+  'rocket',
+  'fox',
+  'fish',
+  'heart',
+  'apple',
   'fighter',
   'drone',
   'beacon',
@@ -111,6 +125,23 @@ const goal = z.int().min(1).max(100);
 const lives = z.int().min(1).max(20);
 const speed = z.int().min(40).max(650).describe('Pixels per second');
 const point = z.strictObject({ x: z.number().nonnegative(), y: z.number().nonnegative() });
+const bricksSchema = z.strictObject({
+  ...common,
+  rowsCount: z.int().min(1).max(7),
+  columns: z.int().min(2).max(12),
+  ballSpeed: z.int().min(55).max(135).describe('Percent of board height per second'),
+  paddle: z.int().min(12).max(38).describe('Percentage of board width'),
+  lives: lives.describe('Number of dropped balls to lose. Default 1.'),
+});
+const popSchema = z.strictObject({
+  ...common,
+  object: sprite,
+  duration: z.int().min(3).max(600),
+  targetScore: z.int().min(1).max(500),
+  pointsPerHit: z.int().min(1).max(50),
+  missCost: z.int().min(0).max(50),
+  appearMs: z.int().min(420).max(2400).describe('How long a target remains visible, milliseconds.'),
+});
 const targetSchema = z.strictObject({
   ...common,
   object: sprite.describe(
@@ -203,7 +234,30 @@ const shooterSchema = z.strictObject({
   cadence: z.number().min(0.35).max(3).describe('Seconds between enemies'),
   motion: z.enum(['straight', 'sine']),
 });
-const collectorSchema = z.strictObject({
+const shotBudget = shooterSchema
+  .pick({ viewport: true, goal: true, lives: true, speed: true, cadence: true })
+  .extend({ rate: z.int().min(2).max(15).default(7) });
+
+// Even perfect aim needs one round per enemy. By the time goal + lives - 1
+// enemies have left the screen, either the player has won or all lives are gone.
+export function enoughShots(input: unknown) {
+  const parsed = shotBudget.strip().safeParse(input);
+  if (!parsed.success) return false;
+  const {
+    viewport: { width, height },
+    goal,
+    lives,
+    speed,
+    cadence,
+    rate,
+  } = parsed.data;
+  const size = Math.min(width * 0.12, height * 0.087);
+  const lastSpawn = (goal + lives - 2) * cadence;
+  const flight = (height + size * 0.7) / speed;
+  return (goal - 1) / rate <= lastSpawn + flight;
+}
+export const shotBudgetHint = '即使每发都命中，射速也赶不上敌机。请提高射速、减慢敌机、降低目标或增加容错。';
+export const collectorSchema = z.strictObject({
   ...common,
   player: sprite,
   prize: sprite,
@@ -349,6 +403,8 @@ export function timedRoute(level: z.infer<typeof collectorSchema>) {
 }
 
 type Draft =
+  | z.infer<typeof bricksSchema>
+  | z.infer<typeof popSchema>
   | z.infer<typeof targetSchema>
   | (Omit<z.infer<typeof targetSchema>, 'object'> & { object: 'uploaded' })
   | z.infer<typeof memorySchema>
@@ -364,10 +420,36 @@ export function planTool(
   rule: Interaction,
   submit: (spec: GameSpec, plan: Plan) => AgentToolResult,
   imageId?: string,
+  request = '',
 ): Tool {
+  const wanted = requested(rule, request);
   function design(data: Draft) {
+    const adjusted = requireFields(data, wanted, Object.keys(data));
+    if ('points' in data && wanted.hits && data.points.length !== wanted.hits)
+      return bad('target_count', '请按要求安排 ' + wanted.hits + ' 个目标位置。');
+    if ('points' in data && /第(?:一|1)[^，。]{0,7}(正中央|正中心|画面中心)/.test(request)) {
+      data.points[0] = { x: data.viewport.width / 2, y: data.viewport.height / 2 };
+    }
+    if (
+      ('points' in data && (data.penalty > 10 || data.duration < 3 || data.duration > 600)) ||
+      ('goal' in data && (data.goal < 1 || data.goal > 100)) ||
+      ('lives' in data && (data.lives < 1 || data.lives > 20)) ||
+      ('duration' in data && (data.duration > 600 || data.duration < ('start' in data ? 0 : 3))) ||
+      ('rounds' in data && (data.rounds < 1 || data.rounds > 18)) ||
+      ('moves' in data && (data.moves < 1 || data.moves > 60)) ||
+      (rule === 'shooter' && typeof wanted.rate === 'number' && (wanted.rate < 2 || wanted.rate > 15))
+    )
+      return bad('rule_range', '要求超出当前规则的范围，请使用自定义玩法保留原要求。');
+    const vertical = wanted.orientation === 'portrait';
+    if (
+      wanted.orientation &&
+      (vertical ? data.viewport.width >= data.viewport.height : data.viewport.height >= data.viewport.width)
+    )
+      return bad('orientation', vertical ? '请提供竖版画布和匹配的布局。' : '请提供横版画布和匹配的布局。');
     const { title, summary, artDirection, viewport, ...values } = data;
     const settings: Record<string, unknown> = values;
+    if (wanted.look) settings.look = wanted.look;
+    if (rule === 'shooter' && wanted.rate) settings.rate = wanted.rate;
     const { width, height } = viewport,
       u = Math.min(width, height);
     const outside = ({ x, y }: z.infer<typeof point>) =>
@@ -380,20 +462,47 @@ export function planTool(
       keyboardHint = '',
       hint;
     if ('prize' in data && 'hazard' in data) {
-      const distinct = (...options: string[]) => options.find((name) => name !== data.prize && name !== data.hazard);
-      if (data.player === data.prize || data.player === data.hazard) {
-        settings.player =
-          rule === 'runner' || rule === 'board'
-            ? distinct('bunny', 'fighter', 'submarine')
-            : distinct('fighter', 'submarine', 'bunny');
+      const distinct = {
+        player:
+          rule === 'runner' || rule === 'board' ? ['bunny', 'fighter', 'submarine'] : ['fighter', 'submarine', 'bunny'],
+        prize: ['gem', 'star', 'coin'],
+        hazard: ['asteroid', 'drone', 'jellyfish'],
+      };
+      for (const key of ['player', 'hazard', 'prize'] as const) {
+        const used = Object.keys(distinct)
+          .filter((k) => k !== key)
+          .map((k) => settings[k]);
+        if (wanted[key] === undefined && used.includes(settings[key])) {
+          settings[key] = distinct[key].find((name) => !used.includes(name));
+          adjusted.push(key);
+        }
       }
-      if (data.prize === data.hazard) {
-        settings.hazard = ['asteroid', 'drone', 'jellyfish'].find(
-          (name) => name !== data.prize && name !== settings.player,
-        );
-      }
+      if (new Set([settings.player, settings.prize, settings.hazard]).size < 3)
+        return bad('ambiguous_actor', '主角、收集物和障碍物需要清晰区分。');
     }
-    if ('points' in data) {
+    if ('ballSpeed' in data) {
+      if (!bricksSchema.safeParse(data).success) return bad('brick_layout', '砖块应为 1 至 7 排、每排 2 至 12 块。');
+      genre = '弹球消砖';
+      winCondition = '清空 ' + data.rowsCount + ' 排共 ' + data.rowsCount * data.columns + ' 块砖';
+      loseCondition = '漏接 ' + data.lives + ' 次';
+      keys = ['ArrowLeft', 'ArrowRight', 'a', 'd', ' '];
+      keyboardHint = '空格发球，左右键移动挡板';
+      hint = '点击发球，拖动挡板接球';
+      testActions.push({ kind: 'key_press', key: 'Space' }, { kind: 'wait', durationMs: 1080 });
+    } else if ('targetScore' in data) {
+      if (!popSchema.safeParse(data).success || data.targetScore > data.duration * 3 * data.pointsPerHit)
+        return bad('pop_score', '请平衡目标总分、命中得分和时限。');
+      genre = '限时点选';
+      winCondition = '得到 ' + data.targetScore + ' 分';
+      loseCondition = data.duration + ' 秒内未达目标';
+      hint = '点中冒出的目标，每次 +' + data.pointsPerHit + ' 分';
+      testActions.push(
+        { kind: 'pointer_click', x: width / 2, y: height * 0.53 },
+        data.pointsPerHit >= data.targetScore
+          ? { kind: 'expect_game_over', outcome: 'win' }
+          : { kind: 'expect_score', minimum: data.pointsPerHit },
+      );
+    } else if ('points' in data) {
       if (
         data.points.some(outside) ||
         data.points.some((a, i) => data.points.some((b, j) => j < i && Math.hypot(a.x - b.x, a.y - b.y) < u * 0.12))
@@ -466,7 +575,11 @@ export function planTool(
       keys = directions;
       testActions.push({ kind: 'key_press', key: data.firstTurn }, { kind: 'wait', durationMs: 2 * data.stepMs + 45 });
     } else if ('rows' in data) {
-      const map = layout(data.rows, data.goal, data.opening);
+      // A short line in an otherwise valid map is empty at the right edge.
+      // Check the resulting rectangle with the same reachability rules.
+      const widthInCells = Math.max(...data.rows.map((r) => r.length));
+      const rows = data.rows.map((r) => r.padEnd(widthInCells, '.'));
+      const map = layout(rows, data.goal, data.opening);
       if (!map || map.path.length > 11)
         return bad(
           'board_layout',
@@ -481,7 +594,13 @@ export function planTool(
       hint = '点击相邻格移动';
       keys = directions;
     } else if ('enemy' in data) {
-      if (data.player === data.enemy) settings.enemy = data.player === 'drone' ? 'fighter' : 'drone';
+      if (!enoughShots({ ...settings, viewport })) return bad('shot_budget', shotBudgetHint + '也可加大敌机出现间隔。');
+      if (data.player === data.enemy) {
+        if (wanted.enemy && wanted.player) return bad('ambiguous_actor', '请区分主角与敌机。');
+        const key = wanted.enemy ? 'player' : 'enemy';
+        settings[key] = data.player === 'drone' ? 'fighter' : 'drone';
+        adjusted.push(key);
+      }
       genre = '街机射击';
       winCondition = '击毁 ' + data.goal + ' 个敌人';
       loseCondition = '漏掉 ' + data.lives + ' 个敌人';
@@ -566,11 +685,15 @@ export function planTool(
     });
     if (!candidate.success || !gameplayTestSchema.safeParse(testActions).success)
       return bad('layout_invalid', '请检查画布尺寸、位置和可达性。');
-    return submit(candidate.data, { rule, settings });
+    return submit(candidate.data, { rule, settings, ...(request ? { wanted, adjusted } : {}) });
   }
   const description =
     'Design the playable level and original theme. Honor all requested numbers, layout, order and controls. The studio derives normal browser inputs from these positions and rules before artwork is built.';
   switch (rule) {
+    case 'bricks':
+      return tool('plan_bricks', description, bricksSchema, design);
+    case 'pop':
+      return tool('plan_pop', description, popSchema, design);
     case 'targets':
       if (imageId)
         return tool(

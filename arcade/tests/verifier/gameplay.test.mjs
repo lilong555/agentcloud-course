@@ -5,6 +5,7 @@ import test from 'node:test';
 import { gameSpecSchema } from '@arcadeforge/contracts';
 import { makeCandidate } from '@arcadeforge/runtime';
 import { verifyCandidate } from '../../apps/verifier/dist/verify.js';
+import { VerificationBrowser } from '../../apps/verifier/dist/browser.js';
 
 // Fixture games run in real sandboxed Chromium; this suite does not call a model.
 const catalog = JSON.parse(await readFile(new URL('../../examples/fixtures/catalog.json', import.meta.url), 'utf8'));
@@ -27,10 +28,10 @@ const key = { kind: 'key_press', key: 'Space' };
 const ending = { kind: 'expect_game_over', outcome: 'win' };
 const steps = [key, key, key, ending];
 
-async function verify(source, actions = steps) {
+async function verify(source, actions = steps, browser) {
   const gameId = randomUUID(), versionId = randomUUID();
   const candidate = await makeCandidate(gameId, versionId, spec, new Map([['game.js', Buffer.from(source)]]));
-  const result = await verifyCandidate({ ...candidate, candidateHash: candidate.hash, gameId, versionId, viewport: spec.viewport, actions }, true);
+  const result = await verifyCandidate({ ...candidate, candidateHash: candidate.hash, gameId, versionId, viewport: spec.viewport, actions }, true,browser);
   assert.equal(result.candidateHash, candidate.hash);
   return result;
 }
@@ -120,4 +121,53 @@ test('按住、等待与鼠标输入共享游戏时钟，重开后保持相同�
     {kind:'wait',durationMs:500},{kind:'pointer_click',x:200,y:200},ending]);
   assert.equal(result.passed,true,JSON.stringify(result.errors));
   assert.equal(result.checks.find(check=>check.name==='restart').passed,true);
+});
+
+test('相邻任务复用进程，各自的浏览器上下文关闭后清除状态，异常与空闲自动回收',async t=>{
+  const browser=new VerificationBrowser(true,1000,6);
+  t.after(()=>browser.close());
+  const a=await browser.open(spec.viewport);
+  await a.addCookies([{name:'trial',value:'first',url:'https://example.test/'}]);
+  const pid=browser.pid;
+  assert.ok(pid);
+  await browser.release(a,true);
+  const b=await browser.open(spec.viewport);
+  assert.equal(browser.pid,pid);
+  assert.deepEqual(await b.cookies(),[]);
+  assert.deepEqual(b.pages(),[]);
+  await browser.release(b,true);
+  const bad=await verify(code.replace('let started','setTimeout(()=>{throw Error("DELAYED_FAILURE")}, 1000);let started'),steps,browser);
+  assert.equal(bad.passed,false);
+  assert.ok(bad.errors.some(e=>e.message.includes('DELAYED_FAILURE')),JSON.stringify(bad.errors));
+  assert.equal(browser.pid,undefined);
+  const good=await verify(code,steps,browser);
+  assert.ok(good.passed,JSON.stringify(good.errors));
+  assert.ok(browser.pid&&browser.pid!==pid);
+  for(let i=0;i<35&&browser.pid;i++)await new Promise(resolve=>setTimeout(resolve,100));
+  assert.equal(browser.pid,undefined);
+});
+
+test('上下文创建挂起时回收进程，下一次验证独立启动', { timeout: 40_000 }, async t => {
+  const browser = new VerificationBrowser(true, 15000, 6, 2500);
+  t.after(() => browser.close());
+  const first = await browser.open(spec.viewport);
+  const process = first.browser();
+  const pid = browser.pid;
+  await browser.release(first, true);
+  t.mock.method(process, 'newContext', () => new Promise(() => {}));
+  const failed = await verify(code, steps, browser);
+  assert.equal(failed.passed, false);
+  assert.ok(failed.errors.some(e => e.message.includes('创建独立试玩环境超时')), JSON.stringify(failed.errors));
+  assert.equal(browser.pid, undefined);
+  const recovered = await verify(code, steps, browser);
+  assert.ok(recovered.passed, JSON.stringify(recovered.errors));
+  assert.ok(browser.pid && browser.pid !== pid);
+});
+
+test('操作后观察窗口覆盖一秒以上的游戏逻辑，长帧也能捕捉延时异常',async()=>{
+  const deferred=code.replace('let started','let elapsed=0;let started')
+    .replace('if (!started || done) return;', 'if (!started || done) return; elapsed+=dt;if(elapsed>1.1)throw Error("LATE_LOGIC");');
+  const report=await verify(deferred,[key,{kind:'expect_score',minimum:1}]);
+  assert.equal(report.passed,false);
+  assert.ok(report.errors.some(e=>e.message.includes('LATE_LOGIC')),JSON.stringify(report.errors));
 });

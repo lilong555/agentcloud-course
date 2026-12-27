@@ -13,7 +13,29 @@ export function scene(sdk, options, make) {
       height = image.naturalHeight * scale;
     ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
   }
-  const world = scenery(sdk, options.world);
+  const world = scenery(sdk, options.world, options.look, options.artWorld === options.world ? options : {});
+  const fields = sdk.tuning || {};
+  if (Object.keys(fields).length || options.retuned) {
+    const { kind, goal, lives, duration } = options;
+    const dynamic = {
+      targets:
+        (options.order === 'any' ? '任意顺序点击' : options.order === 'relay' ? '追踪下一个目标' : '依次点击目标') +
+        ' · 限时 ' +
+        duration +
+        ' 秒' +
+        (options.penalty ? ' · 点错扣 ' + options.penalty + ' 秒' : ''),
+      runner: '点击跳跃 · 收集 ' + goal + ' 个 · ' + lives + ' 次机会',
+      collector:
+        '点击或方向键移动 · ' + (duration ? duration + ' 秒内' : '') + '收集 ' + goal + ' 个 · ' + lives + ' 次机会',
+      shooter: '按住拖动开火 · 击落 ' + goal + ' 架 · 漏掉 ' + lives + ' 架结束',
+      survival: '移动躲避 · 坚持 ' + duration + ' 秒 · ' + lives + ' 次机会',
+      board: '方向键或点按相邻格移动 · 收集 ' + goal + ' 个',
+      trail: '滑动或方向键转向 · 收集 ' + goal + ' 个',
+      bricks: '点击发球，拖动挡板 · 漏接 ' + lives + ' 次结束',
+      pop: duration + ' 秒内得 ' + options.targetScore + ' 分 · 点中 +' + options.pointsPerHit + ' 分',
+    };
+    options.hint = dynamic[kind] || options.hint;
+  }
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ui = Math.min(W / 550, H / 428, 1.45);
   const font = 'system-ui, "Microsoft YaHei", sans-serif';
@@ -60,7 +82,8 @@ export function scene(sdk, options, make) {
     status = String(value ?? '').slice(0, 80);
   }
   const game = make({ W, H, ctx, sprite, glow, ring, label, setScore, setStatus, burst, end });
-  const layer = game.decorate ? sdk.canvas.ownerDocument.createElement('canvas') : null;
+  const layer =
+    game.decorate && options.artWorld === options.world ? sdk.canvas.ownerDocument.createElement('canvas') : null;
   let paint, opacity;
   if (layer) {
     layer.width = W;
@@ -83,7 +106,7 @@ export function scene(sdk, options, make) {
         [0, H - 1],
         [W - 1, H - 1],
       ].filter(([x, y]) => pen.getImageData(x, y, 1, 1).data[3] > 200);
-      opacity = covered.length >= 3 && options.world !== 'plain' ? 0.33 : 1;
+      opacity = covered.length >= 3 && (options.world !== 'plain' || options.look !== 'classic') ? 0.33 : 1;
     }
     ctx.save();
     ctx.globalAlpha = opacity;
@@ -141,6 +164,27 @@ export function scene(sdk, options, make) {
         ring(px, py, d * 0.143, colors[i], d * 0.034);
         sprite(['star', 'planet', 'gem', 'pearl', 'coin', 'cloud'][i], px, py, d * 0.22, a * 0.08);
       }
+    } else if (options.kind === 'bricks') {
+      const cw = (d * 1.04) / options.columns,
+        rh = (d * 0.44) / options.rowsCount;
+      for (let row = 0; row < options.rowsCount; row++)
+        for (let col = 0; col < options.columns; col++) {
+          const x = (col - options.columns / 2) * cw,
+            y = row * rh - d * 0.4;
+          box(
+            x,
+            y,
+            cw * 0.92,
+            rh * 0.82,
+            Math.min(cw, rh) * 0.15,
+            ['#ff628a', '#ffcc5d', '#7cffe3', '#8d9bff', '#ef79df'][row % 5],
+            '#ffffff99',
+          );
+          box(x + cw * 0.04, y + rh * 0.07, cw * 0.65, rh * 0.14, rh * 0.05, '#fffa');
+        }
+      glow(0, d * 0.18, d * 0.32, accent);
+      ring(0, d * 0.18, d * 0.067, '#fff', d * 0.059);
+      box(-d * 0.32, d * 0.37, d * 0.64, d * 0.086, d * 0.04, accent, '#fff');
     } else if (main) {
       if (main === 'beacon') {
         ctx.save();
@@ -211,9 +255,9 @@ export function scene(sdk, options, make) {
     ctx.fillText(options.title, x, y, w);
     const note = H * (wide ? 0.527 : 0.298);
     const lines = Array.from(options.hint);
-    const split = lines.length > 19 ? Math.ceil(lines.length / 2) : lines.length;
+    const split = lines.length > (wide ? 19 : 15) ? Math.ceil(lines.length / 2) : lines.length;
     const hints = [lines.slice(0, split).join(''), lines.slice(split).join('')].filter(Boolean);
-    const fs = unit * 19;
+    const fs = unit * (wide ? 19 : 22);
     ctx.font = '850 ' + fs + 'px ' + font;
     const tray = Math.min(w, Math.max(...hints.map((s) => ctx.measureText(s).width)) + unit * 39);
     const height = unit * (17 + 26 * hints.length);

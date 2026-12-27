@@ -1,8 +1,8 @@
 # AgentCloud 课程项目 · ArcadeForge 游戏创作工位
 
-**选题**　面向校园活动组织者的多 Agent 游戏创作工作台。负责人写下规则，在各自的工位里查看分工、验证操作、修改游戏，确认后再发布指定版本。
+**选题**　面向个人创作者和校园活动组织者的多 Agent 游戏创作工作台。用户可以从一句玩法开始，也可以从喜欢的公开作品出发，在独立工位里试玩、调参、复验和分享。
 
-社团招新有两个体验区。点灯游戏要给新手多留 15 秒，键盘游戏要修好向右移动后的计分。演示从两款游戏的实际表现开始，讲清楚负责人如何核对修改、选择版本并把成果交到玩家手中。[产品故事](PRODUCT_STORY.md) · [第 7 课汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [12 分钟演示](DEMO.md)
+社团招新需要一局适合新手的短挑战。负责人试玩《赤砂前哨》，把三波机甲改为两波无人机。随后去星港和邮差工位，分别确认限时修改和计分修复的结果。[产品故事](PRODUCT_STORY.md) · [第 7 课汇报与答辩 PDF](deliverables/ArcadeForge-第7课汇报与答辩.pdf) · [12 分钟演示](DEMO.md)
 
 课程应用复用 [ArcadeForge delivery-v2](https://github.com/lilong555/ArcadeForge/tree/e02b6f43645ae46614f9df8cad5cfbd8d50b18e7) 的 React、Fastify、PostgreSQL、RustFS、动态委托、浏览器验证器和游戏运行时。课程工作包括 `cannlab` 统一模型接入、项目切换、真实分工与修复记录、截图测量、远端部署及可复查的验收。开发和测试由 [@lilong555](TEAM.md) 独立负责。
 
@@ -15,7 +15,9 @@
 
 两个里程碑按验收、试用和提交日期安排。M1 对应 US-25 至 US-27、T01 至 T03，M2 对应 US-28 至 US-30、T04 至 T06。两次验收均执行 T07，现场核对访客权限与公开文件摘要。各项实现和用例见[故事追溯](SRS_v1.1.md#新增故事与验收)。新增故事 [#42](https://github.com/lilong555/agentcloud-course/issues/42) 至 [#47](https://github.com/lilong555/agentcloud-course/issues/47) 分别归入这两个里程碑。[应用实现](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f) · [工程交付](https://github.com/lilong555/agentcloud-course/issues/52)。
 
-**验收准备**　五组自动化测试共 131 项。访客完成星港计分与重开，作者核对了两轮复验和跨工位输入恢复。在独立目录从空库完成创作、发布、改稿与重启，实际验证同一链接的 30 秒版、45 秒版和重新发布原版。课堂以实际操作和现场检查为主。[测试报告](TESTING.md) · [独立环境复现](TESTING.md#独立环境复现) · [实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)
+**M2 创作与改编**　[#72](https://github.com/lilong555/agentcloud-course/issues/72) 结合六条游戏工位故事，覆盖从公开作品进入独立草稿、调整规则并复验、授权分享和来源追溯。通过条件包括原作保持原样、私有内容按账号隔离、重试只交付一个版本、关闭许可后拒绝新的改编请求。[对应需求与代码](SRS_v1.1.md#从试玩到授权改编) · [双账号实测](TESTING.md#授权改编与边玩边调)
+
+**验收准备**　访客完成星港计分与重开，作者核对两轮复验和跨工位输入恢复。独立环境从空库完成创作、发布、改稿与重启，验证同一链接的 30 秒版、45 秒版和重新发布原版。[测试报告](TESTING.md) · [独立环境复现](TESTING.md#独立环境复现) · [实机录屏](https://github.com/lilong555/agentcloud-course/releases/download/v1.3.0/ArcadeForge-workspace.mp4)
 
 **交付记录**　[游戏工位 v1.3.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.3.0) · [试玩与创作](https://github.com/lilong555/agentcloud-course/commit/bf8711b311115d8463acad5f159f03b7dd464587) · [三项 CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)。需求基线为 [SRS v1.0](https://github.com/lilong555/agentcloud-course/releases/tag/v1.0)。游戏工位的范围、详细设计与迭代计划见[课程评审 #51](https://github.com/lilong555/agentcloud-course/issues/51)。
 

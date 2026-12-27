@@ -83,7 +83,7 @@ export function controlJob(db: Database, job: JobRow, lifetime: AbortSignal) {
       await check();
       return db.tx(async client => {
         const { rows: [run] } = await client.query<{ id: string }>(`INSERT INTO agent_runs(job_id,role,status,model,prompt_version,output_json)
-          VALUES ($1,$2,'running',$3,'arcadeforge-studio-v2',$4::jsonb) RETURNING id`, [job.id, role, model, json({ agent })]);
+          VALUES ($1,$2,'running',$3,'arcadeforge-studio-v3',$4::jsonb) RETURNING id`, [job.id, role, model, json({ agent })]);
         await writeEvent(client, job.id, 'agent_started', `${role} 已开始`, step, { role, model, ...(agent ? { agentId: agent.id } : {}) }, run.id);
         return run.id;
       });

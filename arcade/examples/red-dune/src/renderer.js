@@ -35,6 +35,7 @@ const vertex = `
   }`;
 const fragment = `
   precision highp float;
+  uniform vec3 haze;
   varying vec3 base, world;
   varying float kind, mist;
   float hash(vec2 p) {
@@ -61,10 +62,10 @@ const fragment = `
     } else if(abs(kind-1.)<.1) {
       c+=.015*(hash(floor((world.xy+world.z)*72.))-.5);
     }
-    gl_FragColor=vec4(mix(c,vec3(1.,.68,.45),mist),1.);
+    gl_FragColor=vec4(mix(c,haze,mist),1.);
   }`;
 
-function hardware(surface) {
+function hardware(surface,haze) {
   const gl=surface.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
   if(!gl) return null;
   // Some browsers accept accelerated contexts even for CPU-only GL drivers.
@@ -91,6 +92,7 @@ function hardware(surface) {
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
+  gl.uniform3fv(gl.getUniformLocation(program,'haze'),haze);
   const uniforms=Object.fromEntries(['model','view','scale','flash'].map(x=>[x,gl.getUniformLocation(program,x)]));
   const attribs=['vertex','normal','paint','finish'].map(name=>gl.getAttribLocation(program,name));
   for(const id of attribs) gl.enableVertexAttribArray(id);
@@ -139,7 +141,7 @@ function hardware(surface) {
 
 // Fallback for browsers without WebGL. Rasterize the same triangles, clipping
 // the near plane before interpolating reciprocal depth in screen space.
-function software(element) {
+function software(element,haze) {
   const width=832, height=468;
   element.width=width; element.height=height;
   const ctx=element.getContext('2d'), image=ctx.createImageData(width,height);
@@ -201,29 +203,30 @@ function software(element) {
         let fog=kind===SAND||kind===SHADOW?0:clamp(((p[2]+p[5]+p[8])/3-13)*.014,0,.76);
         if(kind===ROCK)fog=Math.max(fog,.09);
         const a=(1-flash)*(1-fog),b0=flash*(1-fog);
-        const r=Math.min(255,255*(data[n+6]*(f||(.56+.56*brightness+.14*Math.max(0,y)))*a+b0+fog));
-        const g=Math.min(255,255*(data[n+7]*(f||(.60+.43*brightness+.18*Math.max(0,y)))*a+b0*.9+fog*.68));
-        const bl=Math.min(255,255*(data[n+8]*(f||(.75+.26*brightness+.18*Math.max(0,y)))*a+b0*.7+fog*.45));
+        const r=Math.min(255,255*(data[n+6]*(f||(.56+.56*brightness+.14*Math.max(0,y)))*a+b0+fog*haze[0]));
+        const g=Math.min(255,255*(data[n+7]*(f||(.60+.43*brightness+.18*Math.max(0,y)))*a+b0*.9+fog*haze[1]));
+        const bl=Math.min(255,255*(data[n+8]*(f||(.75+.26*brightness+.18*Math.max(0,y)))*a+b0*.7+fog*haze[2]));
         const color=0xff000000|(bl<<16)|(g<<8)|r;
         triangle(0,3,6,color);
         if(count===12)triangle(0,6,9,color);
       }
     },
     finish(c) { ctx.putImageData(image,0,0); c.drawImage(element,0,0,W,H); },
-    lost:()=>false,dispose() {},
+    lost:()=>false,dispose() {element.width=element.height=0;},
   };
 }
 
-export function makeRenderer(canvas) {
+export function makeRenderer(canvas,region) {
+  const haze=region==='glacier'?[.72,.93,1]:region==='nocturne'?[.26,.21,.54]:[1,.68,.45];
   const makeSurface=()=>canvas.ownerDocument.createElement('canvas');
   let device;
-  try { device=hardware(makeSurface()); }
+  try { device=hardware(makeSurface(),haze); }
   catch { /* A browser may expose WebGL but reject its shaders. */ }
   let quality=1;
   let time=0,count=0;
   return {
     begin(cam) {
-      if(!device||device.lost()) {device?.dispose();device=software(makeSurface());}
+      if(!device||device.lost()) {device?.dispose();device=software(makeSurface(),haze);}
       const width=Math.round(clamp(canvas.width*quality,640,1536)/16)*16;
       device.begin(width,cam);
       return device;

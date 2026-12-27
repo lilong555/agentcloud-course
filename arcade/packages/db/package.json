@@ -9,6 +9,7 @@
   },
   "exports": "./dist/index.js",
   "devDependencies": {
+    "@arcadeforge/contracts": "workspace:*",
     "@types/pg": "^8.15.6"
   },
   "dependencies": {

@@ -19,10 +19,12 @@ function weaponPose(s) {
 }
 
 export function createGame(sdk) {
+  const settings = {"kind":"arena","title":"赤砂前哨","region":"canyon","troops":"mixed","waves":3,"squad":0,"armor":100,"rate":9,"difficulty":"normal"};
+  const tuned = { ...settings, ...sdk.tuning };
   const {canvas,ctx}=sdk;
-  const renderer=makeRenderer(canvas),sky=paintSky(canvas);
-  const scene=world(),models=createModels(),sound=createSound(canvas);
-  const {s,tick}=createMission(sdk,sound,window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const renderer=makeRenderer(canvas,tuned.region),sky=paintSky(canvas,tuned.region);
+  const scene=world(tuned.region),models=createModels(),sound=createSound(canvas);
+  const {s,tick}=createMission(sdk,sound,window.matchMedia('(prefers-reduced-motion: reduce)').matches,tuned);
   const input=controls(canvas,s,sound);
   let last={touch:false},cursor='',redraw=true,lastWidth=0,lastHeight=0;
   s.touch=window.matchMedia('(pointer: coarse)').matches;
@@ -31,6 +33,8 @@ export function createGame(sdk) {
     {kind:'fly',x:.16,y:3.42,z:-3.96,scale:.62,yaw:-.1},
     {kind:'fly',x:7.22,y:4.17,z:-1.52,scale:.56,yaw:.89},
   ];
+  if(tuned.troops==='drones')skyline[0]={...skyline[0],kind:'fly',scale:1.95};
+  if(tuned.troops==='walkers')for(const unit of skyline){unit.kind='bot';unit.y=unit.scale*1.66;}
   return {
     update(dt,keys){
       last=input.take(dt,keys);
@@ -50,8 +54,10 @@ export function createGame(sdk) {
       const draw=renderer.begin(s.cam);
       draw.draw(scene);
       if(title){
-        skyline[1].y=3.94+.08*Math.sin(t*1.8);
-        skyline[2].y=4.17+.105*Math.cos(t*1.6);
+        if(tuned.troops!=='walkers'){
+          skyline[1].y=3.94+.08*Math.sin(t*1.8);
+          skyline[2].y=4.17+.105*Math.cos(t*1.6);
+        }
         for(const u of skyline)models.unit(draw,u,t);
       }else{
         for(const e of s.enemies)models.unit(draw,e,t);
@@ -70,10 +76,18 @@ export function createGame(sdk) {
       sky(ctx,s.cam);
       draw.finish(ctx);
       atmosphere(ctx);
+      if(tuned.region==='glacier'&&!s.slow){
+        ctx.fillStyle='#ecfbffc4';
+        for(let i=0;i<94;i++){
+          const speed=32+(i%17)*5;
+          const x=((i*439+Math.sin(i+t*.7)*28+t*16)%1320+1320)%1320-20,y=(i*107+t*speed)%H;
+          ctx.fillRect(x,y,1+i%3,2+i%4);
+        }
+      }
       effects(ctx,s,muzzle,title?skyline:null);
       drawHUD(ctx,s,last);
       ctx.restore();
     },
-    dispose(){input.dispose();renderer.dispose();sound.dispose();canvas.style.cursor='';},
+    dispose(){input.dispose();renderer.dispose();sky.dispose();sound.dispose();canvas.style.cursor='';},
   };
 }
