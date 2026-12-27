@@ -119,7 +119,7 @@ test('三类战场使用不同网格，五波编队、装甲、首击和重开�
   for(const mesh of meshes)assert.ok(mesh.length%30===0&&mesh.every(Number.isFinite));
   for(const troops of ['mixed','drones','walkers']){
     for(const waves of [1,2,3,4,5]){
-      for(const squad of [0,2,3,4,5,6]){
+      for(const squad of [0,1,2,3,4,5,6]){
         const groups=campaign({troops,waves,squad});
         assert.equal(groups.length,waves);
         for(const [i,group] of groups.entries()){

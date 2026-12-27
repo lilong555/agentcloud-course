@@ -76,10 +76,13 @@ function requestedScene(text: string): DialValues['world'] {
   if (/夜城|都市|街区|城市/.test(text)) return 'city';
 }
 export function wantsArena(text: string) {
+  const subject = text
+    .normalize('NFKC')
+    .replace(/(?:\d+(?:\.\d+)?\s*\+?\s*fps\b|\bfps\s*[:=]?\s*\d+|(?:帧率|帧数)\s*(?:为|达到|稳定在)?\s*fps\b)/gi, ' ');
   return (
-    /第一人称(?:射击|枪战|打枪)|\bfps\b|3\s*d|三维|立体射击/i.test(text) &&
-    /战场|枪|射击|开火|守卫|守住|前哨|狙击|打靶|击退|射手|fps|shooter/i.test(text) &&
-    !/不要\s*(?:3\s*d|三维|第一人称)|俯视|横版|第三人称|赛车|飞行射击/i.test(text)
+    /第一人称(?:射击|枪战|打枪)|\bfps\b|3\s*d|三维|立体射击/i.test(subject) &&
+    /战场|枪|射击|开火|守卫|守住|前哨|狙击|打靶|击退|射手|\bfps\b|shooter/i.test(subject) &&
+    !/不要\s*(?:3\s*d|三维|第一人称|fps)|俯视|横版|第三人称|赛车|飞行射击/i.test(subject)
   );
 }
 

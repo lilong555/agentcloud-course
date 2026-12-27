@@ -147,6 +147,23 @@ test('相邻任务复用进程，各自的浏览器上下文关闭后清除状�
   assert.equal(browser.pid,undefined);
 });
 
+test('上下文创建挂起时回收进程，下一次验证独立启动', { timeout: 40_000 }, async t => {
+  const browser = new VerificationBrowser(true, 15000, 6, 2500);
+  t.after(() => browser.close());
+  const first = await browser.open(spec.viewport);
+  const process = first.browser();
+  const pid = browser.pid;
+  await browser.release(first, true);
+  t.mock.method(process, 'newContext', () => new Promise(() => {}));
+  const failed = await verify(code, steps, browser);
+  assert.equal(failed.passed, false);
+  assert.ok(failed.errors.some(e => e.message.includes('创建独立试玩环境超时')), JSON.stringify(failed.errors));
+  assert.equal(browser.pid, undefined);
+  const recovered = await verify(code, steps, browser);
+  assert.ok(recovered.passed, JSON.stringify(recovered.errors));
+  assert.ok(browser.pid && browser.pid !== pid);
+});
+
 test('操作后观察窗口覆盖一秒以上的游戏逻辑，长帧也能捕捉延时异常',async()=>{
   const deferred=code.replace('let started','let elapsed=0;let started')
     .replace('if (!started || done) return;', 'if (!started || done) return; elapsed+=dt;if(elapsed>1.1)throw Error("LATE_LOGIC");');

@@ -20,7 +20,7 @@ import { RoleMemory } from './role-memory.js';
 import { artInstructions, studioTools, sceneInstructions } from './studio.js';
 import { customPlanTool, imageInteraction, imageInteractionGuide, interaction, interactionGuide, planTool } from './studio-plan.js';
 import type { Plan } from './studio-plan.js';
-import { buildArena, copySpec, describeLevel, missionTool, tune } from './workshop.js';
+import { buildArena, copySpec, describeLevel, fitsArena, missionTool, tune } from './workshop.js';
 import type { LevelInfo, Mission } from './workshop.js';
 import { wantsArena } from './intent.js';
 
@@ -366,7 +366,8 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
   try {
     const base = await ingest(services, control, job);
     const { materials, baseFiles, previous } = base;
-    if(job.input_json.studio||(!previous&&!materials.size&&wantsArena(job.input_json.message))){
+    const arena = !previous && !materials.size && wantsArena(job.input_json.message);
+    if(job.input_json.studio || (arena && fitsArena(job.input_json.message))){
       await workshopJob(services,job,control,base);
       return;
     }
@@ -408,7 +409,7 @@ export async function runJob(services: WorkServices, job: JobRow, lifetime: Abor
       let next: Delegation | undefined;
       let reply: string | undefined;
       const ready = deliverable(state);
-      const choose = !state.designed && imageIds.length <= 1 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
+      const choose = !arena && !state.designed && imageIds.length <= 1 && documents.length <= 1 && String(documents[0]?.text ?? '').length <= 1800;
       let method: z.infer<typeof interaction> = 'custom';
       const decisions = ready ? [tool('deliver_draft', 'Describe the verified playable draft and how to try it.',
         z.strictObject({ message: z.string().trim().min(1).max(450) }), value => { reply = value.message; return ok('交付说明已整理'); })]

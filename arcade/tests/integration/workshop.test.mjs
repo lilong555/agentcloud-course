@@ -223,7 +223,7 @@ test('创作工位的发布许可、独立副本、榜单和可编辑版本', as
       studio: { mode: 'tune', changes },
     });
     assert.equal((await call(author, 'jobs', save({ waves: 2 }))).statusCode, 404);
-    for (const changes of [{ waves: 10 }, { waves: 3 }, { player: 'fighter' }, { squad: 1 }, { region: 'invalid' }]) {
+    for (const changes of [{ waves: 10 }, { waves: 3 }, { player: 'fighter' }, { squad: 7 }, { region: 'invalid' }]) {
       assert.equal((await call(reader, 'jobs', save(changes))).statusCode, 400);
     }
     const edit = await call(reader, 'jobs', save({ region: 'glacier', troops: 'drones', waves: 2 }));

@@ -100,6 +100,23 @@ function gameFor({ rule, settings }, dimensions = viewport, frameMs = 16, make =
   return { state, step };
 }
 
+test('射速和出场间隔匹配时，连续跟随敌机可以完成二十次击落', async () => {
+  const { plan } = await planFor('shooter', {
+    ...cases.shooter,
+    goal: 20,
+    lives: 2,
+    cadence: 0.8,
+    speed: 300,
+    motion: 'straight',
+  });
+  const { state, step } = gameFor(plan);
+  for (let i = 0; i < 20 && state.won === undefined; i++) {
+    const lane = i === 0 ? 0.5 : 0.12 + 0.76 * ((i * 0.618033989) % 1);
+    step({ kind: 'swipe_move', x: viewport.width * lane }, 800);
+  }
+  assert.deepEqual(state, { score: 20, won: true });
+});
+
 test('各玩法分别用设计阶段确定的输入，在两个新实例上得分或通关', async () => {
   for (const rule of Object.keys(cases)) {
     const { spec, plan } = await planFor(rule);

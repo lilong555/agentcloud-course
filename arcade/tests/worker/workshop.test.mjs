@@ -5,7 +5,15 @@ import { controlsFor, jobRequestSchema, validChanges } from '@arcadeforge/contra
 import { validateEditable } from '@arcadeforge/runtime';
 import { planTool } from '../../apps/worker/dist/studio-plan.js';
 import { requested, wantsArena } from '../../apps/worker/dist/intent.js';
-import { buildArena, copySpec, describeLevel, missionTool, readLevel, tune } from '../../apps/worker/dist/workshop.js';
+import {
+  buildArena,
+  copySpec,
+  describeLevel,
+  fitsArena,
+  missionTool,
+  readLevel,
+  tune,
+} from '../../apps/worker/dist/workshop.js';
 import { studioTools } from '../../apps/worker/dist/studio.js';
 import { ok } from '../../apps/worker/dist/tools.js';
 
@@ -114,6 +122,54 @@ test('限时收集保存前实走整条路线，拒绝三秒收集百颗的调�
   assert.equal(readLevel(files).settings.duration, 40);
 });
 
+test('射击关卡设计和调参均检查弹药吞吐，拒绝首击成功但后续必败的参数', async () => {
+  const data = {
+    title: '飞行训练',
+    summary: '拦截敌机',
+    artDirection: '星海',
+    viewport: { width: 800, height: 600 },
+    player: 'fighter',
+    enemy: 'drone',
+    speed: 300,
+    cadence: 0.35,
+    goal: 20,
+    lives: 2,
+    motion: 'straight',
+  };
+  const result = await planTool(
+    'shooter',
+    () => assert.fail('这组参数应在设计阶段被拦下'),
+    undefined,
+    '每秒两发',
+  ).invoke(data);
+  assert.equal(result.code, 'shot_budget');
+  const { files, spec } = await game('击落二十架无人机', 'shooter', data);
+  const original = files.get('game.js');
+  assert.throws(() => tune(files, spec, { rate: 2 }), { code: 'shot_budget' });
+  assert.equal(files.get('game.js'), original);
+  tune(files, spec, { speed: 100, rate: 2, lives: 5 });
+  assert.equal(readLevel(files).settings.rate, 2);
+});
+
+test('改动限时点选的命中分数同步刷新公开操作文案和试玩断言', async () => {
+  const { files, spec } = await game('点中青蛙得分', 'pop', {
+    title: '荷叶',
+    summary: '点中青蛙',
+    artDirection: '池塘',
+    viewport: { width: 800, height: 600 },
+    object: 'frog',
+    duration: 30,
+    appearMs: 720,
+    targetScore: 100,
+    pointsPerHit: 10,
+    missCost: 5,
+  });
+  const updated = tune(files, spec, { pointsPerHit: 25 });
+  assert.match(updated.controls[0].hint, /\+25 分/);
+  assert.match(spec.controls[0].hint, /\+10 分/);
+  assert.deepEqual(updated.testActions[1], { kind: 'expect_score', minimum: 25 });
+});
+
 test('保留地图首步与可达性，补齐模型少给的一格空地', async () => {
   const { files, spec } = await game('像素风格，方向键移动小兔，吃到五根胡萝卜。', 'board', {
     title: '牧场',
@@ -138,6 +194,13 @@ test('3D 任务使用原创建模和战斗模块，切换战场不改写共享�
   const prompt = '3D 第一人称射击《寒霜哨站》，雪谷两波无人机，每波四架，初始装甲120点，每秒八发，新手难度。';
   assert.ok(wantsArena(prompt));
   assert.equal(wantsArena('横版飞行射击，3D风格'), false);
+  assert.equal(wantsArena('做一款 60 FPS 的打砖块游戏'), false);
+  assert.equal(wantsArena('3D 打砖块，帧率 FPS:60'), false);
+  assert.equal(wantsArena('FPS 游戏，雪谷作战，要求 60 fps'), true);
+  assert.ok(fitsArena(prompt));
+  assert.ok(fitsArena('3D 射击，每波一架无人机'));
+  assert.equal(fitsArena('3D 射击，每波八架无人机'), false);
+  assert.equal(fitsArena('3D 射击，六波进攻'), false);
   const original = await buildArena();
   let mission;
   const plan = missionTool(prompt, (value) => {
@@ -175,6 +238,12 @@ test('3D 任务使用原创建模和战斗模块，切换战场不改写共享�
   assert.ok(validateEditable(files).passed);
   assert.equal(readLevel(original.files).settings.region, 'canyon');
   assert.equal((await buildArena()).spec.winCondition, original.spec.winCondition);
+  const single = missionTool('3D 射击，一波，每波一架无人机', (value) => {
+    mission = value;
+  });
+  assert.ok((await single.invoke(mission)).ok);
+  assert.equal(mission.squad, 1);
+  assert.match((await buildArena(mission)).spec.winCondition, /1 波共 1 台/);
 });
 
 test('改编限定公开游戏和版本，信息来自清单，不携带附件用途或创作上下文', () => {

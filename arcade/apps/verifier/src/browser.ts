@@ -11,6 +11,20 @@ interface Instance {
   directory: string;
   uses: number;
 }
+class ContextTimeout extends Error {}
+async function openContext(browser: Browser, viewport: Viewport, timeoutMs: number) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      browser.newContext({ serviceWorkers: 'block', viewport, deviceScaleFactor: 1, acceptDownloads: false }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new ContextTimeout('创建独立试玩环境超时')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 async function launch(sandbox: boolean): Promise<Instance> {
   const directory = await mkdtemp(join(tmpdir(), 'arcadeforge-verify-'));
   const env: Record<string, string> = { HOME: directory, TMPDIR: directory, PATH: process.env.PATH ?? '/usr/bin:/bin' };
@@ -44,6 +58,7 @@ export class VerificationBrowser {
     readonly sandbox: boolean,
     private readonly idleMs = 15000,
     private readonly limit = 6,
+    private readonly contextMs = 6000,
   ) {}
   get pid() {
     return this.instance?.server.process().pid;
@@ -59,7 +74,7 @@ export class VerificationBrowser {
     })();
     return this.closing;
   }
-  async open(viewport: Viewport) {
+  async open(viewport: Viewport, signal?: AbortSignal) {
     if (this.active) throw new Error('验证浏览器正在使用');
     this.active = true;
     clearTimeout(this.idle);
@@ -68,20 +83,18 @@ export class VerificationBrowser {
       if (this.instance && !this.instance.browser.isConnected()) await this.close();
       // A process that disconnected during handoff can be replaced before any game is run.
       for (let i = 0; i < 2; i++) {
+        signal?.throwIfAborted();
         const warm = Boolean(this.instance);
         const instance = (this.instance ??= await launch(this.sandbox));
         try {
-          const context = await instance.browser.newContext({
-            serviceWorkers: 'block',
-            viewport,
-            deviceScaleFactor: 1,
-            acceptDownloads: false,
-          });
+          signal?.throwIfAborted();
+          const context = await openContext(instance.browser, viewport, this.contextMs);
+          signal?.throwIfAborted();
           instance.uses++;
           return context;
         } catch (error) {
           await this.close();
-          if (!warm || i) throw error;
+          if (!warm || i || signal?.aborted || error instanceof ContextTimeout) throw error;
         }
       }
       throw new Error('无法建立独立的试玩环境');

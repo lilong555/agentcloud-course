@@ -234,6 +234,29 @@ const shooterSchema = z.strictObject({
   cadence: z.number().min(0.35).max(3).describe('Seconds between enemies'),
   motion: z.enum(['straight', 'sine']),
 });
+const shotBudget = shooterSchema
+  .pick({ viewport: true, goal: true, lives: true, speed: true, cadence: true })
+  .extend({ rate: z.int().min(2).max(15).default(7) });
+
+// Even perfect aim needs one round per enemy. By the time goal + lives - 1
+// enemies have left the screen, either the player has won or all lives are gone.
+export function enoughShots(input: unknown) {
+  const parsed = shotBudget.strip().safeParse(input);
+  if (!parsed.success) return false;
+  const {
+    viewport: { width, height },
+    goal,
+    lives,
+    speed,
+    cadence,
+    rate,
+  } = parsed.data;
+  const size = Math.min(width * 0.12, height * 0.087);
+  const lastSpawn = (goal + lives - 2) * cadence;
+  const flight = (height + size * 0.7) / speed;
+  return (goal - 1) / rate <= lastSpawn + flight;
+}
+export const shotBudgetHint = '即使每发都命中，射速也赶不上敌机。请提高射速、减慢敌机、降低目标或增加容错。';
 export const collectorSchema = z.strictObject({
   ...common,
   player: sprite,
@@ -571,6 +594,7 @@ export function planTool(
       hint = '点击相邻格移动';
       keys = directions;
     } else if ('enemy' in data) {
+      if (!enoughShots({ ...settings, viewport })) return bad('shot_budget', shotBudgetHint + '也可加大敌机出现间隔。');
       if (data.player === data.enemy) {
         if (wanted.enemy && wanted.player) return bad('ambiguous_actor', '请区分主角与敌机。');
         const key = wanted.enemy ? 'player' : 'enemy';

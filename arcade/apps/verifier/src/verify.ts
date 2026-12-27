@@ -53,7 +53,8 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
   let loadId = randomUUID();
   const allowedPath = `/g/${gameId}/v/${versionId}/`;
   const servers: Server[] = [];
-  let opening: Promise<BrowserContext> | undefined;
+  const timeout = new AbortController();
+  let session: BrowserContext | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expired = false;
   const execute = async () => {
@@ -74,6 +75,7 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     });
     servers.push(hostServer);
     const hostOrigin = `http://localhost:${await listen(hostServer)}`;
+    if (expired) return;
     const runtimeServer = createServer((request, response) => {
       const path = request.url?.startsWith(allowedPath) ? request.url.slice(allowedPath.length) : '';
       const contents = files.get(path);
@@ -84,9 +86,9 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     const runtimeOrigin = `http://127.0.0.1:${await listen(runtimeServer)}`;
     const versionBase = `${runtimeOrigin}${allowedPath}`;
     if(expired)return;
-    opening=browser.open(viewport);
-    const context=await opening;
-    if(expired)return;
+    const context = await browser.open(viewport, timeout.signal);
+    if (expired) return browser.release(context, false);
+    session = context;
     context.setDefaultTimeout(8000);
     const page = await context.newPage();
     // Keep the SDK frame loop and browser timers on the same controlled clock.
@@ -231,18 +233,18 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
 
   try {
     await Promise.race([execute(), new Promise<never>((_, reject) => {
-      timer = setTimeout(() => { expired = true; reject(new Error('浏览器验证超过 45 秒')); }, 45_000);
+      timer = setTimeout(() => { expired = true; timeout.abort(); reject(new Error('浏览器验证超过 45 秒')); }, 45_000);
     })]);
   } catch (error) {
     record(expired ? 'verification_timeout' : 'browser_failed', (error as Error).message);
   } finally {
     clearTimeout(timer);
-    const context=await opening?.catch(()=>undefined);
-    if(context)await browser.release(context,!expired&&!errors.length&&checks.some(c=>c.name==='restart'&&c.passed));
     for (const server of servers) {
-      server.closeAllConnections();
       server.close();
+      server.closeAllConnections();
     }
+    if (session) await browser.release(session, !expired && !errors.length && checks.some(c => c.name === 'restart' && c.passed));
+    else if (expired) await browser.close();
   }
   report.passed = errors.length === 0 && Boolean(report.firstFramePngBase64 && report.afterActionPngBase64);
   report.durationMs = Math.round(performance.now() - started);

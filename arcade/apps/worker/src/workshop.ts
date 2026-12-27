@@ -21,7 +21,7 @@ import type {
   Workshop,
 } from '@arcadeforge/contracts';
 import { WorkError } from './model.js';
-import { collectorSchema, timedRoute } from './studio-plan.js';
+import { collectorSchema, enoughShots, shotBudgetHint, timedRoute } from './studio-plan.js';
 import { checklist, requested, requireFields } from './intent.js';
 import { bad, ok, tool } from './tools.js';
 
@@ -112,11 +112,15 @@ const arenaSchema = z.strictObject({
   troops: z.enum(['mixed', 'drones', 'walkers']).describe('mixed 混编, drones 无人机, walkers 步行机甲'),
   difficulty: z.enum(['relaxed', 'normal', 'hard']),
   waves: z.int().min(1).max(5),
-  squad: z.int().min(0).max(6).describe('Enemies per wave, 2 to 6. Use 0 for 4,5,5 default campaign.'),
+  squad: z.int().min(0).max(6).describe('Enemies per wave, 1 to 6. Use 0 for 4,5,5 default campaign.'),
   armor: z.int().min(50).max(200).describe('Initial armor. Default 100.'),
   rate: z.int().min(2).max(15).describe('Rifle rounds per second. Default 9.'),
 });
 export type Mission = z.infer<typeof arenaSchema>;
+export function fitsArena(message: string) {
+  const fields = requested('arena', message);
+  return fields.squad !== 0 && arenaSchema.partial().safeParse(fields).success;
+}
 export function missionTool(message: string, submit: (mission: Mission, adjusted: string[]) => void) {
   const wanted = requested('arena', message);
   return tool(
@@ -125,10 +129,10 @@ export function missionTool(message: string, submit: (mission: Mission, adjusted
     arenaSchema,
     (mission) => {
       const adjusted = requireFields(mission, wanted, Object.keys(mission));
-      if (!arenaSchema.safeParse(mission).success || mission.squad === 1)
+      if (!arenaSchema.safeParse(mission).success)
         return bad(
           'invalid_campaign',
-          '请使用 1 至 5 波、每波 2 至 6 台或默认编队、装甲 50 至 200、射速每秒 2 至 15 发。',
+          '请使用 1 至 5 波、每波 1 至 6 台或默认编队、装甲 50 至 200、射速每秒 2 至 15 发。',
         );
       submit(mission, adjusted);
       return ok('战场与敌方编队已确定');
@@ -234,15 +238,13 @@ export function tune(files: Files, spec: GameSpec, changes: DialValues): GameSpe
     return mission;
   }
   if (kind === 'collector' && data.duration) {
-    const level = collectorSchema
-      .strip()
-      .safeParse({
-        ...spec,
-        ...data,
-        viewport: spec.viewport,
-        summary: spec.summary.slice(0, 240),
-        artDirection: spec.artDirection.slice(0, 280),
-      });
+    const level = collectorSchema.strip().safeParse({
+      ...spec,
+      ...data,
+      viewport: spec.viewport,
+      summary: spec.summary.slice(0, 240),
+      artDirection: spec.artDirection.slice(0, 280),
+    });
     if (!level.success || !timedRoute(level.data))
       throw new WorkError('route_timeout', '按这组参数试走超时，请延长时限、减少目标数量或增加容错。');
   }
@@ -265,6 +267,9 @@ export function tune(files: Files, spec: GameSpec, changes: DialValues): GameSpe
     loseCondition = data.duration + ' 秒内未达目标';
     spec = {
       ...spec,
+      controls: spec.controls.map((c) =>
+        c.kind === 'pointer' ? { ...c, hint: '点中冒出的目标，每次 +' + hit + ' 分' } : c,
+      ),
       testActions: [
         spec.testActions[0],
         hit >= target ? { kind: 'expect_game_over', outcome: 'win' } : { kind: 'expect_score', minimum: hit },
@@ -272,6 +277,7 @@ export function tune(files: Files, spec: GameSpec, changes: DialValues): GameSpe
     };
   }
   if (kind === 'shooter') {
+    if (!enoughShots({ ...data, viewport: spec.viewport })) throw new WorkError('shot_budget', shotBudgetHint);
     winCondition = '击毁 ' + data.goal + ' 架敌机';
     loseCondition = '漏掉 ' + data.lives + ' 架敌机';
   }
