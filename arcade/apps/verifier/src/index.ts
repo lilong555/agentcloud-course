@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { filmReviewRequestSchema, limits, payloadPath, sha256, testActionsSchema, uuid } from '@arcadeforge/contracts';
 import { verifyCandidate } from './verify.js';
 import { reviewFilm } from './film.js';
+import { VerificationBrowser } from './browser.js';
 
 const sandbox = process.env.VERIFIER_CHROMIUM_SANDBOX !== 'false';
 const app = fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' }, disableRequestLogging: true,
@@ -16,6 +17,8 @@ const schema = z.strictObject({
   })).min(4).max(limits.payloadFiles - 1),
 });
 let busy = false;
+const browser = new VerificationBrowser(sandbox);
+app.addHook('onClose',async()=>browser.close());
 app.get('/healthz', () => ({ ok: true, chromiumSandbox: sandbox }));
 app.post('/verify-film', async (request, reply) => {
   const parsed = filmReviewRequestSchema.safeParse(request.body);
@@ -23,7 +26,10 @@ app.post('/verify-film', async (request, reply) => {
     return reply.code(400).send({ error: '影片参数无效' });
   if (busy) return reply.code(429).send({ error: '验证器正忙' });
   busy = true;
-  try { return await reviewFilm(parsed.data.clips, sandbox, undefined, parsed.data.requiredMembers); }
+  try {
+    await browser.close();
+    return await reviewFilm(parsed.data.clips, sandbox, undefined, parsed.data.requiredMembers);
+  }
   finally { busy = false; }
 });
 app.post('/verify', async (request, reply) => {
@@ -41,7 +47,7 @@ app.post('/verify', async (request, reply) => {
   }
   busy = true;
   try {
-    return await verifyCandidate({ ...parsed.data, files }, sandbox);
+    return await verifyCandidate({ ...parsed.data, files }, sandbox,browser);
   } finally {
     busy = false;
   }

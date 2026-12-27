@@ -1,19 +1,21 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { PlayAccess } from '@arcadeforge/contracts';
 import { api, ApiError, post, problem } from './api.js';
 import type { Game, User } from './api.js';
-import { Scene, StageLoading } from './scene.js';
-import { CreateWorkspace } from './create.js';
 import { CreationSteps } from './ui.js';
 import { Icon, Pilot } from './icons.js';
 import { Artwork, gamePoster, Lobby, useLobbyLink } from './lobby.js';
+import { PosterButton,Remix } from './share.js';
 import { ideas } from './ideas.js';
 import harbor from './art/harbor.png';
 import './style.css';
 import './lobby.css';
+import './workshop.css';
+
+const CreateWorkspace=lazy(()=>import('./create.js').then(module=>({default:module.CreateWorkspace})));
 
 interface Account { user: User | null | undefined; setUser: (user: User | null) => void }
 const AccountContext = createContext<Account>({ user: undefined, setUser: () => undefined });
@@ -43,7 +45,7 @@ function Header() {
   }
   return <header className="site-header"><div className="nav shell"><Brand />
     <nav aria-label="主导航">
-      <NavLink {...lobby} end className={({ isActive }) => isActive || pathname.startsWith('/play/') ? 'active' : ''}>
+      <NavLink {...(pathname.startsWith('/play/')&&lobby.to.pathname!=='/'?{to:'/'}:lobby)} end className={({ isActive }) => isActive || pathname.startsWith('/play/') || pathname.startsWith('/author/') ? 'active' : ''}>
         <Icon name="lobby" size={17} />游戏大厅
       </NavLink>
       <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
@@ -52,7 +54,7 @@ function Header() {
       {!inStudio && pathname !== '/auth' && user?.canCreate !== false && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
         <Icon name="plus" size={18} />开始创作
       </Link>}
-      {user ? <><span className="account-name">{user.displayName}</span>
+      {user ? <><Link className="account-name" to={'/author/'+user.id} title="我的公开作品">{user.displayName}</Link>
         <button className="button subtle sign-out" onClick={() => void signOut()} title="退出" aria-label="退出">
           <Icon name="exit" size={17} /><span>退出</span>
         </button></>
@@ -150,6 +152,7 @@ function Play() {
   const { user } = useContext(AccountContext);
   const [game, setGame] = useState<Game>();
   const [access, setAccess] = useState<PlayAccess>();
+  const [Scene,setScene]=useState<typeof import('./scene.js').Scene>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -158,12 +161,12 @@ function Play() {
     setAccess(undefined);
     setGame(undefined);
     void Promise.all([api<Game>(`/games/${id}`, { signal: controller.signal }),
-      post<PlayAccess>(`/games/${id}/play-sessions`, undefined, controller.signal)]).then(([info, session]) => {
-      if (!controller.signal.aborted) { setGame(info); setAccess(session); }
+      post<PlayAccess>(`/games/${id}/play-sessions`, undefined, controller.signal),import('./scene.js')]).then(([info, session,player]) => {
+      if (!controller.signal.aborted) { setScene(()=>player.Scene); setGame(info); setAccess(session); }
     }).catch(error => { if (!controller.signal.aborted) setError(problem(error)); });
     return () => controller.abort();
   }, [id, retry]);
-  const back = <Link {...lobby} className="button play-back"><Icon name="return" size={19} />返回大厅</Link>;
+  const back = <Link {...lobby} className="button play-back"><Icon name="return" size={19} />{state?.authorPage?'返回作者页':'返回大厅'}</Link>;
   const listing: Game | undefined = game ?? (!error && state?.listing?.id === id ? state.listing : undefined);
   const poster = gamePoster(id);
   return <main id="main-content" tabIndex={-1} className="shell play-page"
@@ -172,29 +175,37 @@ function Play() {
       {back}
       <div className="play-intro">
         <h1 title={listing?.title}>{listing?.title || (error ? '游戏暂时无法打开' : '正在打开游戏…')}</h1>
-        {listing && <span title={listing.author}>{listing.author}</span>}
+        {listing && <span title={listing.author}>{listing.authorId?<Link className="play-author" to={'/author/'+listing.authorId}>{listing.author} ↗</Link>:listing.author}</span>}
       </div>
     </header>
     {error ? <Failure message={error} retry={() => setRetry(value => value + 1)} /> : <>
-      {access && game ? <Scene key={access.playSessionId} access={access} gameId={game.id} fullscreenBack={back} />
-        : <div className="stage-block stage-placeholder">
-          <div className="stage-window"><div className="stage"><StageLoading /></div></div>
-        </div>}
+      {access && game && Scene ? <Scene key={access.playSessionId} access={access} gameId={game.id} fullscreenBack={back} />
+        : <StagePlaceholder/>}
       {listing ? <aside className="play-info" aria-label="游戏信息">
         <div className="play-guide">
           <div className="play-art"><Artwork game={listing} large /></div>
           <div className="play-description"><h2>游戏简介</h2><p>{listing.description}</p>
+            {listing.source&&<p className="source-credit">改编自 <Link className="source-creator" to={'/play/'+listing.source.gameId}>《{listing.source.title}》 · {listing.source.author} ↗</Link></p>}
             {listing.tags.length > 0 && <div className="tags">{listing.tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
           </div>
           {access?.controlsHint && <div className="play-controls"><h2>操作说明</h2><p>{access.controlsHint}</p></div>}
         </div>
         <div className="play-links">
-          <ShareGame key={id} />
+          {game&&access?.versionId===game.publishedVersionId&&<Remix key={game.publishedVersionId} game={game} user={user}/>}
+          <div className="share-actions"><ShareGame key={id} />{game&&<PosterButton key={id} game={game}/>}</div>
           {user && game?.isOwner && <Link className="button primary" to={`/create/${id}`}><Icon name="studio" />打开游戏工位</Link>}
         </div>
       </aside> : <div className="play-info skeleton" aria-hidden="true"><div className="play-art" /></div>}
     </>}
   </main>;
+}
+
+function StagePlaceholder(){
+  return <div className="stage-block stage-placeholder">
+    <div className="stage-window"><div className="stage"><div className="stage-status stage-loading" role="status" aria-label="正在加载舞台">
+      <Pilot/><strong>正在加载游戏…</strong>
+    </div></div></div>
+  </div>;
 }
 
 function StudioEntrance({ loginPath, returning }: { loginPath: string; returning: boolean }) {
@@ -233,7 +244,9 @@ function Create() {
   const { gameId } = useParams();
   if (user === undefined) return <main id="main-content" tabIndex={-1} className="shell"><div className="notice" role="status">正在检查登录状态…</div></main>;
   if (!user) return <StudioEntrance loginPath={loginPath} returning={Boolean(gameId)} />;
-  return <CreateWorkspace key={`${user.id}:${gameId ?? 'new'}`} userId={user.id} canCreate={user.canCreate !== false} />;
+  return <Suspense fallback={<main id="main-content" className="shell"><div className="notice" role="status">正在打开创作台…</div></main>}>
+    <CreateWorkspace key={`${user.id}:${gameId ?? 'new'}`} userId={user.id} canCreate={user.canCreate !== false} />
+  </Suspense>;
 }
 
 function RouteFocus() {
@@ -262,7 +275,7 @@ function App() {
   }, []);
   return <BrowserRouter><AccountContext.Provider value={{ user, setUser }}><a href="#main-content" className="skip-link">跳到主要内容</a><Header /><RouteFocus />
     {authError && <div className="shell error-inline" role="status">{authError}</div>}
-    <Routes><Route path="/" element={<Lobby />} /><Route path="/auth" element={<Auth />} />
+    <Routes><Route path="/" element={<Lobby />} /><Route path="/author/:authorId" element={<Lobby />} /><Route path="/auth" element={<Auth />} />
       <Route path="/play/:id" element={<Play />} /><Route path="/create/:gameId?" element={<Create />} />
       <Route path="*" element={<main id="main-content" tabIndex={-1} className="shell"><div className="notice"><p>找不到该页面。</p><Link to="/">返回游戏大厅</Link></div></main>} /></Routes>
   </AccountContext.Provider></BrowserRouter>;

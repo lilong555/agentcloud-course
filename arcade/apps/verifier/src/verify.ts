@@ -2,11 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { chromium } from 'playwright';
-import type { BrowserServer } from 'playwright';
+import type { BrowserContext } from 'playwright';
+import { VerificationBrowser } from './browser.js';
 import { hasGameplayAssertion, limits, payloadMime, runtimeMessageSchema } from '@arcadeforge/contracts';
 import type { RuntimeMessage, TestAction, VerificationReport, Viewport } from '@arcadeforge/contracts';
 import { candidateDigest, checkFiles, runtimeHeaders } from '@arcadeforge/runtime';
@@ -32,7 +29,7 @@ function send(response: ServerResponse, status: number, body: string) {
   response.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' }).end(body);
 }
 
-export async function verifyCandidate(input: VerificationInput, sandbox: boolean): Promise<VerificationReport> {
+export async function verifyCandidate(input: VerificationInput, sandbox: boolean, browser=new VerificationBrowser(sandbox,0)): Promise<VerificationReport> {
   const started = performance.now();
   const errors: VerificationReport['errors'] = [];
   const checks: VerificationReport['checks'] = [];
@@ -52,11 +49,11 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     return report;
   }
 
-  const directory = await mkdtemp(join(tmpdir(), 'arcadeforge-verify-'));
+  if (browser.sandbox !== sandbox) throw new Error('试玩沙箱配置不匹配');
   let loadId = randomUUID();
   const allowedPath = `/g/${gameId}/v/${versionId}/`;
   const servers: Server[] = [];
-  let browserServer: BrowserServer | undefined;
+  let opening: Promise<BrowserContext> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let expired = false;
   const execute = async () => {
@@ -86,16 +83,10 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     servers.push(runtimeServer);
     const runtimeOrigin = `http://127.0.0.1:${await listen(runtimeServer)}`;
     const versionBase = `${runtimeOrigin}${allowedPath}`;
-    const browserEnv: Record<string, string> = { HOME: directory, TMPDIR: directory, PATH: process.env.PATH ?? '/usr/bin:/bin' };
-    if (process.env.PLAYWRIGHT_BROWSERS_PATH) browserEnv.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH;
-    const launched = await chromium.launchServer({ host: '127.0.0.1', headless: true, chromiumSandbox: sandbox, timeout: 10_000, env: browserEnv });
-    if (expired) {
-      await launched.kill();
-      return;
-    }
-    browserServer = launched;
-    const browser = await chromium.connect(launched.wsEndpoint(), { timeout: 5000 });
-    const context = await browser.newContext({ serviceWorkers: 'block', viewport, deviceScaleFactor: 1 });
+    if(expired)return;
+    opening=browser.open(viewport);
+    const context=await opening;
+    if(expired)return;
     context.setDefaultTimeout(8000);
     const page = await context.newPage();
     // Keep the SDK frame loop and browser timers on the same controlled clock.
@@ -214,7 +205,11 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     const first = await canvas.screenshot({ timeout: 5000 });
     report.firstFramePngBase64 = first.toString('base64');
     const played = await play(false);
-    await page.clock.runFor(1500);
+    // Drive the complete 1.5-second observation window after the authored moves.
+    // A 48 ms idle frame is below the SDK's 50 ms cap, so simulation time and
+    // delayed callbacks both continue. The scripted inputs still use 16 ms frames.
+    await page.clock.runFor(156);
+    for(let i=0;i<28 && !expired && !errors.length;i++)await page.clock.fastForward(48);
     const after = await canvas.screenshot({ timeout: 5000 });
     report.afterActionPngBase64 = after.toString('base64');
     await events();
@@ -242,12 +237,12 @@ export async function verifyCandidate(input: VerificationInput, sandbox: boolean
     record(expired ? 'verification_timeout' : 'browser_failed', (error as Error).message);
   } finally {
     clearTimeout(timer);
-    await browserServer?.kill().catch(() => undefined);
+    const context=await opening?.catch(()=>undefined);
+    if(context)await browser.release(context,!expired&&!errors.length&&checks.some(c=>c.name==='restart'&&c.passed));
     for (const server of servers) {
       server.closeAllConnections();
       server.close();
     }
-    await rm(directory, { recursive: true, force: true });
   }
   report.passed = errors.length === 0 && Boolean(report.firstFramePngBase64 && report.afterActionPngBase64);
   report.durationMs = Math.round(performance.now() - started);

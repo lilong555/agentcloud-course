@@ -98,10 +98,29 @@ function routeField(cx,cz,radius) {
   };
 }
 
-export function createMission(sdk,sound,reducedMotion=false) {
+export function campaign({waves:count=waveCount,squad=0,troops='mixed'}={}) {
+  return Array.from({length:count},(_,i)=>{
+    const layout=waves[i===0?0:i===count-1?2:1];
+    const positions=[...layout,['fly',-12,10.9],['fly',12.5,12.8]];
+    // Keep the first opponent on the aiming line and additional units clear of cover.
+    if(layout.length===5)positions[5]=['fly',3.3,3.4,4.9];
+    return positions.slice(0,squad||layout.length).map(([unit,x,z,y],slot)=>{
+      const kind=troops==='drones'?'fly':troops==='walkers'?'bot':
+        count===1&&slot===1?'heavy':unit;
+      return [kind,x,z,kind==='fly'?(i===0&&slot===0?1.63:y||3.5):undefined];
+    });
+  });
+}
+
+export function createMission(sdk,sound,reducedMotion=false,options={}) {
+  const formations=campaign(options);
+  const maxLife=options.armor??100;
+  const threat=options.difficulty==='hard'?1.38:options.difficulty==='relaxed'?.65:1;
   const random=rand(855948);
-  const player={x:0,y:1.72,z:-10.8,yaw:0,pitch:-.014,vx:0,vz:0,life:100};
+  const player={x:0,y:1.72,z:-10.8,yaw:0,pitch:-.014,vx:0,vz:0,life:maxLife};
   const s={
+    maxLife,mission:options.title||'赤砂前哨',sector:options.region==='glacier'?'极地雪谷':options.region==='nocturne'?'夜色基地':'沙海防区',
+    waveCount:formations.length,total:formations.reduce((n,group)=>n+group.length,0),troops:options.troops||'mixed',
     mode:'title',player,t:0,time:0,wave:0,transition:0,enemies:[],shots:[],debris:[],items:[],labels:[],
     gun:0,ammo:arms.map(a=>a.capacity),reload:0,swap:0,cool:0,kick:0,flare:0,impact:0,critical:false,hit:0,hitFrom:0,
     score:0,streak:0,streakTime:0,kills:0,fired:0,hits:0,walk:0,run:0,shake:0,px:W/2,py:H/2,bonus:0,
@@ -117,12 +136,12 @@ export function createMission(sdk,sound,reducedMotion=false) {
   function startWave(){
     s.wave++;s.transition=0;
     if(s.wave>1){
-      player.life=Math.min(100,player.life+28);
+      player.life=Math.min(maxLife,player.life+28);
       s.ammo=arms.map(a=>a.capacity); s.reload=0;
       sound.play('wave');
     }
     const flip=player.z>0&&s.wave>1?-1:1;
-    s.enemies=waves[s.wave-1].map(([kind,x,z,y],i)=>{
+    s.enemies=formations[s.wave-1].map(([kind,x,z,y],i)=>{
       if(s.wave>1&&Math.hypot(player.x-x,player.z-z*flip)<6)z=12;
       const e=newUnit(kind,x,z*flip,y,i);
       e.yaw=Math.atan2(e.x-player.x,e.z-player.z);
@@ -151,7 +170,7 @@ export function createMission(sdk,sound,reducedMotion=false) {
     burst(e.x,e.y,e.z,s.slow?6:30,'#ffe775',9);
     burst(e.x,e.y,e.z,s.slow?4:12,'#ff6744',5);
     s.shake=s.slow?0:.088;
-    if(s.kills%3===0&&player.life<90&&!cover.some(a=>e.x>a.x0&&e.x<a.x1&&e.z>a.z0&&e.z<a.z1))
+    if(s.kills%3===0&&player.life<maxLife*.9&&!cover.some(a=>e.x>a.x0&&e.x<a.x1&&e.z>a.z0&&e.z<a.z1))
       s.items.push({x:e.x,z:e.z});
     sound.play('burst');
   }
@@ -192,7 +211,7 @@ export function createMission(sdk,sound,reducedMotion=false) {
       const factor=s.gun===1?clamp(1.32-distance*.055,.52,1.16):1;
       hit.amount+=Math.round(weapon.damage*factor*(critical?2:1));hit.crit||=critical;
     }
-    s.fired++;s.ammo[s.gun]--;s.cool=weapon.delay;s.kick=1;s.flare=.074;
+    s.fired++;s.ammo[s.gun]--;s.cool=!s.gun&&options.rate?1/options.rate:weapon.delay;s.kick=1;s.flare=.074;
     sound.play(s.gun?'scatter':'pulse');
     if(hits.size) {
       s.hits++;s.impact=.16;s.critical=false;
@@ -228,7 +247,7 @@ export function createMission(sdk,sound,reducedMotion=false) {
     const clear=wallDistance([e.x,e.y,e.z],[dx,(1.28-e.y),dz],1)>=.999;
     e.flash=Math.max(0,e.flash-dt);e.shoot=Math.max(0,e.shoot-dt);
     e.yaw=Math.atan2(-dx,-dz);e.age+=dt;
-    e.wait=Math.max(0,e.wait-dt);
+    e.wait=Math.max(0,e.wait-dt*threat);
     if(e.charge>0) {
       e.charge-=dt;
       if(e.charge<=0&&clear)hostileFire(e);
@@ -341,13 +360,13 @@ export function createMission(sdk,sound,reducedMotion=false) {
     });
     s.labels=s.labels.filter(a=>{a.life-=dt;a.y+=dt*1.14;return a.life>0;});
     s.items=s.items.filter(item=>{
-      if(Math.hypot(player.x-item.x,player.z-item.z)>1.32||player.life>=100)return true;
-      player.life=Math.min(100,player.life+34);
+      if(Math.hypot(player.x-item.x,player.z-item.z)>1.32||player.life>=maxLife)return true;
+      player.life=Math.min(maxLife,player.life+34);
       sound.play('supply');s.bonus=.96;return false;
     });
     if(!s.enemies.length&&!s.transition) {
       s.shots=[];
-      if(s.wave===waveCount){finish(true);return;}
+      if(s.wave===s.waveCount){finish(true);return;}
       s.transition=2.5;
     }
     if(s.transition>0) {

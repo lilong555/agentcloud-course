@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { studioActionSchema } from './workshop.js';
 import type { CreateJobRequest, GameManifest, GameSpec, PlayEvent, PublishRequest, RuntimeMessage, TestAction, VisualReview } from './index.js';
 
 export const limits = {
@@ -94,6 +95,7 @@ export const manifestSchema: z.ZodType<GameManifest> = z.strictObject({
 const messageBase = { protocol: z.literal('arcadeforge-runtime'), schemaVersion: z.literal(1), gameId: uuid, versionId: uuid, loadId: uuid };
 export const runtimeMessageSchema: z.ZodType<RuntimeMessage> = z.discriminatedUnion('type', [
   z.strictObject({ ...messageBase, type: z.literal('READY'), payload: z.strictObject({}) }),
+  z.strictObject({ ...messageBase, type: z.literal('TUNED'), payload: z.strictObject({revision:z.int().positive()}) }),
   z.strictObject({ ...messageBase, type: z.literal('RESTART'), payload: z.strictObject({}) }),
   z.strictObject({ ...messageBase, type: z.literal('SCORE'), payload: z.strictObject({ score: z.number() }) }),
   z.strictObject({ ...messageBase, type: z.literal('GAME_OVER'), payload: z.strictObject({ outcome: z.enum(['win', 'lose']), score: z.number().optional() }) }),
@@ -106,12 +108,16 @@ export const attachmentsSchema = z.array(z.strictObject({ assetId: uuid, usage: 
 export const jobRequestSchema: z.ZodType<CreateJobRequest> = z.strictObject({
   clientRequestId: uuid, gameId: uuid.optional(), baseVersionId: uuid.optional(), message: z.string().trim().max(12000),
   assets: attachmentsSchema, retryOfJobId: uuid.optional(),
+  studio: studioActionSchema.optional(),
   historyFrom: z.strictObject({ messageId: uuid, mode: z.enum(['edit', 'continue']) }).optional(),
-}).refine(input => Boolean(input.message || input.retryOfJobId), '请输入游戏需求')
+}).refine(input => Boolean(input.message || input.retryOfJobId || input.studio), '请输入游戏需求')
+  .refine(input => !input.studio || (!input.message && !input.assets.length && !input.retryOfJobId && !input.historyFrom &&
+    (input.studio.mode==='remix' ? !input.gameId && !input.baseVersionId : Boolean(input.gameId && input.baseVersionId))), '请选择独立的改编起点或当前草稿版本')
   .refine(input => !input.baseVersionId || Boolean(input.gameId), '基础版本必须属于指定游戏')
   .refine(input => !input.historyFrom || Boolean(input.gameId), '历史消息必须属于指定游戏')
   .refine(input => !(input.historyFrom && input.retryOfJobId), '请选择一个历史起点');
 export const publishSchema: z.ZodType<PublishRequest> = z.strictObject({
+  allowRemix: z.boolean().optional(),
   versionId: uuid, expectedRevision: z.int().min(0), title: z.string().trim().min(1).max(100),
   description: z.string().trim().min(1).max(500), tags: z.array(z.string().trim().min(1).max(24)).max(8),
 });

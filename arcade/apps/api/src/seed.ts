@@ -42,7 +42,8 @@ export async function seedFixtures(services: Services) {
       await client.query(`INSERT INTO game_versions(id,game_id,version_no,status,artifact_prefix,manifest_sha256,manifest_json,game_spec,provenance_kind,provenance_json,released_at)
         VALUES ($1,$2,1,'ready',$3,$4,$5::jsonb,$6::jsonb,'fixture',$7::jsonb,now())`,
       [fixture.versionId, fixture.gameId, bundle.prefix, bundle.manifestHash, json(bundle.manifest), json(spec), json({ fixtureKey: fixture.key, candidateHash: candidate.hash })]);
-      await client.query(`UPDATE games SET published_version_id=$2,status='published',revision=1,published_at=now() WHERE id=$1`, [fixture.gameId, fixture.versionId]);
+      await client.query(`UPDATE games SET published_version_id=$2,remix_version_id=CASE WHEN seed_key='red-dune' THEN $2::uuid ELSE NULL END,
+        status='published',revision=1,published_at=now() WHERE id=$1`, [fixture.gameId, fixture.versionId]);
     });
   }
 }

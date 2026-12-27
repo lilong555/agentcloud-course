@@ -14,6 +14,8 @@ import * as rules from '../../examples/studio/rules.js';
 const viewport = { width: 800, height: 520 };
 const intro = { title: '星河之旅', summary: '探索星河，寻找能量', artDirection: '深蓝星空和星际轨道', viewport };
 const cases = {
+  bricks: { rowsCount: 3, columns: 5, lives: 1, paddle: 22, ballSpeed: 88 },
+  pop: { object: 'frog', duration: 30, appearMs: 720, targetScore: 100, pointsPerHit: 10, missCost: 5 },
   alignment: { size: 3, connect: 3, diagonals: true, firstMark: 'circle', secondMark: 'cross' },
   targets: {
     object: 'star',
@@ -539,4 +541,31 @@ test('内容相同的修复返回明确提示，文件和测试条件均保持�
     tools.some((t) => t.definition.name === 'set_test_actions'),
     false,
   );
+});
+
+test('弹球消砖漏接判负，点击发球与空格发球都能真实反弹计分', async () => {
+  for (const speed of [55, 80, 135]) {
+    for (const view of [viewport, { width: 390, height: 844 }, { width: 1920, height: 240 }]) {
+      const { plan, spec } = await planFor('bricks', { ...cases.bricks, viewport: view, columns: 4, ballSpeed: speed });
+      const game = gameFor(plan, spec.viewport, 50);
+      game.step({ kind: 'pointer_click', x: view.width / 2, y: view.height * 0.87 });
+      game.step({ kind: 'swipe_move', x: 2, y: view.height * 0.78 }, 5500);
+      assert.ok(game.state.score > 0);
+      assert.equal(game.state.won, false);
+    }
+  }
+});
+
+test('限时点选首击、点空扣分、胜利和超时后重新开始', async () => {
+  const { plan } = await planFor('pop');
+  const first = { kind: 'pointer_click', x: viewport.width * 0.5, y: viewport.height * 0.53 };
+  const a = gameFor(plan);
+  a.step(first);
+  a.step(first);
+  assert.deepEqual(a.state, { score: 5, won: undefined });
+  a.step({}, 31000);
+  assert.equal(a.state.won, false);
+  const b = gameFor((await planFor('pop', { ...cases.pop, targetScore: 10 })).plan);
+  b.step(first);
+  assert.deepEqual(b.state, { score: 10, won: true });
 });

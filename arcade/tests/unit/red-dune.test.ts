@@ -3,20 +3,20 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { packageBundle } from '@arcadeforge/runtime';
 import { fixtureCandidate } from '../../apps/api/src/seed.ts';
-import { createMission, targetAt, wallDistance } from '../../examples/red-dune/src/combat.js';
-import { cover } from '../../examples/red-dune/src/arena.js';
+import { campaign, createMission, targetAt, wallDistance } from '../../examples/red-dune/src/combat.js';
+import { cover, world } from '../../examples/red-dune/src/arena.js';
 import { camera, clamp } from '../../examples/red-dune/src/geometry.js';
 
 const step = 1 / 60;
 const idle = { x: 640, y: 360, turn: 0, tilt: 0, side: 0, forward: 0, fire: false, touch: false };
 type Result = { outcome: string; score: number };
 
-function game() {
+function game(options={}) {
   const results: Result[] = [], scores: number[] = [];
   const mission = createMission({
     score(value: number) { scores.push(value); },
     gameOver(value: Result) { results.push(value); },
-  }, { play() {} });
+  }, { play() {} },false,options);
   const frame = (input = {}) => mission.tick(step, { ...idle, ...input });
   frame({ start: true });
   return { s: mission.s, frame, results, scores };
@@ -111,4 +111,38 @@ test('装甲耗尽后单次结算，再开一局恢复装甲与弹药', () => {
   assert.equal(next.s.player.life, 100);
   assert.equal(next.s.score, 0);
   assert.deepEqual(next.s.ammo, [26, 7]);
+});
+
+test('三类战场使用不同网格，五波编队、装甲、首击和重开按各自设置结算',()=>{
+  const meshes=['glacier','nocturne','canyon'].map(region=>world(region).data);
+  assert.equal(new Set(meshes.map(mesh=>mesh.length)).size,3);
+  for(const mesh of meshes)assert.ok(mesh.length%30===0&&mesh.every(Number.isFinite));
+  for(const troops of ['mixed','drones','walkers']){
+    for(const waves of [1,2,3,4,5]){
+      for(const squad of [0,2,3,4,5,6]){
+        const groups=campaign({troops,waves,squad});
+        assert.equal(groups.length,waves);
+        for(const [i,group] of groups.entries()){
+          assert.equal(group.length,squad||(i?5:4));
+          for(const [kind,x,z] of group){
+            if(troops!=='mixed')assert.equal(kind,troops==='drones'?'fly':'bot');
+            if(kind==='fly')continue;
+            assert.ok(!cover.some(o=>x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1));
+          }
+        }
+      }
+    }
+  }
+  for(const [troops,region,score] of [['drones','glacier',145],['walkers','nocturne',25]]){
+    const {s,frame,scores}=game({troops,region,waves:2,squad:4,armor:120,rate:8});
+    assert.equal(s.player.life,120);
+    assert.equal(s.total,8);
+    assert.equal(s.enemies.length,4);
+    frame({fire:true});
+    assert.equal(scores[0],score);
+    assert.equal(s.cool,.125);
+  }
+  const original=game();
+  assert.equal(original.s.player.life,100);
+  assert.equal(original.s.total,14);
 });

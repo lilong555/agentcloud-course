@@ -2,8 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ServerResponse } from 'node:http';
 import type { FastifyInstance } from 'fastify';
-import { jobRequestSchema, limits, uuid } from '@arcadeforge/contracts';
-import type { ChatMessage, CreateJobResponse, HistoryStart, SSEEvent } from '@arcadeforge/contracts';
+import { controlsFor, dialLabel, jobRequestSchema, limits, uuid, validChanges } from '@arcadeforge/contracts';
+import type { ChatMessage, CreateJobResponse, HistoryStart, SSEEvent, Workshop } from '@arcadeforge/contracts';
 import { endUnsuccessfulJob, json, writeEvent } from '@arcadeforge/db';
 import type { AttachmentSnapshot, JobInput, JobRow, Tx } from '@arcadeforge/db';
 import { z } from 'zod';
@@ -73,12 +73,15 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
       let gameId = submitted.gameId;
       let baseVersionId = submitted.baseVersionId;
       let message = submitted.message;
+      let studio = submitted.studio;
       let assets = submitted.assets;
       let historyFrom: HistoryStart | undefined = submitted.historyFrom;
       let parentMessageId: string | null = null;
       if (submitted.retryOfJobId) {
         const previous = await ownedJob(client, submitted.retryOfJobId, user.id);
         if (!['failed', 'canceled'].includes(previous.status) || (gameId && gameId !== previous.game_id)) throw new HttpError(409, 'retry_conflict', '该任务当前不可重试');
+        if (previous.input_json.studio && (submitted.message || submitted.assets.length)) throw new HttpError(409,'retry_conflict','请从原版本重新发起改编');
+        studio = previous.input_json.studio;
         if (baseVersionId && baseVersionId !== previous.base_version_id) throw new HttpError(409, 'history_base_conflict', '重试将沿用原任务的创作起点');
         gameId = previous.game_id;
         baseVersionId = previous.base_version_id ?? undefined;
@@ -89,11 +92,24 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
           `SELECT parent_message_id FROM chat_messages WHERE game_id=$1 AND job_id=$2 AND role='user'`, [gameId, previous.id]);
         parentMessageId = source?.parent_message_id ?? null;
       }
+      let sourceTitle: string|undefined;
+      if(studio?.mode==='remix'){
+        const {rows:[source]}=await client.query<{title:string}>(`SELECT g.title FROM games g
+          JOIN game_versions v ON v.id=g.published_version_id AND v.game_id=g.id
+          WHERE g.id=$1 AND v.id=$2 AND g.remix_version_id=v.id AND g.status='published' AND v.status='ready'
+          AND v.released_at IS NOT NULL AND v.revoked_at IS NULL FOR SHARE OF g,v`,[studio.sourceId,studio.sourceVersionId]);
+        if(!source)throw new HttpError(409,'remix_unavailable','这个版本已停止开放改编，请刷新作品页。');
+        sourceTitle=source.title;
+        message='基于《'+source.title+'》制作我的版本';
+      }
       if (gameId) {
         const { rowCount } = await client.query(`SELECT 1 FROM games WHERE id=$1 AND owner_id=$2 AND status<>'archived' FOR UPDATE`, [gameId, user.id]);
         if (!rowCount) throw missing();
       } else {
-        const { rows: [game] } = await client.query<{ id: string }>('INSERT INTO games(owner_id,title) VALUES ($1,$2) RETURNING id', [user.id, '未发布的游戏']);
+        const origin = studio?.mode==='remix'?studio:undefined;
+        const { rows: [game] } = await client.query<{ id: string }>(
+          'INSERT INTO games(owner_id,title,source_game_id,source_version_id) VALUES ($1,$2,$3,$4) RETURNING id',
+          [user.id,sourceTitle?sourceTitle.slice(0,90)+' · 我的版本':'未发布的游戏',origin?.sourceId??null,origin?.sourceVersionId??null]);
         gameId = game.id;
       }
       if (submitted.historyFrom) {
@@ -115,8 +131,16 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
         parentMessageId = parent?.id ?? null;
       }
       if (baseVersionId) {
-        const { rowCount } = await client.query(`SELECT 1 FROM game_versions WHERE game_id=$1 AND id=$2 AND status='ready' AND revoked_at IS NULL`, [gameId, baseVersionId]);
-        if (!rowCount) throw missing();
+        const { rows:[base] } = await client.query<{workshop:Workshop|null}>(`SELECT provenance_json->'workshop' AS workshop
+          FROM game_versions WHERE game_id=$1 AND id=$2 AND status='ready' AND revoked_at IS NULL`, [gameId, baseVersionId]);
+        if (!base) throw missing();
+        if(studio?.mode==='tune'){
+          const patch=studio.changes;
+          if(!base.workshop || !validChanges(base.workshop,patch))throw new HttpError(400,'invalid_dials','请按当前版本支持的范围调整参数，并选择不同的角色和目标。');
+          const edits=controlsFor(base.workshop).filter(f=>patch[f.key]!==undefined && patch[f.key]!==base.workshop!.values[f.key]);
+          if(!edits.length)throw new HttpError(400,'unchanged','参数与原稿相同。');
+          message='调整'+edits.map(f=>f.label+'为'+dialLabel(f.key,patch[f.key]!)).join('、');
+        }
       }
       const { rows } = await client.query<{ id: string; original_name: string; kind: 'image' | 'document'; mime: string; bytes: number }>(
         `SELECT id,original_name,kind,mime,bytes FROM assets WHERE id=ANY($1::uuid[]) AND owner_id=$2 AND status='ready'`, [assets.map(asset => asset.assetId), user.id]);
@@ -136,7 +160,7 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
         UNION ALL SELECT m.id,m.parent_message_id,m.role,m.text,b.depth+1 FROM chat_messages m
         JOIN branch b ON m.id=b.parent_message_id WHERE m.game_id=$1 AND b.depth<12
       ) SELECT role,left(text,2500) AS text FROM branch ORDER BY depth DESC`, [gameId, parentMessageId]);
-      const input: JobInput = { requested: submitted, message, assets: snapshot, history, ...(historyFrom ? { historyFrom } : {}) };
+      const input: JobInput = { requested: submitted, message, assets: snapshot, history, ...(studio ? {studio}:{}), ...(historyFrom ? { historyFrom } : {}) };
       const { rows: [version] } = await client.query<{ id: string }>(`INSERT INTO game_versions(game_id,version_no,base_version_id,provenance_kind)
         SELECT $1,COALESCE(max(version_no),0)+1,$2,'live' FROM game_versions WHERE game_id=$1::uuid RETURNING id`, [gameId, baseVersionId ?? null]);
       const { rows: [job] } = await client.query<JobRow>(`INSERT INTO generation_jobs(owner_id,game_id,version_id,base_version_id,client_request_id,retry_of_job_id,input_json,deadline_at)
@@ -287,7 +311,8 @@ export function jobRoutes(app: FastifyInstance, services: Services) {
     const { offset } = z.object({ offset: cursor.default(0) }).parse(request.query);
     await ownedGame(db.pool, id, user.id);
     const { rows } = await db.pool.query(`SELECT id,version_no AS "versionNo",status,base_version_id AS "baseVersionId", game_spec AS "gameSpec",
-      provenance_kind AS "provenanceKind",released_at AS "releasedAt",created_at AS "createdAt" FROM game_versions WHERE game_id=$1
+      provenance_kind AS "provenanceKind",provenance_json->'workshop' AS workshop,provenance_json->'requirements' AS requirements,
+      released_at AS "releasedAt",created_at AS "createdAt" FROM game_versions WHERE game_id=$1 AND revoked_at IS NULL
       ORDER BY version_no DESC LIMIT 101 OFFSET $2`, [id, offset]);
     return { versions: rows.slice(0, 100), nextOffset: rows.length > 100 ? offset + 100 : null };
   });

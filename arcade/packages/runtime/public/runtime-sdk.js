@@ -93,7 +93,48 @@ function dispose() {
   canvasResize.disconnect();
   pixelDensity?.removeEventListener('change', onPixelDensityChange);
   stopMusic();
+  window.removeEventListener('message', previewChange);
   game?.dispose?.();
+}
+
+// A private preview can replay a parameter change using the already decoded assets.
+// Published games never subscribe. Keeping one canvas also preserves keyboard focus.
+let previewChange = null;
+function enablePreview(create, sdk) {
+  if (!location.pathname.startsWith('/preview/')) return;
+  let latest = 0;
+  previewChange = event => {
+    const d = event.data;
+    if (disposed || failed || event.source !== parent || event.origin !== host || d?.type !== 'STUDIO_TUNE'
+      || d.gameId !== gameId || d.versionId !== versionId || d.loadId !== loadId || !Number.isSafeInteger(d.revision)
+      || d.revision <= latest || !d.values || typeof d.values !== 'object') return;
+    const pairs = Object.entries(d.values);
+    if (pairs.length > 20 || pairs.some(([k,v])=>!(/^[a-z][A-Za-z]{0,24}$/).test(k) || k==='constructor' ||
+      !(Number.isFinite(v) || typeof v === 'string' && /^[a-zA-Z0-9_-]{1,25}$/.test(v)))) return;
+    latest = d.revision;
+    try {
+      cancelAnimationFrame(frame);
+      stopMusic();
+      musicEnabled = false;
+      game?.dispose?.();
+      game = undefined;
+      keysPressed.clear();keysDown.clear();pointer.clicked = pointer.down = false;
+      ended = restartRequested = false;
+      lastScore = -Infinity;
+      lastFrame = 0;
+      ctx.reset();
+      ctx.setTransform(canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0);
+      setHud({title:'',body:'',score:'',hint:''});
+      game = create({...sdk,tuning:Object.freeze(Object.fromEntries(pairs))});
+      if (typeof game?.update!=='function' || typeof game?.render!=='function') throw new Error('该游戏需要重新加载');
+      if (d.start) keysPressed.add('Enter');
+      frame = requestAnimationFrame(now=>{
+        tick(now);
+        if(!failed&&!disposed)emit('TUNED',{revision:latest});
+      });
+    } catch (error) { fail('runtime_error',error); }
+  };
+  addEventListener('message',previewChange);
 }
 
 function fail(code, error) {
@@ -226,7 +267,7 @@ try {
     images[asset.id] = image;
   }));
   const module = await import('./game.js');
-  game = await module.createGame({ canvas, ctx, ...viewport, images: Object.freeze(images), hud: { set: setHud },
+  const sdk = { canvas, ctx, ...viewport, images: Object.freeze(images), hud: { set: setHud },
     sfx: {
       play(name) { notes[name]?.forEach((frequency, index) => { if (audio) tone(frequency, audio.currentTime + index * 0.08, 0.13, 0.2); }); },
       setMusic(value) { musicEnabled = Boolean(value); music(); },
@@ -244,8 +285,10 @@ try {
       stopMusic();
       emit('GAME_OVER', Number.isFinite(score) ? { outcome, score } : { outcome });
     },
-  });
+  };
+  game = await module.createGame(sdk);
   if (typeof game?.update !== 'function' || typeof game?.render !== 'function') throw new Error('createGame 必须返回 update 和 render');
+  enablePreview(module.createGame,sdk);
   game.render();
   canvasResize.observe(canvas);
   trackPixelDensity();

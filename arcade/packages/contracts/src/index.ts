@@ -55,6 +55,7 @@ export type RuntimeMessage = {
   gameId: UUID; versionId: UUID; loadId: string;
 } & (
   | { type: 'READY'; payload: Record<string, never> }
+  | { type: 'TUNED'; payload: { revision: number } }
   | { type: 'RESTART'; payload: Record<string, never> }
   | { type: 'SCORE'; payload: { score: number } }
   | { type: 'GAME_OVER'; payload: { outcome: 'win' | 'lose'; score?: number } }
@@ -65,6 +66,7 @@ export interface InputSnapshot {
   pointer: { x: number; y: number; down: boolean; clicked: boolean };
 }
 export interface GameSDK {
+  tuning?: import('./workshop.js').DialValues;
   canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D;
   width: number; height: number; images: Readonly<Record<UUID, HTMLImageElement>>;
   hud: { set(value: { title?: string; body?: string; score?: number; hint?: string }): void };
@@ -100,6 +102,7 @@ export interface SSEEvent {
 export interface CreateJobRequest {
   clientRequestId: UUID; gameId?: UUID; baseVersionId?: UUID; message: string;
   assets: Array<{ assetId: UUID; usage: string }>; retryOfJobId?: UUID; historyFrom?: HistoryStart;
+  studio?: import('./workshop.js').StudioAction;
 }
 export interface HistoryStart { messageId: UUID; mode: 'edit' | 'continue' }
 export interface ChatAttachment { assetId: UUID; usage: string; kind: 'image' | 'document'; originalName: string }
@@ -109,7 +112,7 @@ export interface ChatMessage {
   parentMessageId: UUID | null; historyFrom: HistoryStart | null; createdAt: string;
 }
 export interface CreateJobResponse { jobId: UUID; gameId: UUID; versionId: UUID; status: JobStatus }
-export interface PublishRequest { versionId: UUID; expectedRevision: number; title: string; description: string; tags: string[] }
+export interface PublishRequest { versionId: UUID; expectedRevision: number; title: string; description: string; tags: string[]; allowRemix?: boolean }
 export interface RuntimeAccess { runtimeUrl: string; manifestUrl: string; manifestSha256: string; versionId: UUID }
 export interface PreviewAccess extends RuntimeAccess { expiresAt: string }
 export interface PlayAccess extends RuntimeAccess { playSessionId: UUID; clientToken: string; controlsHint: string }
@@ -117,6 +120,7 @@ export type PlayEventType = 'load_started' | 'ready' | 'load_failed' | 'runtime_
 export interface PlayEvent { seq: number; eventType: PlayEventType; elapsedMs?: number; payload: Record<string, unknown> }
 
 export * from './schemas.js';
+export * from './workshop.js';
 export * from './crew-film.js';
 export * from './film-draft.js';
 export * from './film-review.js';

@@ -15,7 +15,7 @@ interface PublicationProps extends PublicationTarget {
   close: (publishedId?: string, refresh?: boolean) => void;
 }
 
-type Details = Pick<Game, 'title' | 'description' | 'tags'>;
+type Details = Pick<Game, 'title' | 'description' | 'tags' | 'allowRemix'>;
 const requestLimit = 15_000;
 
 // Keep the exact revision the user reviewed, even if the workspace refreshes
@@ -42,6 +42,7 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
   async function checkPublication(details: Details, signal: AbortSignal) {
     const current = await api<Game>(`/games/${game.id}`, { signal, cache: 'no-store' });
     if (current.status === 'published' && current.publishedVersionId === version.id && current.title === details.title
+      && Boolean(current.allowRemix)===Boolean(details.allowRemix)
       && current.description === details.description && JSON.stringify(current.tags) === JSON.stringify(details.tags)) {
       result.current = version.id;
       modal.current?.close();
@@ -63,6 +64,7 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
     const fields = new FormData(form);
     const title = String(fields.get('title')).trim();
     const description = String(fields.get('description')).trim();
+    const allowRemix=fields.has('allowRemix');
     const tags = [...new Set(String(fields.get('tags')).split(/[，,]/).map(tag => tag.trim()).filter(Boolean))];
     if (!title || !description || tags.length > 8 || tags.some(tag => tag.length > 24)) {
       const field = !title ? 'title' : !description ? 'description' : 'tags';
@@ -82,6 +84,7 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
       }
       const response = await post<{ publishedVersionId: string }>(`/games/${game.id}/publish`, {
         versionId: version.id, expectedRevision: game.revision, title, description, tags,
+        ...(allowRemix||game.allowRemix?{allowRemix}:{}),
       }, controller.signal);
       result.current = response.publishedVersionId;
       modal.current?.close();
@@ -93,7 +96,7 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
         setError(problem(failure));
       } else {
         // An interrupted response can follow a successful commit. Read before offering another write.
-        setPending({ title, description, tags });
+        setPending({ title, description, tags,allowRemix });
         setError('暂未收到发布结果，请先核对大厅版本。填写的内容已保留。');
       }
     } finally {
@@ -123,6 +126,12 @@ export function Publication({ game, version, publicNumber, close }: PublicationP
         defaultValue={update ? game.description : version.gameSpec?.summary ?? game.description} /></label>
       <label>标签（用逗号分隔）<input name="tags" autoComplete="off" readOnly={sending || Boolean(pending)}
         defaultValue={update ? game.tags.join(', ') : version.gameSpec?.genre} /></label>
+      <label className="remix-license">
+        <input type="checkbox" name="allowRemix" disabled={sending||Boolean(pending)} defaultChecked={editing&&game.allowRemix} />
+        <span>允许其他创作者改编 v{version.versionNo}
+          <small>授权复制本版游戏代码和公开贴图。改编作品保留来源，关闭后已创建的副本仍可使用。</small>
+        </span>
+      </label>
       {error && <p role="alert" className="error-inline">{error}</p>}
       <footer>
         <button type="button" className="button subtle" disabled={sending} onClick={() => modal.current?.close()}>

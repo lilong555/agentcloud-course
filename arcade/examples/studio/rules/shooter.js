@@ -1,6 +1,6 @@
 import { clamp, move } from './input.js';
 
-export function shooter(kit, { player, enemy, goal, lives, speed, cadence, motion }) {
+export function shooter(kit, { player, enemy, goal, lives, speed, cadence, motion, rate = 7 }) {
   const { W, H, ctx, sprite, glow, setScore, setStatus, burst, end } = kit;
   const size = Math.min(W * 0.12, H * 0.087);
   const y = H * 0.86;
@@ -27,7 +27,7 @@ export function shooter(kit, { player, enemy, goal, lives, speed, cadence, motio
         spawnAt += cadence;
       }
       if (cool <= 0 && (move(input, ' ') || p.down || p.clicked)) {
-        cool = 0.155;
+        cool = 1 / rate;
         bullets.push({ x, y: y - size * 0.44 });
       }
       const travel = dt * H * 1.71;

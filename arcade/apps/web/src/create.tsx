@@ -12,6 +12,8 @@ import { Icon, Pilot } from './icons.js';
 import { Publication } from './publication.js';
 import type { PublicationTarget } from './publication.js';
 import { ideas } from './ideas.js';
+import { RuleList,TunePanel,useTuning } from './workshop.js';
+import type { Workshop,DialValues,RequirementCheck } from '@arcadeforge/contracts';
 
 type Attachment = ChatAttachment;
 interface DraftContent { message: string; attachments: Attachment[]; usage: string }
@@ -20,11 +22,25 @@ interface ComposerDraft extends DraftContent {
   beforeHistory?: DraftContent & { versionId: string };
 }
 const emptyDraft: ComposerDraft = { message: '', attachments: [], usage: '参考素材' };
-interface Version { id: string; versionNo: number; status: 'ready' | 'building' | 'failed'; baseVersionId: string | null; gameSpec: GameSpec | null; provenanceKind: string }
-interface Job extends CreateJobResponse { stage: JobStage | null; cancelRequested: boolean; errorCode?: string | null; versionNo?: number;
+interface Version { id: string; versionNo: number; status: 'ready' | 'building' | 'failed'; baseVersionId: string | null; gameSpec: GameSpec | null; provenanceKind: string; workshop?:Workshop|null;requirements?:RequirementCheck[]|null }
+interface Job extends CreateJobResponse { stage: JobStage | null; cancelRequested: boolean; errorCode?: string | null; errorSummary?:string|null;versionNo?: number;
   baseVersionId?: string | null; baseVersionNo?: number | null; historyFrom?: HistoryStart | null; gameTitle?: string; requestExcerpt?: string; createdAt?: string }
 const jobText = { pending: '等待创作', running: '创作中', succeeded: '草稿可试玩', failed: '生成失败', canceled: '已停止' };
 const milestones = ['正在构思玩法', '正在制作游戏', '正在准备试玩'];
+const stageHint:Record<JobStage,string>={
+  ingesting:'读取本次要求和素材',planning:'确定角色、胜负规则和操作方式',building:'制作场景与游戏逻辑',
+  static_check:'核对游戏文件与素材',browser_check:'在独立浏览器中操作并重新开局',visual_review:'对照开场与操作后的画面',
+  repairing:'根据试玩反馈调整游戏',uploading:'保存可玩的游戏文件',finalizing:'确认版本与封面',
+};
+const recovery:Record<string,string>={
+  job_expired:'这次创作超时了。可以保留一条核心玩法，完成后再加细节。',
+  repairs_exhausted:'连续试玩未通过。建议写明玩家的第一步、如何得分和获胜条件。',
+  role_budget:'请把玩法拆成两步，先确定规则，再补充画面细节。',
+  verifier_unavailable:'试玩服务暂时繁忙，稍后重试会重新检查。',
+  model_network_error:'模型连接中断，稍后可从原要求重试。',
+  route_timeout:'按当前参数试走超时。请增加时间或减少收集目标。',
+  remix_unavailable:'这个版本已关闭改编。请从原作页查看最新授权。',
+};
 const stageMilestone: Record<JobStage, number> = { ingesting: 0, planning: 0, building: 1, static_check: 2,
   browser_check: 2, visual_review: 2, repairing: 2, uploading: 2, finalizing: 2 };
 const completed: Partial<Record<SSEEvent['kind'], Job['status']>> = {
@@ -146,7 +162,7 @@ function JobProgress({ job, reconnecting, submitting, stop, retry }: {
   const running = active(job);
   const title = running && job.cancelRequested ? '正在停止'
     : job.status === 'running' ? milestones[job.stage ? stageMilestone[job.stage] : 0] : jobText[job.status];
-  const detail = job.status === 'failed' ? (job.errorCode === 'job_expired' ? '这次创作超时了。' : '这次未能生成可试玩的草稿。') : '';
+  const detail = job.status === 'failed' ? recovery[job.errorCode??'']||job.errorSummary||'这次未能生成可试玩的草稿。' : '';
   return <div className="job-progress" data-state={job.status}>
     <div className="job-progress-status" role="status" aria-atomic="true">
       {running && <span className="job-progress-dot" aria-hidden="true" />}
@@ -204,6 +220,8 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
   const chatLog = useRef<HTMLDivElement>(null);
   const followChat = useRef(true);
   const ready = versions.find(item => item.id === selected && item.status === 'ready');
+  const tuning=useTuning(composerKey,composer.history?undefined:ready);
+  const tuneButton=useRef<HTMLButtonElement>(null);
   const publicVersion = versions.find(item => item.id === game?.publishedVersionId);
   const [scrolledUp, setScrolledUp] = useState(false);
 
@@ -246,6 +264,13 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
       setGame(info);
       setMessages(chat);
       setVersions(history);
+      for(const item of history){
+        if(!item.baseVersionId||item.status==='building')continue;
+        const key=composerKey+':controls:'+item.baseVersionId;
+        if(readSession<string>(key+':saving')!==item.id)continue;
+        if(item.status==='ready')writeSession(key,null);
+        writeSession(key+':saving',null);
+      }
       rememberCreateEntry(userId, gameId, currentJob?.jobId);
       if (preferredVersion) writeSession(versionKey, preferredVersion);
       setSelected(value => composerRef.current.history ? composerRef.current.history.baseVersionId ?? ''
@@ -253,7 +278,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
           .find(id => history.some(item => item.id === id && item.status === 'ready'))
           ?? (currentJob && currentJob.baseVersionId !== undefined ? '' : history.find(item => item.status === 'ready')?.id ?? ''));
     } catch (error) { if (generation === loadGeneration.current) setError(problem(error)); }
-  }, [entering, gameId, navigate, requestedJob, userId, versionKey]);
+  }, [entering, gameId, navigate, requestedJob, userId, versionKey,composerKey]);
 
   useEffect(() => {
     setGame(undefined); setMessages([]); setVersions([]); setSelected(''); setJob(undefined); setCrewOpen(false); setPublished('');
@@ -323,7 +348,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
       const stage = item.stage;
       if (item.kind === 'stage_started' && stage) setJob(previous => {
         if (!previous || previous.jobId !== currentJobId || !active(previous)) return previous;
-        if (previous.stage && stageMilestone[stage] <= stageMilestone[previous.stage]) return previous;
+        if (previous.stage && stageMilestone[stage] < stageMilestone[previous.stage]) return previous;
         return { ...previous, stage, status: 'running' };
       });
     });
@@ -442,13 +467,15 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
     finally { uploadBusy.current = false; if (mounted.current) setUploading(false); }
   }
 
-  async function send(retryOfJobId?: string) {
+  async function send(retryOfJobId?: string,changes?:DialValues) {
     if (!createEnabled || submitting || uploading || busy) return;
+    if(tuning.count&&!changes&&!retryOfJobId){tuning.show(true);return;}
     setError('');
     setSubmitting(true);
     const entryBeforeSubmit = gameId ? createJobPath(gameId, requestedJob || job?.jobId) : '/create?new=1';
     const draftBeforeSubmit = JSON.stringify(composerRef.current);
-    const input: Omit<CreateJobRequest, 'clientRequestId'> = retryOfJobId ? { gameId, message: '', assets: [], retryOfJobId }
+    const input: Omit<CreateJobRequest, 'clientRequestId'> = changes ? {gameId,baseVersionId:readyId,message:'',assets:[],studio:{mode:'tune',changes}}
+      : retryOfJobId ? { gameId, message: '', assets: [], retryOfJobId }
       : { gameId, ...(composer.history ? { historyFrom: { messageId: composer.history.messageId, mode: composer.history.mode } } : { baseVersionId: readyId }),
         message: message.trim(), assets: attachments.map(({ assetId, usage }) => ({ assetId, usage })) };
     const text = JSON.stringify(input);
@@ -456,7 +483,8 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
     try {
       const data = await post<CreateJobResponse>('/jobs', { ...input, clientRequestId: lastRequest.current.id });
       lastRequest.current = undefined;
-      if (!retryOfJobId) updateComposer(previous => JSON.stringify(previous) === draftBeforeSubmit
+      if(changes)writeSession(composerKey+':controls:'+readyId+':saving',data.versionId);
+      if (!retryOfJobId&&!changes) updateComposer(previous => JSON.stringify(previous) === draftBeforeSubmit
         ? { ...emptyDraft, usage: previous.usage } : previous);
       const entry = readCreateEntry(userId);
       if (mounted.current || entry === entryBeforeSubmit) {
@@ -475,6 +503,12 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
   </main>;
 
   const opening = Boolean(gameId && !game && !error);
+  const showTuning=tuning.open&&!running&&Boolean(ready && tuning.enabled);
+  function toggleTuning(){
+    tuning.show(!showTuning);
+    if(showTuning)tuneButton.current?.focus({preventScroll:true});
+    else if(window.matchMedia('(max-width: 850px)').matches)requestAnimationFrame(()=>stagePanel.current?.scrollIntoView({block:'start'}));
+  }
   const jobMessage = job && messages.find(item => item.role === 'user' && item.jobId === job.jobId);
   const progress = job && (job.status !== 'succeeded' || !messages.some(item => item.role === 'assistant' && item.jobId === job.jobId))
     ? <JobProgress job={job} reconnecting={reconnecting} submitting={submitting || !createEnabled || Boolean(composer.history) || Boolean(otherActiveJob)}
@@ -501,7 +535,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
     </div> : modelEnabled === false && <div className="notice">本环境的创作模型尚未配置。已发布游戏仍可试玩。</div>}
     {error && <div className="notice error-inline" role="alert">{error}</div>}
     {crewOpen && job && <CrewDialog key={job.jobId} jobId={job.jobId} status={job.status} close={() => setCrewOpen(false)} />}
-    <div className="studio">
+    <div className="studio" data-tuning={showTuning||undefined}>
       <section id="studio-conversation" tabIndex={-1} className="conversation" aria-label="创作对话">
         <header className="studio-panel-header">
           <h2><Icon name="chat" />主创对话</h2>
@@ -525,6 +559,10 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
               }}>
                 <strong>{idea.title}</strong><span>{idea.detail}</span><Icon name="expand" size={17} />
               </button>)}</div>}
+            {!gameId && !offer && !message.trim() && <button type="button" className="arena-idea" onClick={()=>{
+              updateComposer(previous=>({...previous,message:'做一款 3D 第一人称射击游戏《寒霜哨站》。雪谷里迎战两波无人机，每波四架。初始装甲 120 点，每秒八发，新手难度。'}));
+              composeInput.current?.focus();
+            }}><span>3D</span> 雪谷射击 <Icon name="expand" size={16}/></button>}
           </div>}
           {messages.map(item => <Fragment key={item.id}><article className={`chat-message ${item.role}`} data-history-selected={composer.history?.messageId === item.id || undefined}
             aria-label={`${item.role === 'user' ? '你的要求' : '主创回复'}${item.versionNo ? ` · v${item.versionNo}` : ''}`}>
@@ -533,6 +571,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
               {item.historyFrom && <span className="chat-branch">{item.historyFrom.mode === 'edit' ? '改写的要求' : '从历史继续'}</span>}
             </div>
             <p>{item.role === 'assistant' ? creatorReply(item.text) : item.text}</p>
+            {item.role==='assistant'&&ready&&item.versionId===ready.id&&<RuleList version={ready} previous={versions.find(v=>v.id===ready.baseVersionId)}/>}
             {item.attachments.length > 0 && <ul>{item.attachments.map(attachment => <li key={attachment.assetId}><a href={`/api/assets/${attachment.assetId}/content`} target="_blank" rel="noreferrer">{attachment.originalName}</a> · {attachment.usage}</li>)}</ul>}
             <div className="chat-actions">
               {item.role === 'user' && <button type="button" className="button text-button" disabled={submitting || uploading || Boolean(item.baseVersionId && !versions.some(version => version.id === item.baseVersionId && version.status === 'ready'))}
@@ -609,12 +648,25 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
           <option value="" disabled>选择可玩版本</option>{versions.map(version => <option value={version.id} key={version.id} disabled={version.status !== 'ready'}>
             {`v${version.versionNo} · ${version.id === game?.publishedVersionId ? '已发布' : version.status === 'ready' ? '草稿' : version.status === 'failed' ? '失败' : '生成中'}`}
           </option>)}
-        </select></label>}</header>
+        </select></label>}
+          {tuning.enabled&&<button ref={tuneButton} type="button" className="button tune-trigger" aria-expanded={Boolean(showTuning)}
+            aria-controls={showTuning?'tune-panel':undefined} disabled={running||submitting} onClick={toggleTuning}>
+            <Icon name="tune" size={17}/>边玩边调{tuning.count>0&&<b>{tuning.count}</b>}</button>}
+        </header>
         <div className="studio-stage-body">
-          {gameId && preview && preview.versionId === selected ? <Scene key={selected} gameId={gameId} access={preview.access} />
+          {gameId && preview && preview.versionId === selected ? <Scene key={selected} gameId={gameId} access={preview.access}
+            renew={()=>setPreviewReload(n=>n+1)} tuning={running?undefined:tuning.values} />
             : <div className="studio-empty" data-loading={opening || busy || Boolean(ready && !previewError)}><Pilot /><strong>{opening || ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (opening ? '正在读取版本…' : ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
               {previewError && <button className="button subtle" onClick={() => setPreviewReload(value => value + 1)}>重试预览</button>}</div>}
-          {ready && <div className="publish-tools">
+          {running && job?.stage && <div className="studio-progress">
+            <ol>{['构思','制作','试玩'].map((label,i)=><li key={label} data-state={i===stageMilestone[job.stage!]?'now':i<stageMilestone[job.stage!]?'done':'next'}>{label}</li>)}</ol>
+            <span>{stageHint[job.stage]}</span></div>}
+          {game?.source&&<p className="studio-source">改编自 <Link to={'/play/'+game.source.gameId}>《{game.source.title}》 · {game.source.author} ↗</Link></p>}
+          {tuning.count>0&&!running&&<div className="dirty-note">
+            <span>{tuning.original?'正在试玩原稿':'正在试玩调整效果'} · {tuning.count} 项调整待保存</span>
+            {!showTuning&&<button className="button subtle" onClick={toggleTuning}>继续调整</button>}
+          </div>}
+          {ready && !showTuning && !tuning.count && !running && <div className="publish-tools">
             <button className={ready === publicVersion ? 'button subtle' : 'button primary'} disabled={!canCreate || submitting || !game} aria-haspopup="dialog" onClick={() => game && setPublication({ game, version: ready, publicNumber: publicVersion?.versionNo })}>
               <Icon name="publish" size={16} />
               {ready === publicVersion ? '编辑发布信息' : '发布此版本'}
@@ -634,6 +686,10 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
             }} />}
         </div>
       </section>
+      {showTuning&&ready&&<TunePanel key={ready.id} version={ready} tuning={tuning} close={toggleTuning}
+        error={job?.status==='failed'&&job.baseVersionId===ready.id ? recovery[job.errorCode??'']||job.errorSummary||undefined:undefined}
+        busy={submitting} saveBlocked={!createEnabled?'创作服务未启用':busy?'任务完成后可保存':uploading?'上传完成后可保存':''}
+        save={()=>void send(undefined,tuning.edits)}/>}
     </div>
   </main>;
 }

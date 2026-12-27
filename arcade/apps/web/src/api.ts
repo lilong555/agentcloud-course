@@ -1,5 +1,6 @@
 export interface User { id: string; email: string; displayName: string; canCreate?: boolean }
 export interface Game {
+  authorId?:string;allowRemix?:boolean;weeklyPlays?:number;thumbnailUrl?:string;portrait?:boolean;source?:import('@arcadeforge/contracts').SourceLink;
   id: string; title: string; description: string; coverUrl: string | null; author: string; tags: string[];
   publishedAt: string | null; playUrl: string; publishedVersionId: string | null; revision: number; status: string; isOwner?: boolean;
 }

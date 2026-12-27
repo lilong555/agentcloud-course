@@ -1,7 +1,7 @@
 import { clamp, move, seconds } from './input.js';
 
 export function collector(kit, { player, prize, hazard, goal, lives, duration, speed, start, first }) {
-  const { W, H, sprite, glow, setScore, setStatus, burst, end } = kit;
+  const { W, H, ctx, sprite, glow, setScore, setStatus, burst, end } = kit;
   const size = Math.min(W, H) * 0.09;
   let { x, y } = start,
     left = duration,
@@ -75,7 +75,13 @@ export function collector(kit, { player, prize, hazard, goal, lives, duration, s
         sprite(prize, o.x, o.y + 3 * Math.sin(time * 2 + o.x), size * 0.75);
       }
       for (const o of hazards) sprite(hazard, o.x, o.y, size, Math.sin(time * 2 + o.i) * 0.18);
-      if (safe <= 0 || Math.floor(11 * time) % 2 === 0) sprite(player, x, y, size * 1.16);
+      if (ctx && safe > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.74 + 0.23 * Math.cos(time * 17);
+        glow(x, y, size * 0.9, '#67fbff');
+      }
+      sprite(player, x, y, size * 1.16);
+      if (ctx && safe > 0) ctx.restore();
     },
   };
 }
