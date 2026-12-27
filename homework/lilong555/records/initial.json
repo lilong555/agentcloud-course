@@ -1,0 +1,112 @@
+{
+  "browser": "156.0.8078.4",
+  "sources": {
+    "index.html": "13b5be1bee39a0837d3719f9d235c1f96c31b9a3cbb4a57c9a01d5ab2cb3f190",
+    "game.js": "fad9eb039cf84d194a5dc399aab1a95f08825c35747c4492266bb4c09812ef0e",
+    "style.css": "c5689dcc329b88657675dfd7a0e3d9505071c3c79f88a19477b337da83e0e6bf"
+  },
+  "dimensions": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "size": {
+        "width": 1366,
+        "height": 958
+      }
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "size": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": "准备画面",
+      "status": "准备",
+      "score": 0
+    },
+    {
+      "step": "按 Enter 开局",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "按反向键后走两步",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "向右走第 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "空格暂停",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "暂停期间等待 3 秒",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "继续后向右走 10 步",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "按 Enter 重开",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "重开后走 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "同一拍依次按上、下，经过 10 个移动周期",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "再过 1 个移动周期",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "触屏开局后走 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "点暂停按钮",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "继续并点向下，经过 9 个移动周期",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "向下再走 1 步",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "点按钮重开",
+      "status": "进行中",
+      "score": 0
+    }
+  ]
+}

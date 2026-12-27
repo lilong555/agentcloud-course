@@ -1,0 +1,49 @@
+{
+  "mode": "Qwen4-35B-A3B",
+  "initial": {
+    "verdict": {
+      "version": "initial",
+      "passed": false,
+      "checks": 16,
+      "failures": [
+        {
+          "step": 10,
+          "expected": {
+            "step": "同一拍依次按上、下，经过 10 个移动周期",
+            "status": "进行中",
+            "score": 1
+          },
+          "observed": {
+            "step": "同一拍依次按上、下，经过 10 个移动周期",
+            "status": "游戏结束",
+            "score": 1
+          }
+        }
+      ]
+    },
+    "summary": "initial 版本共检查 16 项，第 10 步失败：预期\"同一拍依次按上、下，经过 10 个移动周期\"后状态为\"进行中\"、分数 1，实际状态为\"游戏结束\"、分数 1。"
+  },
+  "final": {
+    "verdict": {
+      "version": "final",
+      "passed": true,
+      "checks": 16,
+      "failures": []
+    },
+    "summary": "final 版本共 16 项检查全部通过，无失败步骤。"
+  },
+  "entries": [
+    {
+      "callId": "chatcmpl-tool-bcd0d833d5970a16",
+      "tool": "check_round",
+      "toolError": false,
+      "passed": false
+    },
+    {
+      "callId": "chatcmpl-tool-b7c661c217d13c2a",
+      "tool": "check_round",
+      "toolError": false,
+      "passed": true
+    }
+  ]
+}

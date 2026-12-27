@@ -78,6 +78,14 @@ jobs:
         run: |
           docker compose --env-file .env.example exec -T verifier node --test --test-concurrency=1 \
             tests/verifier/film.test.mjs tests/verifier/gameplay.test.mjs
+      - name: Play the course exercise with keyboard and touch
+        run: |
+          docker run --rm --init --user node --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --security-opt "seccomp=$PWD/docker/chromium-seccomp.json" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m --shm-size=256m \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/homework/lilong555,target=/srv/arcadeforge/apps/verifier/lab,readonly" \
+            -e HOME=/tmp agentcloud-arcade-verifier:local node apps/verifier/lab/tests/play.mjs
       - name: Exercise the browser UI against the published ports
         run: |
           docker run --rm --init --user node --network host --read-only \
@@ -125,6 +133,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Test course agents and Harness without a model service
+        working-directory: homework/lilong555
+        run: |
+          python3 -B -m unittest discover -s tests -v
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run check
       - name: Verify course requirement traceability
         run: python3 scripts/course_requirements.py check --published
       - name: Verify analysis models and generated reading views
