@@ -1,0 +1,203 @@
+{
+  "model_call": [
+    {
+      "question": "用一句话说明怎样测试一款小游戏的重新开局功能。",
+      "answer": "点击\"重新开始\"按钮后，验证游戏状态（分数、关卡、角色位置、计时器等）是否完全重置为初始值，且能正常进入新一轮游戏流程。",
+      "model": "Qwen4-35B-A3B",
+      "ms": 754,
+      "tokens": 88
+    }
+  ],
+  "function_calling": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "content": "吃到 7 颗果实，每颗 12 分，一共几分？"
+        },
+        {
+          "type": "function_call",
+          "call_id": "chatcmpl-tool-a08b19f1ffc22c3c",
+          "name": "score",
+          "arguments": "{\"count\": 7, \"each\": 12}"
+        },
+        {
+          "type": "function_call_output",
+          "call_id": "chatcmpl-tool-a08b19f1ffc22c3c",
+          "output": "84"
+        }
+      ],
+      "answer": "84",
+      "requests": [
+        {
+          "model": "Qwen4-35B-A3B",
+          "ms": 698,
+          "tokens": 279
+        },
+        {
+          "model": "Qwen4-35B-A3B",
+          "ms": 415,
+          "tokens": 120
+        }
+      ]
+    }
+  ],
+  "calculator_agent": [
+    {
+      "step": 1,
+      "messages": [
+        {
+          "role": "user",
+          "content": "收集 6 颗果实，每颗 7 分，另奖励 8 分，一共多少分？请分成乘法和加法两步。"
+        },
+        {
+          "role": "assistant",
+          "content": "<tool>{\"op\":\"mul\",\"a\":6,\"b\":7}</tool>"
+        },
+        {
+          "role": "user",
+          "content": "<tool_output>{\"result\": 42}</tool_output>"
+        }
+      ],
+      "model": "Qwen4-35B-A3B",
+      "ms": 455,
+      "tokens": 170
+    },
+    {
+      "step": 2,
+      "messages": [
+        {
+          "role": "user",
+          "content": "收集 6 颗果实，每颗 7 分，另奖励 8 分，一共多少分？请分成乘法和加法两步。"
+        },
+        {
+          "role": "assistant",
+          "content": "<tool>{\"op\":\"mul\",\"a\":6,\"b\":7}</tool>"
+        },
+        {
+          "role": "user",
+          "content": "<tool_output>{\"result\": 42}</tool_output>"
+        },
+        {
+          "role": "assistant",
+          "content": "<tool>{\"op\":\"add\",\"a\":42,\"b\":8}</tool>"
+        },
+        {
+          "role": "user",
+          "content": "<tool_output>{\"result\": 50}</tool_output>"
+        }
+      ],
+      "model": "Qwen4-35B-A3B",
+      "ms": 509,
+      "tokens": 213
+    },
+    {
+      "step": 3,
+      "messages": [
+        {
+          "role": "user",
+          "content": "收集 6 颗果实，每颗 7 分，另奖励 8 分，一共多少分？请分成乘法和加法两步。"
+        },
+        {
+          "role": "assistant",
+          "content": "<tool>{\"op\":\"mul\",\"a\":6,\"b\":7}</tool>"
+        },
+        {
+          "role": "user",
+          "content": "<tool_output>{\"result\": 42}</tool_output>"
+        },
+        {
+          "role": "assistant",
+          "content": "<tool>{\"op\":\"add\",\"a\":42,\"b\":8}</tool>"
+        },
+        {
+          "role": "user",
+          "content": "<tool_output>{\"result\": 50}</tool_output>"
+        },
+        {
+          "role": "assistant",
+          "content": "<final_result>50</final_result>"
+        }
+      ],
+      "final_result": 50,
+      "model": "Qwen4-35B-A3B",
+      "ms": 445,
+      "tokens": 248
+    }
+  ],
+  "coding": [
+    {
+      "step": 1,
+      "action": "read_file",
+      "target": "brief.md",
+      "observation": {
+        "read_bytes": 1627
+      },
+      "model": "Qwen4-35B-A3B",
+      "ms": 574,
+      "tokens": 326
+    },
+    {
+      "step": 2,
+      "action": "write_to_file",
+      "target": "index.html",
+      "observation": {
+        "file": "index.html",
+        "bytes": 1016,
+        "sha256": "13b5be1bee39a0837d3719f9d235c1f96c31b9a3cbb4a57c9a01d5ab2cb3f190"
+      },
+      "model": "Qwen4-35B-A3B",
+      "ms": 3565,
+      "tokens": 1202
+    },
+    {
+      "step": 3,
+      "action": "write_to_file",
+      "target": "style.css",
+      "observation": {
+        "file": "style.css",
+        "bytes": 2655,
+        "sha256": "c5689dcc329b88657675dfd7a0e3d9505071c3c79f88a19477b337da83e0e6bf"
+      },
+      "model": "Qwen4-35B-A3B",
+      "ms": 12814,
+      "tokens": 2630
+    },
+    {
+      "step": 4,
+      "action": "write_to_file",
+      "target": "game.js",
+      "observation": {
+        "file": "game.js",
+        "bytes": 11258,
+        "sha256": "fad9eb039cf84d194a5dc399aab1a95f08825c35747c4492266bb4c09812ef0e"
+      },
+      "model": "Qwen4-35B-A3B",
+      "ms": 34816,
+      "tokens": 6703
+    },
+    {
+      "step": 5,
+      "action": "run_terminal_command",
+      "target": "node --check game.js",
+      "observation": {
+        "status": "checked",
+        "executed": true,
+        "file": "game.js",
+        "exit": 0,
+        "error": ""
+      },
+      "model": "Qwen4-35B-A3B",
+      "ms": 1541,
+      "tokens": 6914
+    },
+    {
+      "status": "syntax_checked",
+      "files": [
+        "game.js",
+        "index.html",
+        "style.css"
+      ]
+    }
+  ]
+}

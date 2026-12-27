@@ -1,0 +1,113 @@
+{
+  "browser": "156.0.8078.4",
+  "sources": {
+    "index.html": "2b22da8ede6920454a2e34c4a8506cfbbe0b6197d624beefebe872d5f51bf481",
+    "game.js": "3a53b2b77d8b8e48ca5f843ca63c51e39bc4c1fa3828585e7a7a67ffff09b88c",
+    "style.css": "c318bf60664b50412561ffb9ab7fecf0455cf9aceba83e0df2ad8a3df3267745",
+    "orchard.webp": "00748ac9f7a601a028cd2d906ac220f253d2313ac2434bc3ced4a60da3d74b7e"
+  },
+  "dimensions": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "size": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "size": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": "准备画面",
+      "status": "准备",
+      "score": 0
+    },
+    {
+      "step": "按 Enter 开局",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "按反向键后走两步",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "向右走第 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "空格暂停",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "暂停期间等待 3 秒",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "继续后向右走 10 步",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "按 Enter 重开",
+      "status": "进行中",
+      "score": 0
+    },
+    {
+      "step": "重开后走 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "同一拍依次按上、下，经过 10 个移动周期",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "再过 1 个移动周期",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "触屏开局后走 3 步",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "点暂停按钮",
+      "status": "已暂停",
+      "score": 1
+    },
+    {
+      "step": "继续并点向下，经过 9 个移动周期",
+      "status": "进行中",
+      "score": 1
+    },
+    {
+      "step": "向下再走 1 步",
+      "status": "游戏结束",
+      "score": 1
+    },
+    {
+      "step": "点按钮重开",
+      "status": "进行中",
+      "score": 0
+    }
+  ]
+}

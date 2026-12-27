@@ -50,6 +50,10 @@
 
 [![Course CI](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml/badge.svg)](https://github.com/lilong555/agentcloud-course/actions/workflows/course.yml)　[里程碑计划](docs/course/PROJECT.md) · [M1](https://github.com/lilong555/agentcloud-course/milestone/1) · [M2](https://github.com/lilong555/agentcloud-course/milestone/2) · [Tags](https://github.com/lilong555/agentcloud-course/tags) · [课程导航](docs/course/README.md)
 
+## 软件工程平时作业
+
+[个人需求分析总结](homework/lilong555/个人需求分析总结.md)　·　[Agent 与 Harness 练习](homework/lilong555/)　·　[《萤火果园》游戏源码](homework/lilong555/example/)　·　[浏览器复验](homework/lilong555/records/harness.json)
+
 ## 源码与来源
 
 课程应用位于 [arcade/](arcade/)，复用作者的 [ArcadeForge delivery-v2](https://github.com/lilong555/ArcadeForge/tree/e02b6f43645ae46614f9df8cad5cfbd8d50b18e7)。课程实现涵盖远端单模型接入、多工位切换、团队交接记录、截图采样、验收和部署。AgentCloud v1.0 的原型代码、实验与设计可从[原项目说明](README.upstream.md)、[原工作台](docs/course/WORKBENCH.md)和[来源记录](NOTICE)查阅。

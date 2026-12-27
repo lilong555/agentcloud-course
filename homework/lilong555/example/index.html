@@ -1,32 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>萤火果园</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>萤火果园 · 贪吃蛇</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>萤火果园</h1>
-    <div class="info-bar">
-      <div class="score-display">分数: <span id="score">0</span></div>
-      <div class="status-display" id="status">准备</div>
-    </div>
-    <canvas id="board" width="480" height="480"></canvas>
-    <div class="controls">
-      <button id="start">开始游戏</button>
-      <button id="pause">暂停</button>
-    </div>
-    <div class="direction-pad">
-      <button class="dir-btn" data-dir="up">↑</button>
-      <div class="dir-row">
-        <button class="dir-btn" data-dir="left">←</button>
-        <button class="dir-btn" data-dir="right">→</button>
+  <main>
+    <header>
+      <h1>萤火果园</h1>
+      <p>吃一颗金橘得 1 分。<br>别撞到边界或自己。</p>
+    </header>
+    <section aria-label="游戏区">
+      <div class="info-bar">
+        <div class="points"><i aria-hidden="true"></i> 得分 <b id="score">0</b></div>
+        <div id="status" role="status">准备</div>
+        <div class="points">本页最佳 <b id="best">0</b></div>
       </div>
-      <button class="dir-btn" data-dir="down">↓</button>
-    </div>
-  </div>
+      <div class="frame">
+        <canvas id="board" width="480" height="480" aria-label="20 × 20 的果园，按回车开始，用方向键转弯，空格暂停">萤火果园需要支持 Canvas 的浏览器。</canvas>
+        <div id="message" hidden></div>
+      </div>
+    </section>
+    <nav aria-label="操作">
+      <div class="actions">
+        <button type="button" id="start">开始游戏</button>
+        <button type="button" id="pause" disabled>暂停</button>
+      </div>
+      <div class="direction-pad" aria-label="方向控制" role="group">
+        <button class="dir-btn" data-dir="left" aria-label="左转">←</button>
+        <button class="dir-btn" data-dir="up" aria-label="向上">↑</button>
+        <button class="dir-btn" data-dir="down" aria-label="向下">↓</button>
+        <button class="dir-btn" data-dir="right" aria-label="右转">→</button>
+      </div>
+      <p class="keys">回车开局　方向键转弯　空格暂停</p>
+    </nav>
+  </main>
   <script src="game.js"></script>
 </body>
 </html>

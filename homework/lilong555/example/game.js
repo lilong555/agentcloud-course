@@ -23,6 +23,10 @@ let fruit = { x: 10, y: 10 };
 let score = 0;
 let timerId = null;
 let fireflies = [];
+let turned = false;
+let best = 0;
+const message = document.getElementById('message');
+const bestEl = document.getElementById('best');
 
 // 初始化萤火虫
 function initFireflies() {
@@ -50,6 +54,7 @@ function initGame() {
   direction = { x: 1, y: 0 };
   nextDirection = { x: 1, y: 0 };
   fruit = { x: 10, y: 10 };
+  turned = false;
   score = 0;
   scoreEl.textContent = score;
   initFireflies();
@@ -66,9 +71,16 @@ function updateStatus(status) {
     'win': '已通关'
   };
   statusEl.textContent = statusMap[status];
-  
+  const notice = {
+    paused: '已暂停 · 继续后从原处出发',
+    win: '收齐金橘，果园大丰收！',
+    gameover: '本局收获 ' + score + ' 颗金橘',
+  }[status];
+  message.textContent = notice || '';
+  message.hidden = !notice;
+
   if (status === 'ready' || status === 'gameover' || status === 'win') {
-    startBtn.textContent = '开始游戏';
+    startBtn.textContent = status === 'ready' ? '开始游戏' : '再来一局';
     pauseBtn.textContent = '暂停';
     pauseBtn.disabled = true;
   } else if (status === 'playing') {
@@ -91,11 +103,11 @@ function generateFruit() {
       }
     }
   }
-  
+
   if (emptyCells.length === 0) {
     return null;
   }
-  
+
   const randomIndex = Math.floor(Math.random() * emptyCells.length);
   return emptyCells[randomIndex];
 }
@@ -109,8 +121,14 @@ function drawBackground() {
   gradient.addColorStop(1, '#0d1b2a');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  // 绘制网格线（淡）
+
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = row % 2; col < COLS; col += 2) {
+      ctx.fillStyle = 'rgba(78,134,154,.06)';
+      ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
+  }
+  // 绘制网格线
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
   ctx.lineWidth = 1;
   for (let i = 0; i <= COLS; i++) {
@@ -133,25 +151,25 @@ function drawFireflies() {
     f.x += f.speedX;
     f.y += f.speedY;
     f.pulse += 0.05;
-    
+
     // 边界反弹
     if (f.x < 0 || f.x > canvas.width) f.speedX *= -1;
     if (f.y < 0 || f.y > canvas.height) f.speedY *= -1;
-    
+
     const glow = Math.sin(f.pulse) * 0.3 + 0.7;
     const alpha = f.opacity * glow;
-    
+
     // 发光效果
     const gradient = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 3);
     gradient.addColorStop(0, `rgba(255, 255, 150, ${alpha})`);
     gradient.addColorStop(0.5, `rgba(255, 255, 100, ${alpha * 0.5})`);
     gradient.addColorStop(1, 'rgba(255, 255, 100, 0)');
-    
+
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(f.x, f.y, f.radius * 3, 0, Math.PI * 2);
     ctx.fill();
-    
+
     // 核心
     ctx.fillStyle = `rgba(255, 255, 200, ${alpha})`;
     ctx.beginPath();
@@ -165,7 +183,7 @@ function drawFruit() {
   const x = fruit.x * CELL_SIZE + CELL_SIZE / 2;
   const y = fruit.y * CELL_SIZE + CELL_SIZE / 2;
   const radius = CELL_SIZE / 2 - 2;
-  
+
   // 发光效果
   const glowGradient = ctx.createRadialGradient(x, y, 0, x, y, radius * 2);
   glowGradient.addColorStop(0, 'rgba(255, 200, 50, 0.6)');
@@ -175,7 +193,7 @@ function drawFruit() {
   ctx.beginPath();
   ctx.arc(x, y, radius * 2, 0, Math.PI * 2);
   ctx.fill();
-  
+
   // 果实主体
   const fruitGradient = ctx.createRadialGradient(x - 2, y - 2, 0, x, y, radius);
   fruitGradient.addColorStop(0, '#ffd966');
@@ -185,13 +203,13 @@ function drawFruit() {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
-  
+
   // 叶子
   ctx.fillStyle = '#50c878';
   ctx.beginPath();
   ctx.ellipse(x + 3, y - radius + 2, 4, 2, Math.PI / 4, 0, Math.PI * 2);
   ctx.fill();
-  
+
   // 高光
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.beginPath();
@@ -205,7 +223,7 @@ function drawSnake() {
     const x = seg.x * CELL_SIZE;
     const y = seg.y * CELL_SIZE;
     const padding = 1;
-    
+
     if (index === 0) {
       // 蛇头
       const headGradient = ctx.createRadialGradient(
@@ -215,13 +233,15 @@ function drawSnake() {
       headGradient.addColorStop(0, '#7fffd4');
       headGradient.addColorStop(1, '#50c878');
       ctx.fillStyle = headGradient;
-      ctx.fillRect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2);
-      
+      ctx.beginPath();
+      ctx.roundRect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2, index ? 5 : 8);
+      ctx.fill();
+
       // 圆眼睛
       const eyeOffset = 6;
       const eyeSize = 3;
       let eye1X, eye1Y, eye2X, eye2Y;
-      
+
       if (direction.x === 1) { // 右
         eye1X = x + CELL_SIZE - eyeOffset;
         eye1Y = y + eyeOffset;
@@ -243,16 +263,18 @@ function drawSnake() {
         eye2X = x + CELL_SIZE - eyeOffset;
         eye2Y = y + CELL_SIZE - eyeOffset;
       }
-      
+
       ctx.fillStyle = '#000';
       ctx.beginPath();
       ctx.arc(eye1X, eye1Y, eyeSize, 0, Math.PI * 2);
+      ctx.moveTo(eye2X + eyeSize, eye2Y);
       ctx.arc(eye2X, eye2Y, eyeSize, 0, Math.PI * 2);
       ctx.fill();
-      
+
       ctx.fillStyle = '#fff';
       ctx.beginPath();
       ctx.arc(eye1X - 1, eye1Y - 1, 1, 0, Math.PI * 2);
+      ctx.moveTo(eye2X, eye2Y - 1);
       ctx.arc(eye2X - 1, eye2Y - 1, 1, 0, Math.PI * 2);
       ctx.fill();
     } else {
@@ -261,12 +283,14 @@ function drawSnake() {
       bodyGradient.addColorStop(0, '#50c878');
       bodyGradient.addColorStop(1, '#3da35d');
       ctx.fillStyle = bodyGradient;
-      ctx.fillRect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2);
-      
+      ctx.beginPath();
+      ctx.roundRect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2, index ? 5 : 8);
+      ctx.fill();
+
       // 鳞片纹理
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(x + padding, y + padding, CELL_SIZE - padding * 2, CELL_SIZE - padding * 2);
+      ctx.stroke();
     }
   });
 }
@@ -275,44 +299,49 @@ function drawSnake() {
 function draw() {
   drawBackground();
   drawFireflies();
-  drawFruit();
+  if (gameState !== 'win') drawFruit();
   drawSnake();
 }
 
 // 游戏逻辑更新
 function update() {
   if (gameState !== 'playing') return;
-  
+
   // 更新方向
   direction = { ...nextDirection };
-  
+  turned = false;
+
   // 计算新头部位置
   const head = snake[0];
   const newHead = {
     x: head.x + direction.x,
     y: head.y + direction.y
   };
-  
+
   // 检查撞墙
   if (newHead.x < 0 || newHead.x >= COLS || newHead.y < 0 || newHead.y >= ROWS) {
     endGame('gameover');
     return;
   }
-  
-  // 检查撞自己
-  if (snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
+
+  // 这一步若没有吃到果实，尾格会同时腾出。
+  const grows = newHead.x === fruit.x && newHead.y === fruit.y;
+  const occupied = grows ? snake : snake.slice(0, -1);
+  if (occupied.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
     endGame('gameover');
     return;
   }
-  
+
   // 移动蛇
   snake.unshift(newHead);
-  
+
   // 检查吃果实
-  if (newHead.x === fruit.x && newHead.y === fruit.y) {
+  if (grows) {
     score++;
+    best = Math.max(score, best);
+    bestEl.textContent = best;
     scoreEl.textContent = score;
-    
+
     // 生成新果实
     const newFruit = generateFruit();
     if (newFruit) {
@@ -326,7 +355,7 @@ function update() {
     // 没吃到果实，移除尾部
     snake.pop();
   }
-  
+
   draw();
 }
 
@@ -336,7 +365,7 @@ function startGame() {
     clearInterval(timerId);
     timerId = null;
   }
-  
+
   initGame();
   updateStatus('playing');
   draw();
@@ -369,59 +398,44 @@ function togglePause() {
 
 // 设置方向
 function setDirection(newDir) {
-  if (gameState !== 'playing') return;
-  
-  // 防止反向移动
-  if (newDir.x === -direction.x && newDir.y === -direction.y) {
-    return;
-  }
-  
+  if (gameState !== 'playing' || turned) return;
+  // 只接受与当前运动轴垂直的第一次转向。
+  if (newDir.x * direction.x + newDir.y * direction.y !== 0) return;
   nextDirection = { ...newDir };
+  turned = true;
 }
 
-// 键盘事件
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    if (gameState === 'ready' || gameState === 'gameover' || gameState === 'win') {
-      startGame();
-    }
+const directions = {
+  up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const movement = e.key.startsWith('Arrow') && directions[e.key.slice(5).toLowerCase()];
+  if (movement) {
     e.preventDefault();
+    if (!e.repeat) setDirection(movement);
   } else if (e.key === ' ') {
+    e.preventDefault();
+    if (!e.repeat) togglePause();
+  } else if (e.key === 'Enter') {
     if (gameState === 'playing' || gameState === 'paused') {
-      togglePause();
+      if (e.repeat) e.preventDefault();
+      return;
     }
     e.preventDefault();
-  } else if (e.key === 'ArrowUp') {
-    setDirection({ x: 0, y: -1 });
-    e.preventDefault();
-  } else if (e.key === 'ArrowDown') {
-    setDirection({ x: 0, y: 1 });
-    e.preventDefault();
-  } else if (e.key === 'ArrowLeft') {
-    setDirection({ x: -1, y: 0 });
-    e.preventDefault();
-  } else if (e.key === 'ArrowRight') {
-    setDirection({ x: 1, y: 0 });
-    e.preventDefault();
+    if (!e.repeat) startGame();
   }
 });
 
-// 按钮事件
 startBtn.addEventListener('click', startGame);
 pauseBtn.addEventListener('click', togglePause);
-
-// 方向按钮事件
-dirBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    const dir = btn.dataset.dir;
-    if (dir === 'up') setDirection({ x: 0, y: -1 });
-    else if (dir === 'down') setDirection({ x: 0, y: 1 });
-    else if (dir === 'left') setDirection({ x: -1, y: 0 });
-    else if (dir === 'right') setDirection({ x: 1, y: 0 });
-  });
+dirBtns.forEach(btn => btn.addEventListener('click', () => setDirection(directions[btn.dataset.dir])));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && gameState === 'playing') togglePause();
 });
 
-// 初始化
 initGame();
 updateStatus('ready');
 draw();
