@@ -388,7 +388,19 @@ test('单张目标贴图必须来自本次授权，接力点选每次只接受�
     },
     id,
   );
-  assert.ok((await tool.invoke({ ...intro, ...cases.targets, order: 'relay' })).ok);
+  const config = {
+    ...intro,
+    duration: 30,
+    penalty: 0,
+    requiredHits: 2,
+    display: 'move_after_hit',
+    positions: cases.targets.points,
+  };
+  assert.equal((await tool.invoke({ ...config, positions: config.positions.slice(0, 1) })).code, 'target_count');
+  assert.equal(spec, undefined);
+  assert.ok((await tool.invoke(config)).ok);
+  assert.equal(plan.settings.order, 'relay');
+  assert.equal(spec.testActions.length, 3);
   const files = new Map();
   const materials = new Map();
   const [paint] = studioTools(files, spec, () => ok('生成'), plan, materials);

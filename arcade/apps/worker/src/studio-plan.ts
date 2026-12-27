@@ -112,6 +112,25 @@ const targetSchema = z.strictObject({
     ),
   points: z.array(point).min(1).max(24).describe('Target centers in order, in logical pixels.'),
 });
+// One uploaded sprite may appear at more than one position. Count interactions
+// separately from the number of images, and require a complete authored route.
+const imageTargetSchema = targetSchema.omit({ object: true, order: true, points: true }).extend({
+  requiredHits: z
+    .int()
+    .min(1)
+    .max(24)
+    .describe(
+      'Total number of successful hits to win. Count all hits, including repeated clicks on a relocated image.',
+    ),
+  display: z
+    .enum(['move_after_hit', 'show_all_in_order', 'show_all_any_order'])
+    .describe('Use move_after_hit when the same image reappears in a new position after a click.'),
+  positions: z
+    .array(point)
+    .min(1)
+    .max(24)
+    .describe('One distinct center per hit, in order, including all future locations. Length must equal requiredHits.'),
+});
 const memorySchema = z.strictObject({
   ...common,
   pads: z.int().min(2).max(6).describe('Number of different colored symbols, numbered from left to right.'),
@@ -309,6 +328,7 @@ export function timedRoute(level: z.infer<typeof collectorSchema>) {
 
 type Draft =
   | z.infer<typeof targetSchema>
+  | (Omit<z.infer<typeof targetSchema>, 'object'> & { object: 'uploaded' })
   | z.infer<typeof memorySchema>
   | z.infer<typeof trailSchema>
   | z.infer<typeof boardSchema>
@@ -351,7 +371,6 @@ export function planTool(
       }
     }
     if ('points' in data) {
-      if (imageId) settings.object = 'uploaded';
       if (
         data.points.some(outside) ||
         data.points.some((a, i) => data.points.some((b, j) => j < i && Math.hypot(a.x - b.x, a.y - b.y) < u * 0.12))
@@ -510,6 +529,18 @@ export function planTool(
     'Design the playable level and original theme. Honor all requested numbers, layout, order and controls. The studio derives normal browser inputs from these positions and rules before artwork is built.';
   switch (rule) {
     case 'targets':
+      if (imageId)
+        return tool(
+          'plan_targets',
+          description,
+          imageTargetSchema,
+          ({ requiredHits, positions, display, ...level }) => {
+            if (positions.length !== requiredHits)
+              return bad('target_count', '每次命中都要有一个中心坐标，请为全部 ' + requiredHits + ' 次命中提供位置。');
+            const order = display === 'move_after_hit' ? 'relay' : display === 'show_all_in_order' ? 'sequence' : 'any';
+            return design({ ...level, object: 'uploaded', points: positions, order });
+          },
+        );
       return tool('plan_targets', description, targetSchema, design);
     case 'memory':
       return tool('plan_memory', description, memorySchema, design);
