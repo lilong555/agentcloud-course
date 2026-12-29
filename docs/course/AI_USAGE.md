@@ -2,7 +2,7 @@
 
 ## ArcadeForge 游戏工位
 
-日期 2026-12-26 至 27 日 · 负责人 @lilong555 · 课程实现 [8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f)
+日期 2026-12-26 至 30 日 · 负责人 @lilong555 · 课程实现 [8f1bfb1](https://github.com/lilong555/agentcloud-course/commit/8f1bfb173943a1309acb3966e4782e70929a7a0f)
 
 | 工具与环节 | 输入和采用的输出 | 核验与调整依据 |
 | --- | --- | --- |
@@ -16,6 +16,7 @@
 | [Frontend Design](https://skills.sh/anthropics/skills/frontend-design) 与 Codex | 依据六款公开游戏的主题绘制像素插画、星港全景、标题与夜空背景。用像素绘图程序制作海岸、月光、灯塔和码头，使用 CSS 驱动灯光。宣传图用于选玩，卡片悬停或键盘聚焦显示公开游戏截图 | [游戏大厅](diagrams/arcade-home.png) · [原创像素插画](../../arcade/apps/web/src/art/) · [游戏卡片](../../arcade/apps/web/src/lobby.tsx) |
 | [Web Design Guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) 与 [Interaction Design](https://skills.sh/wshobson/agents/interaction-design) | 检查触屏操作、键盘焦点、减少动态效果、表单等待与错误恢复。独立代码审查发现发布响应中断可锁住弹窗 | [验收记录](TESTING.md#大厅与创作台验收)覆盖重新核对、取消、修订冲突和保留输入。[浏览器测试](../../arcade/tests/e2e/history-edit.spec.ts)统计发布写入次数并检查焦点 |
 | Codex 辅助回归和实录 | 根据公开试玩、任务历史与两轮复验设计浏览器操作，录制大厅与作者工位，增加点击标记、中文字幕和章节 | 用[会话测试](../../arcade/tests/integration/play.test.mjs)核对版本、凭证与事件去重。在[真实工位](TESTING.md#公网试玩与创作授权)核查未发送输入、两轮计分结果和发布前确认 |
+| Codex 辅助界面设计与验证 | 依据[页面规范与使用场景 #82](https://github.com/lilong555/agentcloud-course/issues/82)梳理标题、控件、状态与键盘操作。大厅采用公开作品数据，雪谷灵感的[预览图](../../arcade/apps/web/src/art/snow.webp)取自原创 3D 游戏的实机画面 | 对照[大厅](diagrams/arcade-cover.webp)和[调参工位](diagrams/arcade-snow.webp)，检查筛选后的名次、窄屏布局、截图异常、保存与返回焦点。见[验收记录](TESTING.md#大厅与创作台验收) |
 
 主创、设计、实现、修复、测量复核和可选影片使用 `cannlab` 的同一模型。角色具有独立的任务和工具权限。复核输入包括浏览器检查、画布尺寸、颜色分布与前后帧变化。角色命名、检查结论与游戏代码均可能由模型生成。
 

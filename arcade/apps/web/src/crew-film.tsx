@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { filmSequenceAt, paceFilmClips } from '@arcadeforge/contracts';
 import type { CrewMember, SSEEvent, CrewFilmResponse, FilmClipRecord } from '@arcadeforge/contracts';
 import { api } from './api.js';
+import { Icon } from './icons.js';
 import type { HyperframesPlayer } from '@hyperframes/player';
 import filmRuntime from './crew-film-runtime.js?raw';
 import gsapUrl from 'gsap/dist/gsap.min.js?url';
@@ -201,7 +202,7 @@ export function CrewFilm({ jobId, events, timeline, connection }: {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setSelected(undefined); }
       }}>
         <header><div><span className="crew-agent-kicker">{view.following ? '工作现场' : `${stamp(view.time)} 的现场`}</span><h3>{member.name}</h3></div>
-          <button type="button" className="button text-button" aria-label="收起详情" onClick={() => setSelected(undefined)}>×</button></header>
+          <button type="button" className="button text-button" aria-label="收起详情" onClick={() => setSelected(undefined)}><Icon name="close" /></button></header>
         <p className="crew-agent-status"><span className="crew-indicator" data-live={selected === frame.current.working ? '' : undefined} />{state}</p>
         <p className="crew-agent-mission">{crewText(typeof assigned?.mission === 'string' ? assigned.mission : member.work)}</p>
         {typeof assigned?.acceptance === 'string' && <div className="crew-agent-goal"><span>交付目标</span><p>{crewText(assigned.acceptance)}</p></div>}
@@ -222,7 +223,7 @@ export function CrewFilm({ jobId, events, timeline, connection }: {
         if (view.playing) move(transport.current.time, false, false);
         else if (view.time >= view.edge - .05) { if (['pending', 'running'].includes(film.status)) goLive(); else move(0, true, false); }
         else move(view.time, true, false);
-      }}><svg viewBox="0 0 24 24" aria-hidden="true">{view.playing ? <path d="M7 5v14M17 5v14" /> : <path d="m8 5 11 7-11 7z" />}</svg></button>
+      }}><Icon name={view.playing ? 'pause' : 'play'} filled /></button>
       <span className="crew-film-time">{stamp(view.time)}</span>
       <input type="range" aria-label="直播时间轴" aria-valuetext={`${stamp(view.time)}，${position}`} min="0" max={Number(view.edge.toFixed(3))} step="0.001" value={Number(Math.min(view.time, view.edge).toFixed(3))} disabled={!ready || !film.clips.length}
         onChange={event => {

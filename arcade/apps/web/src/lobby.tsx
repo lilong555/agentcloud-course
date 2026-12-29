@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { api, problem } from './api.js';
@@ -105,7 +105,7 @@ function Favorite({ game, library, iconOnly }: { game: Game; library: ReturnType
   const liked = library.ids.has(game.id);
   return <button type="button" className={iconOnly ? 'save-game compact' : 'save-game'} aria-pressed={liked}
     title={liked ? '取消收藏' : '收藏到当前浏览器'} aria-label={`收藏《${game.title}》`} onClick={() => library.toggle(game)}>
-    <Icon name="heart" size={19} filled={liked} />{!iconOnly && <span>{liked ? '已收藏' : '收藏'}</span>}
+    <Icon name="heart" filled={liked} />{!iconOnly && <span>{liked ? '已收藏' : '收藏'}</span>}
   </button>;
 }
 
@@ -116,7 +116,7 @@ export function Artwork({ game, large = false, reveal = true }: { game: Game; la
   const shot=thumb&&unavailable!==thumb&&unavailable!==game.coverUrl?thumb:game.coverUrl&&game.coverUrl!==unavailable?game.coverUrl:undefined;
   return <>
     {poster && <img className="poster" src={poster} alt="" width="640" height="192" fetchPriority={large ? 'high' : 'auto'} draggable="false" />}
-    {shot && game.portrait&&!poster&&<img className="art-backdrop" src={shot} alt="" aria-hidden="true" loading={large?'eager':'lazy'} />}
+    {shot && game.portrait&&!poster&&<img className="art-backdrop" src={shot} width="800" height="500" alt="" aria-hidden="true" loading={large?'eager':'lazy'} />}
     {shot && (!poster||reveal&&!large) && <img className={poster ? 'cover shot' : 'cover'} src={shot} alt="" data-portrait={game.portrait||undefined}
       fetchPriority={large?'high':poster?'low':'auto'} decoding="async"
       onError={() => setUnavailable(shot)} width="800" height="500" loading={large ? 'eager' : 'lazy'} />}
@@ -129,24 +129,32 @@ interface GameProps {
   remember: (event: MouseEvent<HTMLAnchorElement>, card?: string) => void;
 }
 
-function Card({ game, library, from, remember }: GameProps) {
+const formatNumber = new Intl.NumberFormat('zh-CN');
+
+function Card({ game, library, from, remember, rank }: GameProps & { rank?: number }) {
   const {authorId}=useParams();
   const [reveal,setReveal]=useState(false);
   return <article className="game-tile">
     <Link className="game-card" to={game.playUrl} id={cardId(game.id)} data-game-id={game.id} state={{ lobby: from, listing: game,authorPage:authorId?'/author/'+authorId:undefined }}
       onFocus={()=>setReveal(true)} onPointerEnter={()=>setReveal(true)}
       onClick={event => remember(event, game.id)}>
+      {rank !== undefined && <span className="ranking-place" data-leading={rank <= 3 || undefined}>
+        <span className="sr-only">第</span>{String(rank).padStart(2, '0')}<span className="sr-only">名</span>
+      </span>}
       <div className="card-cover"><Artwork game={game} reveal={reveal} />
-        {game.weeklyPlays!==undefined?<span className="ranking-count">{game.weeklyPlays} 局</span>:game.allowRemix&&<span className="remix-tag"><Icon name="remix" size={13}/>可改编</span>}
-        <span className="card-play" aria-hidden="true"><Icon name="play" size={15} filled />立即试玩</span>
+        {game.allowRemix && !rank && <span className="remix-tag"><Icon name="remix" size={16}/>可改编</span>}
+        <span className="card-play" aria-hidden="true"><Icon name="play" size={16} filled /><span>立即试玩</span></span>
       </div>
       <div className="card-body">
-        <h2>{game.title}</h2>
-        <div className="card-meta"><span className="card-author">{game.author}</span>
-          <div className="tags">{game.tags.slice(0, 2).map(tag => <span key={tag}>{tag}</span>)}</div>
+        <h2 title={game.title}>{game.title}</h2>
+        <div className="card-meta"><span className="card-author" title={game.author}>{game.author}</span>
+          {game.tags.length > 0 && <span className="card-tags">{game.tags.slice(0, 2).join(' / ')}</span>}
         </div>
         <p>{game.description}</p>
       </div>
+      {rank !== undefined && <span className="ranking-count">
+        {game.weeklyPlays === undefined ? '暂无数据' : <><strong>{formatNumber.format(game.weeklyPlays)}</strong> 局</>}
+      </span>}
     </Link>
     <Favorite game={game} library={library} iconOnly />
   </article>;
@@ -166,7 +174,7 @@ function Spotlight({ games, library, from, remember, index, select }: Omit<GameP
     select(games[(index + offset + games.length) % games.length].id);
   }
 
-  return <section className="hero" data-harbor={isHarbor} aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
+  return <section className="hero shell" data-harbor={isHarbor} aria-label="精选游戏" aria-roledescription="轮播" onKeyDown={event => {
     if (event.altKey || event.ctrlKey || event.metaKey || games.length < 2) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
@@ -178,9 +186,11 @@ function Spotlight({ games, library, from, remember, index, select }: Omit<GameP
     }
   }}>
     <div key={game.id} className="hero-scene">{isHarbor ? <HarborNight paused={motion.paused} /> : <Artwork large game={game} />}</div>
-    <div className="hero-inner shell">
+    <div className="hero-inner">
       <div className="hero-copy">
-        <span className="feature-label"><PixelStar />精选游戏</span>
+        <div className="feature-label"><PixelStar />精选游戏
+          {game.tags.length > 0 && <span>{game.tags.slice(0, 2).join(' / ')}</span>}
+        </div>
         <div aria-live="polite" aria-atomic="true" className="hero-info">
           <p className="feature-title" title={game.title}>{isHarbor ? <><span className="sr-only">{game.title}</span><HarborTitle /></> : game.title}</p>
           <p className="feature-description">{splitCaption
@@ -190,7 +200,7 @@ function Spotlight({ games, library, from, remember, index, select }: Omit<GameP
         <div className="actions">
           <Link to={game.playUrl} state={{ lobby: from, listing: game }} onClick={event => remember(event)}
             aria-label={`试玩${game.title}`} className="button primary">
-            <Icon name="play" size={19} filled />立即试玩
+            <Icon name="play" filled />立即试玩
           </Link>
           <Favorite game={game} library={library} />
         </div>
@@ -199,6 +209,7 @@ function Spotlight({ games, library, from, remember, index, select }: Omit<GameP
         {isHarbor && motion.control}
         {games.length > 1 && <>
           <button ref={previousButton} className="cycle" type="button" aria-label="上一款推荐" onClick={() => cycle(-1)}><Icon name="back" /></button>
+          <span className="hero-position" aria-hidden="true"><strong>{index + 1}</strong> / {games.length}</span>
           <div className="hero-pages">{games.map((item, i) =>
             <button key={item.id} type="button" title={item.title} onClick={() => select(item.id)}
               aria-label={`推荐第 ${i + 1} 款，${item.title}`} aria-current={index === i ? 'true' : undefined} />)}</div>
@@ -233,7 +244,9 @@ function Collection({author,popular}:{author?:string;popular:boolean}) {
   const [failedOffset, setFailedOffset] = useState(0);
   const request = useRef<AbortController | null>(null);
   const library = useLibrary();
-  const [params, setParams] = useSearchParams();
+  const [urlParams, setParams] = useSearchParams();
+  // Keep the search field and sort URLs in the same render while the router commits the new URL.
+  const [params, showFilters] = useOptimistic(urlParams);
   const search = useRef<HTMLInputElement>(null);
   const savedOnly = params.get('saved') === '1';
   const q = params.get('q') ?? '';
@@ -304,39 +317,57 @@ function Collection({author,popular}:{author?:string;popular:boolean}) {
     const update = new URLSearchParams(params);
     if (value) update.set('q', value); else update.delete('q');
     if (saved) update.set('saved', '1'); else update.delete('saved');
-    setParams(update, { replace: true });
+    startTransition(() => {
+      showFilters(update);
+      setParams(update, { replace: true });
+    });
   }
 
+  const sortLink = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    if (navigation === 'PUSH' && location.state?.sorting) sortLink.current?.focus({ preventScroll: true });
+  }, [navigation, location.state]);
+
   const by=games?.[0]?.author;
-  const order=new URLSearchParams(params);
-  if(popular)order.delete('order');else order.set('order','popular');
+  const latest = new URLSearchParams(params);
+  latest.delete('order');
+  const trending = new URLSearchParams(latest);
+  trending.set('order', 'popular');
+  // Preserve the server's original positions when a search or favorites filter hides rows.
+  const positions = popular ? new Map(games?.map((game, i) => [game.id, i + 1])) : undefined;
   return <main id="main-content" tabIndex={-1} className="lobby">
     {author?<header className="author-heading shell">
       <Link className="back-link" to="/"><Icon name="return" size={16}/>返回大厅</Link>
       <div className="author-identity"><span aria-hidden="true">{Array.from(by??'✦')[0]}</span>
         <div><h1>{by||'创作者'}</h1><p>公开作品{games&&!next?' · '+games.length+' 款':''}</p></div></div>
     </header>: games?.length ? <Spotlight games={spotlight} library={library} from={location.search} remember={remember} index={index} select={setFeatured} />
-      : !games && !error && <div className="hero skeleton" aria-hidden="true" />}
+      : !games && !error && <div className="hero shell skeleton" aria-hidden="true" />}
     <section className="gallery shell" aria-labelledby="gallery-title">
       <div className="section-heading">
         <div className="gallery-nav">
-          {author?<h2 id="gallery-title"><PixelStar />作品集</h2>:<h1 id="gallery-title" tabIndex={-1}><PixelStar />游戏大厅</h1>}
-          <Link to={{pathname:location.pathname,search:order.toString()}} className="order-switch" aria-current={popular?'page':undefined}>
-            {popular?'按最新排序':'七日热玩'}</Link>
+          {author ? <h2 id="gallery-title">作品集</h2> : <h1 id="gallery-title" tabIndex={-1}>游戏大厅</h1>}
+          <nav className="order-switch" aria-label="游戏排序">
+            <Link ref={!popular ? sortLink : undefined} state={{ sorting: true }}
+              to={{pathname:location.pathname,search:latest.toString()}} aria-current={!popular ? 'page' : undefined}>最新发布</Link>
+            <Link ref={popular ? sortLink : undefined} state={{ sorting: true }}
+              to={{pathname:location.pathname,search:trending.toString()}} aria-current={popular ? 'page' : undefined}>
+              <Icon name="trending" size={16}/>七日热玩
+            </Link>
+          </nav>
         </div>
         <div className="library-filter">
           <div className="search-box">
-            <Icon name="search" size={19} />
-            <input type="search" name="q" placeholder="搜索游戏、作者或标签…" aria-label="搜索游戏、作者或标签"
+            <Icon name="search" />
+            <input type="search" name="q" placeholder="搜游戏、作者、标签…" aria-label="搜索游戏、作者或标签"
               ref={search} autoComplete="off" value={q} maxLength={100} onChange={event => filter(event.target.value, savedOnly)} />
             {q && <button aria-label="清空搜索" onClick={() => { filter('', savedOnly); search.current?.focus(); }}><Icon name="close" /></button>}
           </div>
           <button type="button" className="filter-saved" onClick={() => filter(q, !savedOnly)} aria-pressed={savedOnly}>
-            <Icon name="heart" size={17} filled={savedOnly} />我的收藏
+            <Icon name="heart" filled={savedOnly} />我的收藏
           </button>
         </div>
       </div>
-      {popular&&<p className="ranking-note">七日热玩 · 按近七天内获得分数或完成结算的试玩局数排序</p>}
+      {popular && <p className="ranking-note">按近七天内获得分数或完成结算的试玩局数排序{filtered && '，保留筛选前的名次'}。</p>}
       {error && <div className="notice" role="alert"><p>{error}</p><button className="button subtle" onClick={() => void load(failedOffset)}>重试</button></div>}
       {!games && !error && <div className="games" role="status" aria-label="正在加载游戏">{[1,2,3,4].map(key => <div key={key} className="skeleton" />)}</div>}
       {games?.length === 0 && <div className="gallery-empty"><Gamepad /><h2>{author?'这里还没有公开作品':'大厅等候第一款作品'}</h2>
@@ -348,10 +379,10 @@ function Collection({author,popular}:{author?:string;popular:boolean}) {
           <p>{term ? '试试其他名称或标签，或查看全部作品。' : '点击封面上的爱心，就能在这个浏览器里找到喜欢的游戏。'}</p>
           <button className="button subtle" onClick={() => { filter('', false); search.current?.focus(); }}>查看全部游戏</button>
         </div>}
-      {results && results.length > 0 && <div className="games" data-count={results.length}>{results.map(game =>
-        <Card key={game.id} game={game} library={library} from={location.search} remember={remember} />)}</div>}
+      {results && results.length > 0 && <div className={popular ? 'games ranking' : 'games'}>{results.map(game =>
+        <Card key={game.id} game={game} library={library} from={location.search} remember={remember} rank={positions?.get(game.id)} />)}</div>}
       {next !== null && !filtered && !needMore && !error && <button className="button subtle more" disabled={loading} onClick={() => void load(next)}>{loading ? '正在加载…' : '查看更多'}</button>}
-      {needMore && !error && <p className="search-busy">正在查找更多作品…</p>}
+      {needMore && !error && <p className="search-busy" role="status">正在查找更多作品…</p>}
       <p className="sr-only" role="status">{results && `已展示 ${results.length} 款游戏`}</p>
     </section>
     <div role="status" className="feedback">{library.message}</div>

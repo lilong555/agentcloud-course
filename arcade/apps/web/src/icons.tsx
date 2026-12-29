@@ -1,4 +1,9 @@
 const strokes = {
+  trending: 'M3 17 10 10l4 4 7-8M15 6h6v6',
+  history: 'M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6m3-4v5l3 2',
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-8h.01',
+  fullscreen: 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  shrink: 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
   tune: 'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h2m4 0h12M7 4h4v4H7zM13 10h4v4h-4zM5 16h4v4H5z',
   remix:'M9 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM3 16V5a2 2 0 0 1 2-2h11M14 11v6m-3-3h6',
   poster:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 13 5-5 4 4 4-6 5 6M8 7h.01',
@@ -32,7 +37,7 @@ const strokes = {
 };
 
 export function Icon({ name, size = 18, filled = false }: { name: keyof typeof strokes; size?: number; filled?: boolean }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.85"
+  return <svg className="icon" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"
     strokeLinecap="round" strokeLinejoin="round" fill={filled ? 'currentColor' : 'none'}>
     <path d={strokes[name]} />
   </svg>;

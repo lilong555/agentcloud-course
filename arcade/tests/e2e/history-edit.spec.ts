@@ -75,16 +75,17 @@ test('试玩记录按轮次展示失败与复验，切换截图时保留原轮�
       { name: 'step_1', passed: false, summary: '期望分数 ≥ 1，实际尚未上报' },
     ], errors: [{ message: '检查计分事件' }] } },
     { kind: 'repair_started' },
-    { kind: 'verification_passed', payload: { round: 2, evidence: evidence(2), checks: [
+    { kind: 'verification_passed', payload: { round: 2, evidence: evidence(2).slice(0, 1), checks: [
       { name: 'step_1', passed: true, summary: '期望分数 ≥ 1，实际1' },
       { name: 'restart_step_1', passed: true, summary: '重开后得 1 分' },
     ] } },
   ];
   const events = rows.map((row, index) => ({ ...row, seq: index + 1, jobId, createdAt: new Date().toISOString() }));
   await page.route(`**/api/jobs/${jobId}/events?afterSeq=0`, route => route.fulfill({ json: { events } }));
-  await page.route(`**/api/jobs/${jobId}/evidence/*`, route => route.fulfill({
-    path: new URL('../../examples/live-input/seed-crystal.png', import.meta.url).pathname,
-  }));
+  await page.route(`**/api/jobs/${jobId}/evidence/*`, route =>
+    route.request().url().endsWith('round-1-after.png')
+      ? route.fulfill({ status: 404, body: '' })
+      : route.fulfill({ path: new URL('../../examples/live-input/seed-crystal.png', import.meta.url).pathname }));
   await page.getByRole('button', { name: '创作现场' }).click();
   const roster = page.locator('.crew-roster button');
   await expect(roster.first()).toBeVisible();
@@ -109,8 +110,15 @@ test('试玩记录按轮次展示失败与复验，切换截图时保留原轮�
   await expect(retry.getByText(/实际尚未上报/).first()).toBeVisible();
   await expect(last.getByText('重开后得 1 分').first()).toBeVisible();
   await expect(retry.locator('img')).toHaveAttribute('src', /round-1-after\.png$/);
+  await expect(retry.getByText('截图暂时无法加载')).toBeVisible();
+  await expect(last.getByText('本轮仅有「进入游戏时」截图')).toBeVisible();
+  await expect(last.locator('img')).toHaveAttribute('src', /round-2-first\.png$/);
+  const placeholder = await retry.locator('.evidence-image').boundingBox();
   await rounds.getByRole('button', { name: '进入游戏时' }).click();
   await expect(retry.locator('img')).toHaveAttribute('src', /round-1-first\.png$/);
+  await expect(retry.locator('.evidence-image')).toHaveAttribute('data-state', 'ready');
+  expect((await retry.locator('.evidence-image').boundingBox())?.height).toBe(placeholder?.height);
+  await expect(last.getByText(/本轮仅有/)).toHaveCount(0);
   await expect(last.locator('img')).toHaveAttribute('src', /round-2-first\.png$/);
   await retry.getByText(/完整记录/).click();
   await expect(retry.getByText('检查计分事件')).toBeVisible();

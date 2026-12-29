@@ -23,6 +23,7 @@ test('从热玩榜打开公开作品，作者页可返回，海报可下载，�
   await expect(poster.locator('canvas')).toBeVisible();
   await expect(poster.getByRole('link', { name: '保存海报' })).toHaveAttribute('href', /^blob:/);
   await page.getByRole('button', { name: '关闭海报' }).click();
+  await expect(page.getByRole('button', { name: '分享海报' })).toBeFocused();
   await page.locator('.play-author').click();
   await expect(page).toHaveURL(/\/author\//);
   await expect(page.locator('.author-identity h1')).toHaveText('ArcadeForge');
@@ -169,6 +170,16 @@ test('真实 SDK 在同一张画布应用参数、回到原稿，刷新保留草
   await expect(canvas).toHaveAttribute('data-rate', '13');
   await expect(page.locator('.preview-timing')).toContainText('已应用');
   await expect(page.getByRole('button', { name: '发布此版本' })).toHaveCount(0);
+  for (const [width, height] of [[480, 320], [540, 320], [568, 320], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('#studio-stage').evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    const picker = page.getByRole('combobox', { name: '版本', exact: true });
+    expect((await picker.boundingBox())!.width).toBeGreaterThanOrEqual(94);
+    expect((await page.locator('.studio-stage label span').boundingBox())!.height).toBeLessThan(25);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (width >= 540) await expect(page.locator('.tune-save')).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('button', { name: '对比原稿' }).click();
   await expect(canvas).toHaveAttribute('data-rate', '7');
   await expect(canvas).toHaveAttribute('data-closes', '2');

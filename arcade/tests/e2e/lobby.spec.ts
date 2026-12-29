@@ -63,6 +63,98 @@ test('收藏写入失败有明确反馈，原游戏仍可打开', async ({ page 
   await expect(page.locator('.game-card').first()).toHaveAttribute('href', '/play/1');
 });
 
+test('切换排序保留搜索、收藏和键盘焦点，筛选后仍显示原榜单名次', async ({ page }) => {
+  const catalog = ['花园', '飞船', '灯塔'].map((title, i) => ({
+    id: String(i + 1), title, author: '工作室', description: '试玩说明', tags: ['休闲'], playUrl: '/play/' + (i + 1),
+  }));
+  await page.route('**/api/games?offset=*', route => {
+    const popular = new URL(route.request().url()).searchParams.get('order') === 'popular';
+    const games = popular
+      ? [...catalog].reverse().map((game, i) => ({ ...game, weeklyPlays: [1234, 9, 0][i] }))
+      : catalog;
+    return route.fulfill({ json: { games, nextOffset: null } });
+  });
+  await page.goto('/');
+  const order = page.getByRole('navigation', { name: '游戏排序' });
+  const latest = order.getByRole('link', { name: '最新发布' });
+  const popular = order.getByRole('link', { name: '七日热玩' });
+  await expect(latest).toHaveAttribute('aria-current', 'page');
+  const saved = page.getByRole('button', { name: '我的收藏' });
+  const search = page.getByRole('searchbox');
+  await page.locator('.game-tile').getByRole('button', { name: '收藏《花园》' }).click();
+  await saved.click();
+  await search.fill('花园');
+  await popular.press('Enter');
+  await expect(popular).toBeFocused();
+  await expect(popular).toHaveAttribute('aria-current', 'page');
+  await expect(search).toHaveValue('花园');
+  await expect(saved).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.ranking-place')).toHaveText('第03名');
+  await expect(page.locator('.ranking-count')).toHaveText('0 局');
+  await page.getByRole('button', { name: '清空搜索' }).click();
+  await saved.click();
+  await expect(page.locator('.ranking-count')).toHaveText(['1,234 局', '9 局', '0 局']);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const metrics = await page.locator('.ranking-count').evaluateAll(nodes => nodes.map(n => {
+      const { x, right } = n.getBoundingClientRect();
+      return Math.round(innerWidth > 580 ? right : x);
+    }));
+    expect(new Set(metrics).size).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await latest.press('Enter');
+  await expect(latest).toBeFocused();
+  await expect(page.locator('.game-card').first()).toContainText('花园');
+  await expect(page.locator('.ranking-count')).toHaveCount(0);
+
+  // Switch on the next input event, before the router's deferred render can update an old link.
+  await page.evaluate(() => {
+    document.addEventListener('input', () => {
+      window.setTimeout(() => document.querySelector<HTMLAnchorElement>('.order-switch a:not([aria-current])')?.click(), 0);
+    }, { once: true });
+  });
+  await search.fill('飞船');
+  await expect(popular).toHaveAttribute('aria-current', 'page');
+  await expect(search).toHaveValue('飞船');
+  await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.locator('.ranking-place')).toHaveText('第02名');
+  expect(new URL(page.url()).searchParams.get('q')).toBe('飞船');
+});
+
+test('筛选后的封面按作品数平衡末行，窄屏单张独占一行', async ({ page }) => {
+  const titles = '一二三四五六七八九十';
+  const games = Array.from(titles, (_, i) => ({
+    id: String(i), title: titles.slice(i), author: '工作室', description: '试玩说明', tags: [], playUrl: '/play/' + i,
+  }));
+  await page.route('**/api/games?offset=*', route => route.fulfill({ json: { games, nextOffset: null } }));
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  const cards = page.locator('.game-tile');
+  for (const [width, layouts] of [
+    [1366, [[1], [2], [3], [4], [3, 2], [3, 3], [4, 3], [4, 4], [4, 3, 2], [4, 3, 3]]],
+    [390, [[1], [2], [2, 1]]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 768 });
+    for (const [index, expected] of layouts.entries()) {
+      await search.fill(titles[index]);
+      await expect(cards).toHaveCount(index + 1);
+      const rows = await cards.evaluateAll(items => {
+        const grid = items[0].parentElement!.getBoundingClientRect();
+        const counts = new Map<number, number>();
+        for (const item of items) {
+          const { y, right } = item.getBoundingClientRect();
+          counts.set(y, (counts.get(y) ?? 0) + 1);
+          if (Math.abs(right - grid.right) < 1) continue;
+          if (item.nextElementSibling?.getBoundingClientRect().y !== y) return [];
+        }
+        return [...counts.values()];
+      });
+      expect(rows).toEqual(expected);
+    }
+  }
+});
+
 test('空收藏直接给出引导，找到全部收藏后停止翻页，返回全部仍可加载', async ({ page }) => {
   const offsets = await lobby(page);
   const filter = page.getByRole('button', { name: '我的收藏' });

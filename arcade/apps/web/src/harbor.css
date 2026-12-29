@@ -16,11 +16,6 @@
   clip-path: polygon(0 0, 100% 46%, 100% 54%, 0 100%); mix-blend-mode: screen;
   transform-origin: 100% 50%; transform: rotate(8deg);
 }
-.beacon-glow {
-  width: 9%; aspect-ratio: 1; left: 73%; top: 35.8%;
-  background: radial-gradient(circle, #fff7af 0%, #ff9e40aa 19%, transparent 66%);
-  transform: translate(-50%, -50%); mix-blend-mode: screen;
-}
 .night-glint {
   width: .9%; aspect-ratio: .8; opacity: 0; background: #fffbd7;
   clip-path: polygon(40% 0, 60% 0, 60% 32%, 72% 32%, 72% 42%, 100% 42%, 100% 56%, 70% 56%, 70% 68%, 60% 68%, 60% 100%, 40% 100%, 40% 68%, 28% 68%, 28% 56%, 0 56%, 0 42%, 28% 42%, 28% 32%, 40% 32%);
@@ -32,12 +27,11 @@
 .shooting-star::after { content: ''; position: absolute; top: -1px; left: 0; width: 4px; height: 4px; background: #fff7be; }
 .motion-switch {
   display: inline-grid; place-items: center; background: transparent; color: #f7f5ff;
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-control);
 }
 .motion-switch:hover { color: var(--gold); background: #ffffff16; }
 @media (prefers-reduced-motion: no-preference) {
   .beacon-ray { animation: beam-sweep 11s ease-in-out infinite alternate; }
-  .beacon-glow { animation: lamp 4s ease-in-out infinite alternate; }
   .night-glint { animation: glint 5.4s var(--phase) ease-in-out infinite; }
   .shooting-star { animation: meteor 9s 1.5s ease-out infinite; }
   .harbor-night[data-paused=true] i { animation-play-state: paused; }
@@ -48,7 +42,6 @@
   79% { transform: rotate(-9deg) scaleX(.24); opacity: .27; }
   100% { transform: rotate(-10deg) scaleX(.04); opacity: 0; }
 }
-@keyframes lamp { 0% { opacity: .32; } 100% { opacity: .8; } }
 @keyframes glint {
   0%, 22%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.1); }
   12% { opacity: .96; transform: translate(-50%, -50%) scale(1.12); }
