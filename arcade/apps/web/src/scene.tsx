@@ -170,7 +170,7 @@ export function Scene({ access, gameId, fullscreenBack, tuning, renew }: { acces
         scoreTime=-Infinity;
         completed=false;
         setResult(undefined);setScore(undefined);
-        setApplied('已应用 · '+Math.round(performance.now()-pendingTune.current.started)+' ms');
+        setApplied('已应用 · '+Math.round(performance.now()-pendingTune.current.started)+'\u00a0ms');
       }
       if (message.type === 'READY' && !ready) {
         ready = true;

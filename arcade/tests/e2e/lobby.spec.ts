@@ -107,6 +107,19 @@ test('切换排序保留搜索、收藏和键盘焦点，筛选后仍显示原�
   await expect(latest).toBeFocused();
   await expect(page.locator('.game-card').first()).toContainText('花园');
   await expect(page.locator('.ranking-count')).toHaveCount(0);
+
+  // Switch on the next input event, before the router's deferred render can update an old link.
+  await page.evaluate(() => {
+    document.addEventListener('input', () => {
+      window.setTimeout(() => document.querySelector<HTMLAnchorElement>('.order-switch a:not([aria-current])')?.click(), 0);
+    }, { once: true });
+  });
+  await search.fill('飞船');
+  await expect(popular).toHaveAttribute('aria-current', 'page');
+  await expect(search).toHaveValue('飞船');
+  await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.locator('.ranking-place')).toHaveText('第02名');
+  expect(new URL(page.url()).searchParams.get('q')).toBe('飞船');
 });
 
 test('筛选后的封面按作品数平衡末行，窄屏单张独占一行', async ({ page }) => {

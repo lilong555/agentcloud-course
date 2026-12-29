@@ -641,7 +641,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
         </form>
       </section>
       <section id="studio-stage" className="studio-stage" ref={stagePanel} tabIndex={-1} aria-label="草稿舞台">
-        <header className="studio-panel-header"><h2><Icon name="monitor" />草稿舞台</h2>{versions.length > 0 && <label>版本 <select name="version" value={selected} disabled={Boolean(composer.history)} onChange={event => selectVersion(event.target.value)}>
+        <header className="studio-panel-header"><h2><Icon name="monitor" />草稿舞台</h2>{versions.length > 0 && <label><span>版本</span><select name="version" value={selected} disabled={Boolean(composer.history)} onChange={event => selectVersion(event.target.value)}>
           <option value="" disabled>选择可玩版本</option>{versions.map(version => <option value={version.id} key={version.id} disabled={version.status !== 'ready'}>
             {`v${version.versionNo} · ${version.id === game?.publishedVersionId ? '已发布' : version.status === 'ready' ? '草稿' : version.status === 'failed' ? '失败' : '生成中'}`}
           </option>)}

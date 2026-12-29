@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { api, problem } from './api.js';
@@ -244,7 +244,9 @@ function Collection({author,popular}:{author?:string;popular:boolean}) {
   const [failedOffset, setFailedOffset] = useState(0);
   const request = useRef<AbortController | null>(null);
   const library = useLibrary();
-  const [params, setParams] = useSearchParams();
+  const [urlParams, setParams] = useSearchParams();
+  // Keep the search field and sort URLs in the same render while the router commits the new URL.
+  const [params, showFilters] = useOptimistic(urlParams);
   const search = useRef<HTMLInputElement>(null);
   const savedOnly = params.get('saved') === '1';
   const q = params.get('q') ?? '';
@@ -315,7 +317,10 @@ function Collection({author,popular}:{author?:string;popular:boolean}) {
     const update = new URLSearchParams(params);
     if (value) update.set('q', value); else update.delete('q');
     if (saved) update.set('saved', '1'); else update.delete('saved');
-    setParams(update, { replace: true });
+    startTransition(() => {
+      showFilters(update);
+      setParams(update, { replace: true });
+    });
   }
 
   const sortLink = useRef<HTMLAnchorElement>(null);

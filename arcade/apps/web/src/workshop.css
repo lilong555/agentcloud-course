@@ -85,10 +85,13 @@
   .create-page:has(.studio[data-tuning]) .studio-jump { display:none; }
   .studio[data-tuning] #studio-stage { scroll-margin:8px; }
 }
-@media(max-width:850px) and (orientation:landscape) and (max-height:540px){
+@media (min-width: 540px) and (max-width: 850px) and (orientation: landscape) and (max-height: 540px) {
   .studio[data-tuning] { grid-template-columns:minmax(0,1.25fr) minmax(282px,1fr); }
-  .studio[data-tuning] .studio-stage,.studio[data-tuning] .tune-panel{ height:max(320px,calc(100dvh - 20px)); }
+  .studio[data-tuning] .studio-stage, .studio[data-tuning] .tune-panel { height:max(300px,calc(100dvh - 16px - env(safe-area-inset-bottom))); }
   .studio[data-tuning] .studio-stage h2 { display:none; }
+  .studio[data-tuning] .studio-stage .studio-panel-header { padding-inline: 8px; }
+  .studio[data-tuning] .stage-actions { gap: 0; }
+  .studio[data-tuning] .preview-timing { display: block; font-size: 12px; text-wrap: balance; }
 }
 @media (max-width:530px) {
   .studio-stage .studio-panel-header:has(.tune-trigger) h2 { display:none; }
@@ -104,8 +107,11 @@
   .tune-panel .tune-save { flex-basis: 100%; }
   .studio[data-tuning] .tune-trigger .icon { display: none; }
   .studio-stage .studio-panel-header:has(.tune-trigger) { flex-wrap: nowrap; }
-  .studio-stage .studio-panel-header:has(.tune-trigger) select { width: 100%; min-width: 0; }
-  .tune-trigger.button { gap: 4px; }
+  .studio[data-tuning] .studio-stage .studio-panel-header label span {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden;
+  }
+  .studio-stage .studio-panel-header:has(.tune-trigger) select { width: 100%; min-width: 0; padding-inline: 4px; }
+  .tune-trigger.button { gap: 4px; padding-inline: 8px; font-size: 13px; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .tune-panel { animation:reveal-dialog .19s var(--ease-enter) both; }

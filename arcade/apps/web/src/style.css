@@ -452,7 +452,7 @@ html:has(.stage-block[data-expanded]), body:has(.stage-block[data-expanded]) { o
 }
 .studio-panel-header h2 { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 16px; font-weight: 650; }
 .studio-panel-header h2 svg { color: var(--muted); }
-.studio-panel-header label { display: flex; align-items: center; min-width: 0; gap: 8px; color: var(--muted); font-size: 14px; }
+.studio-panel-header label { display: flex; align-items: center; min-width: 0; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .studio-panel-header select { padding: 4px 8px; max-width: 11rem; font-variant-numeric: tabular-nums; }
 .chat-scroll { position: relative; min-height: 132px; flex: 1; }
 .chat-log {
