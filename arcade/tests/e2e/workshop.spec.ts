@@ -23,6 +23,7 @@ test('从热玩榜打开公开作品，作者页可返回，海报可下载，�
   await expect(poster.locator('canvas')).toBeVisible();
   await expect(poster.getByRole('link', { name: '保存海报' })).toHaveAttribute('href', /^blob:/);
   await page.getByRole('button', { name: '关闭海报' }).click();
+  await expect(page.getByRole('button', { name: '分享海报' })).toBeFocused();
   await page.locator('.play-author').click();
   await expect(page).toHaveURL(/\/author\//);
   await expect(page.locator('.author-identity h1')).toHaveText('ArcadeForge');

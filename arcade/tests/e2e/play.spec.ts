@@ -112,10 +112,14 @@ test('桌面两栏等高，手机横竖屏的返回和舞台控制均在首屏',
       expect(info!.y).toBeCloseTo(stage!.y, 0);
       expect(info!.height).toBeCloseTo(stage!.height, 0);
       await expect(page.getByRole('button', { name: '复制游戏链接' })).toBeInViewport({ ratio: 1 });
-      const guide = page.locator('.play-guide');
+      const guide = page.getByRole('region', { name: '游戏简介和操作说明' });
       expect(await guide.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-      await guide.evaluate(element => { element.scrollTop = element.scrollHeight; });
+      await guide.focus();
+      await guide.press('End');
+      await expect.poll(() => guide.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(2);
       await expect(page.getByRole('heading', { name: '操作说明' })).toBeInViewport();
+      await guide.press('Home');
+      await expect.poll(() => guide.evaluate(el => el.scrollTop)).toBeLessThan(2);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

@@ -113,11 +113,7 @@ async function poster(game: Game, canvas: HTMLCanvasElement) {
   const [{ encode }] = await Promise.all([import('uqr'), art.decode(), document.fonts.ready]);
   const ctx = canvas.getContext('2d')!;
   const { width: w, height: h } = canvas;
-  const gradient = ctx.createLinearGradient(0, 0, w * 0.6, h);
-  gradient.addColorStop(0, '#252249');
-  gradient.addColorStop(0.55, '#172951');
-  gradient.addColorStop(1, '#0c1028');
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = '#101519';
   ctx.fillRect(0, 0, w, h);
   function rect(x: number, y: number, a: number, b: number, r: number, color: string) {
     ctx.beginPath();
@@ -125,16 +121,10 @@ async function poster(game: Game, canvas: HTMLCanvasElement) {
     ctx.fillStyle = color;
     ctx.fill();
   }
-  function text(value: string, x: number, y: number, size: number, color: string, width: number) {
+  function text(value: string, x: number, y: number, size: number, color: string, width: number, weight = 650) {
     ctx.fillStyle = color;
-    ctx.font = '800 ' + size + 'px system-ui, "Microsoft YaHei", sans-serif';
+    ctx.font = weight + ' ' + size + 'px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
     ctx.fillText(value, x, y, width);
-  }
-  for (let i = 0; i < 106; i++) {
-    const x = (i * 257) % w,
-      y = (i * 409) % h;
-    ctx.fillStyle = i % 3 ? '#fef6cf54' : '#92edff8a';
-    ctx.fillRect(x, y, 4, 4);
   }
   for (const [x, y] of [
     [0, 1],
@@ -143,9 +133,11 @@ async function poster(game: Game, canvas: HTMLCanvasElement) {
     [2, 1],
     [1, 2],
   ])
-    rect(71 + x * 16, 68 + y * 16, 16, 16, 0, '#ffdb72');
+    rect(64 + x * 16, 68 + y * 16, 16, 16, 0, '#ffd16e');
   text('ArcadeForge', 141, 111, 50, '#f5fbff', 600);
-  text('PLAY ONLINE', 760, 109, 34, '#95f9e6', 245);
+  ctx.textAlign = 'right';
+  text('在线试玩', 1016, 109, 34, '#79e4ca', 245, 500);
+  ctx.textAlign = 'left';
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(64, 170, 952, 590, 34);
@@ -165,17 +157,18 @@ async function poster(game: Game, canvas: HTMLCanvasElement) {
   draw(Math.min(952 / art.naturalWidth, 590 / art.naturalHeight));
   ctx.restore();
   const title = Array.from(game.title);
-  text(title.length > 18 ? title.slice(0, 17).join('') + '…' : game.title, 68, 875, 82, '#ffe091', 945);
+  text(title.length > 18 ? title.slice(0, 17).join('') + '…' : game.title, 64, 875, 82, '#ffd16e', 952, 750);
   const author = Array.from(game.author);
   text(
     '创作者  /  ' + (author.length > 20 ? author.slice(0, 19).join('') + '…' : game.author),
-    73,
+    64,
     949,
     40,
-    '#d3def9',
+    '#cdd6d8',
     936,
+    450,
   );
-  rect(62, 1008, 956, 282, 30, '#f5f4ff');
+  rect(64, 1008, 952, 282, 30, '#f5f7f6');
   const code = encode(new URL('/play/' + game.id, window.location.origin).href, { ecc: 'M', border: 4 });
   const cell = Math.floor(246 / code.size),
     mid = Math.floor((cell * code.size) / 2);
@@ -187,8 +180,8 @@ async function poster(game: Game, canvas: HTMLCanvasElement) {
       if (ink) ctx.fillRect(854 - mid + x * cell, 1149 - mid + y * cell, cell, cell);
     }),
   );
-  text('扫码，来玩一局', 112, 1142, 61, '#182147', 600);
-  text(window.location.host, 115, 1213, 34, '#444a76', 592);
+  text('扫码，来玩一局', 112, 1142, 61, '#161d20', 600);
+  text(window.location.host, 112, 1213, 34, '#485762', 592, 450);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((data) => (data ? resolve(data) : reject(new Error('生成失败'))), 'image/png'),
   );
@@ -227,6 +220,7 @@ export function PosterButton({ game }: { game: Game }) {
       <button
         className="button subtle poster-button"
         aria-label="分享海报"
+        aria-haspopup="dialog"
         title="分享海报"
         onClick={() => {
           setOpen(true);

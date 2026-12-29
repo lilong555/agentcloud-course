@@ -141,14 +141,18 @@ test('创作灵感切换时按钮位置稳定，登录页两栏对齐', async ({
   await page.goto('/create');
   const group = page.getByRole('group', { name: '选择创作灵感' });
   const buttons = group.getByRole('button');
-  await expect(buttons).toHaveCount(3);
+  await expect(buttons).toHaveText(['太空闪避', '花灯解谜', '星星跳跃', '雪谷射击']);
   const positions = () => buttons.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
   const before = await positions();
   for (const item of await buttons.all()) {
     await item.click();
     await expect(item).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.idea-preview h2')).toHaveText(await item.innerText());
+    await expect.poll(() => page.locator('.idea-preview img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(await positions()).toEqual(before);
   }
+  await expect(page.locator('.idea-preview')).toContainText('两波无人机');
+  await expect(page.getByRole('link', { name: '登录创作' })).toHaveAttribute('href', '/auth?next=' + encodeURIComponent('/create?new=1&idea=arena'));
   await page.getByRole('link', { name: '登录创作' }).click();
   await expect(page.getByLabel('邮箱')).toBeVisible();
   for (const register of [false, true]) {

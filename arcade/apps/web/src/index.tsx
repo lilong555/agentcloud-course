@@ -46,19 +46,19 @@ function Header() {
   return <header className="site-header"><div className="nav shell"><Brand />
     <nav aria-label="主导航">
       <NavLink {...(pathname.startsWith('/play/')&&lobby.to.pathname!=='/'?{to:'/'}:lobby)} end className={({ isActive }) => isActive || pathname.startsWith('/play/') || pathname.startsWith('/author/') ? 'active' : ''}>
-        <Icon name="lobby" size={17} />游戏大厅
+        <Icon name="lobby" />游戏大厅
       </NavLink>
-      <NavLink to="/create"><Icon name="studio" size={18} />创作台</NavLink>
+      <NavLink to="/create"><Icon name="studio" />创作台</NavLink>
     </nav>
     <div className="nav-account">
-      {!inStudio && pathname !== '/auth' && user?.canCreate !== false && <Link to={user ? '/create?new=1' : '/create'} className="button primary new-game">
-        <Icon name="plus" size={18} />开始创作
+      {!inStudio && pathname !== '/auth' && user?.canCreate !== false && <Link to={user ? '/create?new=1' : '/create'} className="button new-game">
+        <Icon name="plus" />开始创作
       </Link>}
       {user ? <><Link className="account-name" to={'/author/'+user.id} title="我的公开作品">{user.displayName}</Link>
-        <button className="button subtle sign-out" onClick={() => void signOut()} title="退出" aria-label="退出">
-          <Icon name="exit" size={17} /><span>退出</span>
+        <button className="button sign-out" onClick={() => void signOut()} title="退出" aria-label="退出">
+          <Icon name="exit" /><span>退出</span>
         </button></>
-        : <Link to={loginPath} className="button subtle sign-in"><Icon name="person" size={17} />登录</Link>}
+        : <Link to={loginPath} className="button sign-in"><Icon name="person" />登录</Link>}
       {error && <span role="alert" className="error-inline">{error}</span>}
     </div>
   </div></header>;
@@ -101,16 +101,16 @@ function Auth() {
 
   return <main id="main-content" tabIndex={-1} className="shell auth-layout">
     <aside className="auth-intro">
-      <h2>从一句玩法，<br />到一款能玩的游戏。</h2>
+      <p className="auth-title">从一句玩法，<br />到一款能玩的游戏。</p>
       <p>在创作台写规则、看分工，先试玩再发布。</p>
-      <Link to="/" className="back-link"><Icon name="back" size={16} />先去大厅玩一局</Link>
+      <Link to="/" className="back-link"><Icon name="return" />先去大厅玩一局</Link>
     </aside>
     <section className="auth-panel" aria-labelledby="auth-title"><h1 id="auth-title">{register ? '创建账户' : '登录 ArcadeForge'}</h1>
     <p className="auth-description">{register ? '公开游戏可以直接试玩。创作和发布需要已授权的账号。' : '登录创作者账号，继续制作和试玩草稿。'}</p>
     {providers.length > 0 && <><div className="auth-providers">{providers.map(provider => <a className="button subtle" key={provider} href={`/api/auth/oauth/${provider}/start?next=${encodeURIComponent(next)}`}>使用 {provider === 'github' ? 'GitHub' : 'Google'} 登录</a>)}</div><div className="auth-divider">或使用邮箱</div></>}
     <form onSubmit={event => void authenticate(event)} aria-busy={submitting}>
       {register && <label>昵称<input name="displayName" minLength={1} maxLength={48} required autoComplete="nickname" /></label>}
-      <label>邮箱<input type="email" inputMode="email" spellCheck={false} name="email" required maxLength={254} autoComplete="username" placeholder="you@example.com" /></label>
+      <label>邮箱<input type="email" inputMode="email" spellCheck={false} name="email" required maxLength={254} autoComplete="username" placeholder="you@example.com…" /></label>
       <div className="password-field"><label htmlFor="password">密码</label><div className="password-input"><input id="password" type={showPassword ? 'text' : 'password'} name="password" minLength={register ? 8 : undefined} maxLength={128} required autoComplete={register ? 'new-password' : 'current-password'}
         aria-describedby={register ? 'register-password-hint' : undefined} /><button type="button" className="button text-button" aria-label={showPassword ? '隐藏密码' : '显示密码'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? '隐藏' : '显示'}</button></div>
         {register && <span id="register-password-hint">至少 8 个字符</span>}</div>
@@ -141,7 +141,7 @@ function ShareGame() {
       <Icon name={state === 'copied' ? 'check' : 'link'} />{state === 'copied' ? '链接已复制' : '复制游戏链接'}
     </button>
     {state === 'manual' && <label className="share-manual">选择并复制游戏链接
-      <input ref={field} value={link} name="playUrl" onClick={event => event.currentTarget.select()} readOnly /></label>}
+      <input ref={field} value={link} name="playUrl" autoComplete="off" spellCheck={false} onClick={event => event.currentTarget.select()} readOnly /></label>}
   </>;
 }
 
@@ -166,7 +166,7 @@ function Play() {
     }).catch(error => { if (!controller.signal.aborted) setError(problem(error)); });
     return () => controller.abort();
   }, [id, retry]);
-  const back = <Link {...lobby} className="button play-back"><Icon name="return" size={19} />{state?.authorPage?'返回作者页':'返回大厅'}</Link>;
+  const back = <Link {...lobby} className="button play-back"><Icon name="return" />{state?.authorPage?'返回作者页':'返回大厅'}</Link>;
   const listing: Game | undefined = game ?? (!error && state?.listing?.id === id ? state.listing : undefined);
   const poster = gamePoster(id);
   return <main id="main-content" tabIndex={-1} className="shell play-page"
@@ -175,14 +175,14 @@ function Play() {
       {back}
       <div className="play-intro">
         <h1 title={listing?.title}>{listing?.title || (error ? '游戏暂时无法打开' : '正在打开游戏…')}</h1>
-        {listing && <span title={listing.author}>{listing.authorId?<Link className="play-author" to={'/author/'+listing.authorId}>{listing.author} ↗</Link>:listing.author}</span>}
+        {listing && <span title={listing.author}>{listing.authorId?<Link className="play-author" to={'/author/'+listing.authorId}>{listing.author} <Icon name="expand" size={16}/></Link>:listing.author}</span>}
       </div>
     </header>
     {error ? <Failure message={error} retry={() => setRetry(value => value + 1)} /> : <>
       {access && game && Scene ? <Scene key={access.playSessionId} access={access} gameId={game.id} fullscreenBack={back} />
         : <StagePlaceholder/>}
       {listing ? <aside className="play-info" aria-label="游戏信息">
-        <div className="play-guide">
+        <div className="play-guide" role="region" aria-label="游戏简介和操作说明" tabIndex={0}>
           <div className="play-art"><Artwork game={listing} large /></div>
           <div className="play-description"><h2>游戏简介</h2><p>{listing.description}</p>
             {listing.source&&<p className="source-credit">改编自 <Link className="source-creator" to={'/play/'+listing.source.gameId}>《{listing.source.title}》 · {listing.source.author} ↗</Link></p>}
@@ -214,24 +214,24 @@ function StudioEntrance({ loginPath, returning }: { loginPath: string; returning
   return <main id="main-content" tabIndex={-1} className="shell create-welcome">
     <div className="welcome-copy">
       <h1>{returning ? '回到你的游戏工位' : '想做一款什么游戏？'}</h1>
-      <p>{returning ? '登录后回到这次任务，继续查看对话、试玩和修改。' : '写下玩法，让 AI 分工制作和测试。使用已授权的创作者账号试玩草稿、修改和发布。'}</p>
+      <p>{returning ? '登录后回到这次任务，继续查看对话、试玩和修改。' : '选个灵感或写下玩法，让 AI 分工制作和测试。试玩满意后，再发布给朋友。'}</p>
       {!returning && <div role="group" aria-label="选择创作灵感" className="idea-options">
         {ideas.map(item => <button className="button subtle" key={item.id} aria-pressed={item === selected}
           onClick={() => setQuery(item === selected ? {} : { new: '1', idea: item.id }, { replace: true })}>
-          {item === selected && <Icon name="check" size={16} />}{item.title}
+          <span>{item.title}</span>{item === selected && <Icon name="check" size={16} />}
         </button>)}
       </div>}
-      <div className="actions"><Link className="button primary" to={loginPath}>登录创作</Link>
-        <Link className="button subtle" to="/">先玩一局</Link>
+      <div className="actions"><Link className="button primary" to={loginPath}><Icon name="studio" />登录创作</Link>
+        <Link className="button subtle" to="/"><Icon name="play" filled />先玩一局</Link>
       </div>
     </div>
     <section className="idea-preview" aria-label="创作示例">
-      <img key={selected?.id} alt="" width="640" height="192" src={selected?.image ?? harbor} />
+      <img key={selected?.id} alt="" fetchPriority="high" width="640" height="192" src={selected?.image ?? harbor} />
       <div aria-live="polite">
         <h2>{selected ? selected.title : returning ? '创作流程' : '点亮星港'}</h2>
         {returning ? <CreationSteps /> : <>
           <p>{selected?.message ?? '做一个海边点灯的游戏。点击金色光圈，在 30 秒内点亮 5 座灯塔就能获胜。'}</p>
-          <span>{selected ? '登录后，确认玩法再发送。' : '可选一个灵感，登录后带入创作台。'}</span>
+          <span>{selected ? '登录后可继续编辑，确认玩法再发送。' : '创作和发布需要已授权的创作者账号。'}</span>
         </>}
       </div>
     </section>

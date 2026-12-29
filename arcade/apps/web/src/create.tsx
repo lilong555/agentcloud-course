@@ -135,15 +135,15 @@ function CreateHistory({ jobs, selectedJobId, onSelect }: { jobs: Job[]; selecte
   if (!jobs.length) return null;
   return <details className="history" ref={details}>
     <summary className="button subtle">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6m3-4v5l3 2"/>
-      </svg>
+      <Icon name="history" />
       任务历史
     </summary>
     <ul>{jobs.map(job => <li key={job.jobId}>
-      <Link to={createJobPath(job.gameId, job.jobId)} aria-current={job.jobId === selectedJobId ? 'page' : undefined}
+      <Link to={createJobPath(job.gameId, job.jobId)} data-branch={job.historyFrom ? '' : undefined}
+        aria-current={job.jobId === selectedJobId ? 'page' : undefined}
         onClick={() => { onSelect(); if (details.current) details.current.open = false; }}>
         <span className="history-identity">
+          {job.jobId === selectedJobId && <Icon name="check" size={16} />}
           {job.versionNo !== undefined && <strong>v{job.versionNo}</strong>}
           <span className="history-title">{jobTitle(job)}</span>
           <span className="history-state" data-state={job.status}>{job.cancelRequested && active(job) ? '正在停止' : jobText[job.status]}</span>
@@ -545,7 +545,7 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
           </div>
         </header>
         <div className="chat-scroll">
-        <div ref={chatLog} className="chat-log" aria-label="聊天记录" onScroll={event => {
+        <div ref={chatLog} className="chat-log" role="region" tabIndex={0} aria-label="聊天记录" onScroll={event => {
           const element = event.currentTarget;
           followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 72;
           setScrolledUp(!followChat.current);
@@ -557,12 +557,9 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
                 updateComposer(previous => ({ ...previous, message: idea.message }));
                 composeInput.current?.focus();
               }}>
-                <strong>{idea.title}</strong><span>{idea.detail}</span><Icon name="expand" size={17} />
+                <img alt="" src={idea.image} width="64" height="36" />
+                <strong>{idea.title}</strong><span>{idea.detail}</span><Icon name="expand" size={16} />
               </button>)}</div>}
-            {!gameId && !offer && !message.trim() && <button type="button" className="arena-idea" onClick={()=>{
-              updateComposer(previous=>({...previous,message:'做一款 3D 第一人称射击游戏《寒霜哨站》。雪谷里迎战两波无人机，每波四架。初始装甲 120 点，每秒八发，新手难度。'}));
-              composeInput.current?.focus();
-            }}><span>3D</span> 雪谷射击 <Icon name="expand" size={16}/></button>}
           </div>}
           {messages.map(item => <Fragment key={item.id}><article className={`chat-message ${item.role}`} data-history-selected={composer.history?.messageId === item.id || undefined}
             aria-label={`${item.role === 'user' ? '你的要求' : '主创回复'}${item.versionNo ? ` · v${item.versionNo}` : ''}`}>
@@ -659,7 +656,12 @@ export function CreateWorkspace({ userId, canCreate }: { userId: string; canCrea
             : <div className="studio-empty" data-loading={opening || busy || Boolean(ready && !previewError)}><Pilot /><strong>{opening || ready ? '准备你的游戏舞台' : running ? '创意正在变成游戏' : '这里是你的试玩舞台'}</strong><p>{previewError || (opening ? '正在读取版本…' : ready ? '加载当前草稿…' : composer.history && !composer.history.baseVersionId ? '这次从最初的创意开始，生成后在这里试玩。' : running ? '打开创作现场，查看分工和检查进度。' : '发送玩法，主创完成制作后就能在这里试玩。')}</p>
               {previewError && <button className="button subtle" onClick={() => setPreviewReload(value => value + 1)}>重试预览</button>}</div>}
           {running && job?.stage && <div className="studio-progress">
-            <ol>{['构思','制作','试玩'].map((label,i)=><li key={label} data-state={i===stageMilestone[job.stage!]?'now':i<stageMilestone[job.stage!]?'done':'next'}>{label}</li>)}</ol>
+            <ol>{['构思', '制作', '试玩'].map((label, i) => {
+              const step = stageMilestone[job.stage!];
+              return <li key={label} aria-current={i === step ? 'step' : undefined} data-state={i === step ? 'now' : i < step ? 'done' : 'next'}>
+                {i < step && <Icon name="check" size={16} />}{label}{i === step && '中'}
+              </li>;
+            })}</ol>
             <span>{stageHint[job.stage]}</span></div>}
           {game?.source&&<p className="studio-source">改编自 <Link to={'/play/'+game.source.gameId}>《{game.source.title}》 · {game.source.author} ↗</Link></p>}
           {tuning.count>0&&!running&&<div className="dirty-note">

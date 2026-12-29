@@ -284,22 +284,17 @@ export function Scene({ access, gameId, fullscreenBack, tuning, renew }: { acces
     </div>
     <div className="stage-toolbar">
       {fullscreen && fullscreenBack}
-      <div className="stage-readout"><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && ` · 分数 ${score}`}</span>
+      <div className="stage-readout"><span className="stage-score" data-state={result ?? stage.phase} aria-live="polite">{result ? result === 'win' ? '挑战成功' : '挑战结束' : stateLabel[stage.phase]}{score !== undefined && <span className="score-value"> · 分数 <strong>{score}</strong></span>}</span>
         {applied ? <span className="preview-timing" role="status">{applied}</span> : hint && <span className="stage-keyboard-hint">{hint}</span>}
         {fullscreenError && <span className="stage-keyboard-hint" role="status">{fullscreenError}</span>}</div>
       <div className="stage-actions">
-        <button type="button" className="button subtle restart" aria-label="重新开始" title="重新开始" onClick={() => setRestart(value => value + 1)}><Icon name="restore" size={17} /><span>重新开始</span></button>
+        <button type="button" className="button subtle restart" aria-label="重新开始" title="重新开始" onClick={() => setRestart(value => value + 1)}><Icon name="restore" /><span>重新开始</span></button>
         <button type="button" className="button stage-info" aria-label={fullscreenLabel} title={fullscreenLabel}
           disabled={!fullscreen && stage.phase !== 'ready'} onClick={() => void toggleFullscreen()}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={fullscreen ? 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5' : 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'} />
-          </svg>
+          <Icon name={fullscreen ? 'shrink' : 'fullscreen'} />
         </button>
         <button className="button stage-info" popoverTarget={diagnosticsId} aria-label="运行诊断" title="运行诊断">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
-          </svg>
+          <Icon name="info" />
         </button>
       </div>
     </div>

@@ -10,6 +10,15 @@ import { crewPortrait } from './roles.js';
 
 const isCheck = (event: SSEEvent) => event.kind === 'verification_passed' || event.kind === 'verification_failed';
 
+function EvidenceImage({ src, alt, lazy }: { src: string; alt: string; lazy?: boolean }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  return <span className="evidence-image" data-state={state}>
+    <img width="960" height="600" src={src} alt={alt} loading={lazy ? 'lazy' : 'eager'}
+      onLoad={() => setState('ready')} onError={() => setState('failed')} />
+    {state !== 'ready' && <span>{state === 'loading' ? '正在加载截图…' : '截图暂时无法加载'}</span>}
+  </span>;
+}
+
 function VerificationRounds({ checks, jobId }: { checks: SSEEvent[]; jobId: string }) {
   const [showStart, setShowStart] = useState(false);
   const rounds = checks.map(event => ({ event, ...verificationDetails(event) }));
@@ -25,7 +34,8 @@ function VerificationRounds({ checks, jobId }: { checks: SSEEvent[]; jobId: stri
         const number = attempt ?? index;
         const title = number ? `第 ${number} 次复验` : '首次检查';
         const passed = event.kind === 'verification_passed';
-        const image = images.find(item => item.id.endsWith(showStart ? '-first.png' : '-after.png')) ?? (!canSwitch ? images[0] : undefined);
+        const requested = images.find(item => item.id.endsWith(showStart ? '-first.png' : '-after.png'));
+        const image = requested ?? images[0];
         const highlights = steps.filter(step => step.name.startsWith('step_')).slice(-2);
         const replay = steps.filter(step => step.name.startsWith('restart_step_')).at(-1);
         if (replay) highlights.push(replay);
@@ -35,9 +45,10 @@ function VerificationRounds({ checks, jobId }: { checks: SSEEvent[]; jobId: stri
           <header><h4>{title}</h4><strong>{passed ? (steps.length ? `${steps.length} 项通过` : '通过') : '未通过'}</strong></header>
           {image && <a href={`/api/jobs/${jobId}/evidence/${image.id}`} target="_blank" rel="noreferrer"
             aria-label={`${title} · ${image.label}，打开原图`}>
-            <img width="960" height="600" src={`/api/jobs/${jobId}/evidence/${image.id}`} alt={`${title} · ${image.label}`} />
+            <EvidenceImage key={image.id} src={`/api/jobs/${jobId}/evidence/${image.id}`} alt={`${title} · ${image.label}`} />
           </a>}
           <div className="verification-outcome">
+            {image && !requested && canSwitch && <p>本轮仅有「{image.label}」截图</p>}
             {highlights.map(step => <p key={step.name} data-passed={step.passed}>{crewText(step.summary)}</p>)}
             {issue && <p data-passed="false">{crewText(issue)}</p>}
           </div>
@@ -85,7 +96,7 @@ function CrewRecords({ frame, events, jobId }: { frame: CrewFrame; events: SSEEv
           <strong>{person.name}</strong><span data-working={id === current.working}>{current.states[id] ?? '已接单'}</span>
         </button>)}
       {!inspecting && frames.length > 0 && <div className="crew-images">{frames.map(item => <figure key={item.id}>
-        <img width="960" height="600" loading="lazy" src={`/api/jobs/${jobId}/evidence/${item.id}`} alt={item.label} /><figcaption>{item.label}</figcaption>
+        <EvidenceImage src={`/api/jobs/${jobId}/evidence/${item.id}`} alt={item.label} lazy /><figcaption>{item.label}</figcaption>
       </figure>)}</div>}
     </div>
     <div key={selected ?? 'all'} className="crew-trail">

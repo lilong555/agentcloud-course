@@ -20,7 +20,7 @@ export function HarborNight({ paused = false }: { paused?: boolean }) {
   return <div className="harbor-night" aria-hidden="true" data-paused={paused}>
     {fallback ? <img src={still} className="harbor-still" alt="" width="640" height="192" /> : <div className="harbor-panorama">
       <img src={night} alt="" width="900" height="500" draggable={false} fetchPriority="high" onError={() => setFallback(true)} />
-      <i className="beacon-ray" /><i className="beacon-glow" />
+      <i className="beacon-ray" />
       <i className="shooting-star" />
       {glints.map(([x, y], i) => <i className="night-glint" key={i}
         style={{ left: x / 9 + '%', top: y / 5 + '%', '--phase': (-i * 1.37) + 's' } as CSSProperties} />)}

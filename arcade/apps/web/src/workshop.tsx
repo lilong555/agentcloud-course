@@ -180,6 +180,7 @@ export function TunePanel({
   }, []);
   const { enabled: workshop, edits, change, original, count } = tuning;
   if (!workshop) return null;
+  const controls = controlsFor(workshop);
   return (
     <section
       id="tune-panel"
@@ -193,16 +194,17 @@ export function TunePanel({
         <h2>
           <Icon name="tune" />
           边玩边调
+          <span className="tune-total" aria-hidden="true">共 {controls.length} 项</span>
         </h2>
         <button ref={first} className="button subtle" onClick={close}>
           <Icon name="chat" size={16} />
           回到对话
         </button>
       </header>
-      <div className="tune-body">
+      <div className="tune-body" role="region" aria-label={`可调参数，共 ${controls.length} 项`} tabIndex={0}>
         <div className="tune-summary">
           <strong>{levelTypes[workshop.kind]}</strong>
-          <span>基于 v{version.versionNo}</span>
+          <span>共 {controls.length} 项 · 基于 v{version.versionNo}</span>
         </div>
         <p>调整后立即重开本局。保存时会试玩并检查新版本。</p>
         {error && (
@@ -211,7 +213,7 @@ export function TunePanel({
           </div>
         )}
         <div className="tune-list">
-          {controlsFor(workshop).map((field) => {
+          {controls.map((field) => {
             const { key, label } = field;
             const base = workshop.values[key]!;
             const value = edits[key] ?? base;
