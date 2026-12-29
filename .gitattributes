@@ -4,3 +4,4 @@
 docs/evidence/** -whitespace
 integrations/** -whitespace
 docs/course/deliverables/*.pdf binary
+平时作业/*/*.pdf binary
